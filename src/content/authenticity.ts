@@ -80,8 +80,8 @@ export const authenticity: Record<MaterialId, AuthenticityRecord> = {
     [catalog],
   ),
   "number-rods": prototype(
-    "Only the ordering preparation is simulated. Quantity naming and counting presentation remain incomplete.",
-    [catalog],
+    "Ordering and isolated quantity exploration from one to ten are represented. Touch logs retain repetitions and skipped sections for observation; displayed number names and marks are digital aids. Spoken presentation, physical carrying, and educator review remain necessary.",
+    ["https://www.nienhuis.com/us/product/number-rods/500_002700/"],
   ),
   "color-tablets": prototype(
     "Pairing three primary colors corresponds to first-box matching. Screen color varies.",

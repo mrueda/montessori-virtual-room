@@ -49,6 +49,19 @@ jobs:
           # PRs build at an intentional subpath to catch root-relative asset links.
           DEPLOY_BASE_PATH: ${{ steps.pages.outcome != 'success' && '/pages-preview' || steps.pages.outputs.base_path }}
         run: npm run build -- --base="${DEPLOY_BASE_PATH}/"
+      - name: Install browser for interaction checks
+        run: npx playwright install --with-deps chromium
+      - name: Test the built application in browsers
+        run: npm run test:e2e
+      - name: Keep browser failure traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failure-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
       - name: Upload Pages artifact
         if: github.event_name == 'workflow_dispatch' && inputs.publish == true && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v4

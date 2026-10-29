@@ -4,6 +4,7 @@ import type { Demonstration } from "../../domain/demonstration";
 import ActivityStage from "../shared/ActivityStage";
 import DemoObjectMesh from "./DemoScene";
 import { durationOf, sample } from "./timeline";
+import useStepNarration from "../shared/useStepNarration";
 export default function GuidedDemonstration({
   load,
   title,
@@ -63,6 +64,9 @@ export default function GuidedDemonstration({
   const snapshot = useMemo(
     () => (demo ? sample(demo, time, reduced) : null),
     [demo, time, reduced],
+  );
+  const narration = useStepNarration(
+    demo && snapshot ? demo.steps[snapshot.index].caption : "",
   );
   const stepStarts = useMemo(() => {
     let elapsed = 0;
@@ -144,6 +148,18 @@ export default function GuidedDemonstration({
                   <option value={1}>Gentle</option>
                 </select>
               </label>
+            )}
+            {narration.available && (
+              <button
+                className="secondary-button"
+                aria-pressed={narration.enabled}
+                onClick={() => {
+                  setPlaying(false);
+                  narration.toggle();
+                }}
+              >
+                {narration.enabled ? "Stop reading steps" : "Read steps aloud"}
+              </button>
             )}
           </div>
           <div className="demo-controls">

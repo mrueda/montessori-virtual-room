@@ -52,11 +52,11 @@ const coreActivityContent: Partial<
   },
   "number-rods": {
     instruction:
-      "Choose one rod at a time and arrange the rods from longest to shortest. Notice each red and blue section as you compare.",
+      "Arrange the rods from longest to shortest, aligning their red ends. Below the stair, choose a rod to explore and touch its sections while counting aloud.",
     guidance:
       "Align the left ends. Compare the lengths and notice that every next rod changes by one section.",
     completion:
-      "The Number Rods form an ordered progression. Look at the alternating sections and repeat whenever you like.",
+      "The Number Rods form an ordered progression. You can now explore a quantity below, count again, or restore the arrangement.",
   },
   "sandpaper-letters": {
     instruction:

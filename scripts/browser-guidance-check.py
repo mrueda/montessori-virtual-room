@@ -6,7 +6,7 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={'width':1440,'height':1100})
     errors=[]
     page.on('pageerror',lambda e:errors.append(e.stack))
-    page.goto('http://127.0.0.1:5173/',wait_until='networkidle')
+    page.goto(os.environ.get('APP_URL', 'http://127.0.0.1:8001/'),wait_until='networkidle')
     page.locator('.material-card.pink-tower').click()
     page.get_by_role('button',name='Begin the activity').click()
     page.get_by_role('button',name='Select cube 10, largest').click()

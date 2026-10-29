@@ -15,7 +15,7 @@ If the production branch is different, change the workflow's push/pull-request b
 
 ## Build and URL behavior
 
-CI uses Node 22 from `.nvmrc`, `npm ci`, formatting checks, activity-rule tests, and TypeScript/production compilation. The artifact is `dist/`, not source code or `node_modules`. Pull requests validate a subpath build and do not upload or deploy Pages artifacts.
+CI uses Node 22 from `.nvmrc`, `npm ci`, formatting checks, activity-rule tests, TypeScript/production compilation, and Playwright browser checks against the built deployment subpath. Failed browser checks prevent publication. The artifact is `dist/`, not source code or `node_modules`. Pull requests validate a subpath build and do not upload or deploy Pages artifacts.
 
 The Pages action reports the site's actual `base_path`. The workflow passes that path to Vite's standard `--base` option, so no repository name is hard-coded into application components or Vite configuration:
 
@@ -25,7 +25,7 @@ The Pages action reports the site's actual `base_path`. The workflow passes that
 
 The home link uses `import.meta.env.BASE_URL`; Vite resolves its built CSS, JavaScript, and lazy 3D/activity chunks using the same base. Future static assets should be imported from source or referenced with `import.meta.env.BASE_URL` when they are in `public/`. Avoid literal `/assets/...` URLs.
 
-Classroom and activity navigation use state. The release is public: no login, school-code gate, or commercial preview is mounted. The historical `/school/greenwood/` URL is emitted as a static public entry page so previously shared links continue working without rewrites; `?preview=school` also opens the public classroom. If route-based URLs are added while staying on Pages, choose hash routing or explicit static entry pages rather than depending on server fallback.
+Classroom and activity navigation use hash URLs, for example `#/activity/pink-tower?age=3-6y` and `#/parents`. These links support direct entry, refresh, and browser history on static hosting. Arrangements and the last location are remembered locally when browser storage is available. The release is public: no login, school-code gate, or commercial preview is mounted. Obsolete school entry pages are no longer emitted.
 
 This setup follows [GitHub's custom Pages workflow](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) and [Vite's static deployment guidance](https://vite.dev/guide/static-deploy).
 
@@ -38,7 +38,7 @@ npm run build -- --base=/montessori-virtual-room/
 npm run preview -- --base=/montessori-virtual-room/
 ```
 
-Open `http://localhost:4173/montessori-virtual-room/`, then test the home link, legacy public entry, material dialogs, activity launch, and 2D/3D switching. A built artifact is tied to its base URL; rebuild when moving it to a different base.
+Open `http://localhost:4173/montessori-virtual-room/`, then test the home link, directly shared hash URLs, material dialogs, saved activity restoration, and 2D/3D switching. A built artifact is tied to its base URL; rebuild when moving it to a different base.
 
 For a root deployment:
 
@@ -61,4 +61,4 @@ The material registry, educator content, activity reducers, and 2D/3D renderers 
 - Derive paid entitlements from server-verified subscription state. Do not gate pedagogy or activity rules inside individual material reducers.
 - Add Vercel functions or an independent backend when required. A later framework migration can reuse the domain models and activity components; hosting migration alone does not require Next.js.
 
-These are future migration boundaries, not first-release requirements. The first release has no authentication, subscriptions, school licensing, or tiers. Historical school prototypes are not imported by the public app.
+These are future migration boundaries, not first-release requirements. The first release has no authentication, subscriptions, school licensing, or tiers. Historical school prototype runtimes have been removed.

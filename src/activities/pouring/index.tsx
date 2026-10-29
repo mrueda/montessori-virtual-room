@@ -161,6 +161,7 @@ const definition: ActivityDefinition<PourState, PourAction> = {
       (m) => m.demonstrations["pouring"],
     ),
   initialState,
+  restoreState: (state) => ({ ...state, tilt: 0 }),
   reduce,
   isComplete,
   checkWork: pourCheck,

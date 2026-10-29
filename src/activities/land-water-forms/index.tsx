@@ -102,6 +102,7 @@ const definition: ActivityDefinition<State, Action> = {
   version: 2,
   requiredAssets: [],
   initialState,
+  restoreState: (state) => ({ ...state, tilt: 0 }),
   reduce,
   isComplete,
   checkWork,

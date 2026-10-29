@@ -65,10 +65,6 @@ const coreActivityRegistry = {
   "red-rods": launcher("red-rods", () => import("./red-rods")),
   "broad-stair": launcher("broad-stair", () => import("./broad-stair")),
   "number-rods": launcher("number-rods", () => import("./number-rods")),
-  "sandpaper-letters": launcher(
-    "sandpaper-letters",
-    () => import("./sandpaper-letters"),
-  ),
   "dressing-frame": launcher(
     "dressing-frame",
     () => import("./dressing-frame"),

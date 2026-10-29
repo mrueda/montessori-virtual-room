@@ -112,7 +112,7 @@ Accessibility includes HTML material access, native modal focus behavior, semant
 4. **Pink Tower reference — initial study implemented:** select/place ten cubes, order and horizontal alignment detection, reversible errors, completion and model tests. Next validate interaction with an educator and tablet users.
 5. **Other four activities — initial simulations implemented:** Cylinder Blocks (lift ten cylinders and compare socket widths; an incorrect fit stays visibly above the socket), Color Tablets (three visible color pairs; mismatched pairs may be separated), Dressing Frame (unbutton/open/join/button sequence), Pouring (pickup, positioning, tilt-controlled bounded water transfer, upright/return, spill cleanup). Each module owns its reducer and view and uses the shared reset/guidance/completion lifecycle. These are simplified digital studies pending educator and learner validation.
 6. **Refinement — baseline begun:** real-device touch testing, keyboard/screen-reader review, loading/error recovery, frame-time and memory profiling, animation respecting reduced motion, educator content review.
-7. **Persistence and adult functionality — planned:** optional local progress with schema versions, reviewed adult resources, localization, additional rooms. A backend is a separate product decision.
+7. **Persistence and adult functionality:** activity arrangements are remembered locally with module versions; hash URLs identify rooms, materials, activities, and the parent guide. A backend, reviewed resources, and localization remain separate decisions.
 
 The prototype now establishes a path from room exploration to 20 accessible interactive materials across six age environments. Twenty is the current release scope; further additions are deferred until educator feedback. Withdrawn drafts do not count as available activities. Content review, real-device evaluation, and refinement remain before treating it as a finished educational resource.
 
@@ -133,7 +133,7 @@ Each activity definition exposes a lazy `View3D` with the same `ActivityViewProp
 
 The Pink Tower uses physically graduated cube geometry and converts horizontal world coordinates to the existing alignment units. Cylinder Blocks uses an extruded board with actual circular holes. Color Tablets uses rectangular wooden tablets with colored surfaces. Dressing Frame uses separate fabric panels and selectable buttons. Pouring uses hollow lathed vessels, an illustrative water volume, and a connected stream, reusing the same controls and ticking hook in both views. Water is simplified, not a fluid solver, and fabric is not a cloth simulation. The host preserves state when either renderer unmounts.
 
-The optional `scripts/browser-3d-check.py` verifies mesh picking for the original five 3–6 activities. `scripts/browser-new-activities-check.py` completes the ordered materials, checks their 2D/3D continuity and HTML alternatives, and exercises Sandpaper Letters with keyboard and pointer input. Real hardware and assistive-technology review remain separate validation tasks.
+The optional `scripts/browser-3d-check.py` verifies mesh picking for the original five 3–6 activities. The maintained Playwright suite exercises the current public library under the deployment subpath, including pointer/touch input, focus, guidance, saved arrangements, and unavailable WebGL. Withdrawn prototype runtimes and obsolete school preview entry points have been removed. Real hardware and assistive-technology review remain separate validation tasks.
 
 ## Subsequent room and guidance additions
 

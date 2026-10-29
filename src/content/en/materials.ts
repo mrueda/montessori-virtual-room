@@ -231,7 +231,7 @@ const coreContent: Partial<Record<MaterialId, MaterialContent>> = {
     related: ["red-rods"],
     next: "Sandpaper Numerals and later work associating symbols with quantities.",
     adultNote:
-      "The current simulation emphasizes ordering and the visible unit sections. A complete presentation of number names and quantities should be reviewed and demonstrated by a Montessori educator.",
+      "Order the rods, then isolate a rod and count its sections aloud. The digital touch marks retain skipped or repeated sections for observation; they are an interface aid rather than a traditional material. Begin with a small set. The spoken introduction and readiness should be reviewed and demonstrated by a Montessori educator.",
     reviewStatus: "draft",
     sources: [],
   },

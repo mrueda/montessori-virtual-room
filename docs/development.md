@@ -15,11 +15,23 @@ The development server binds to `0.0.0.0`. Open the local URL printed by Vite. N
 npm test
 npm run format:check
 npm run build
+npx playwright install chromium
+npm run test:e2e
 ```
 
 Build output is generated in `dist/`. It and local dependencies are ignored. `SESSION_NOTES.md` is local working context and must not be staged or referenced by CI.
 
-For optional browser checks, install Python Playwright and provide Chromium. Set `CHROMIUM_PATH` to its executable if different from `/snap/bin/chromium`, and `APP_URL` if different from `http://127.0.0.1:8001/`.
+`npm run test:e2e` runs the maintained Playwright release suite against the production build. The configuration reads its deployment base from `dist/index.html`, starts Vite Preview, and checks desktop, tablet, and phone layouts. Build first. GitHub Actions installs Chromium and runs the same checks before publishing the artifact. Failed runs retain screenshots and traces for diagnosis.
+
+The suite covers the twenty available materials, direct hash links, narration, keyboard focus, independent demonstrations, saved work, reset, pointer/touch movement, completion/correction, and the non-WebGL fallback. It checks behavior, not Montessori pedagogy. Browser setup follows the [Playwright CI documentation](https://playwright.dev/docs/ci-intro).
+
+Set `CHROMIUM_PATH` to use an existing Chromium executable. Set `APP_URL` to check an already served build without starting Vite Preview. For example:
+
+```sh
+CHROMIUM_PATH=/snap/bin/chromium npm run test:e2e
+```
+
+For additional material-specific browser checks, install Python Playwright and provide Chromium. These scripts default to `http://127.0.0.1:8001/`; set `APP_URL` and `CHROMIUM_PATH` as needed.
 
 Current browser checks:
 
@@ -31,7 +43,7 @@ Current browser checks:
 - `scripts/browser-feedback-check.py` — requested observations and completion messages.
 - `scripts/browser-map-geometry-check.py` — continent rendering and fitting.
 
-Some older browser scripts target retired or withdrawn prototypes; see their docstrings before running them.
+School-preview and withdrawn-study browser scripts have been removed. The release suite is the automated gate; the Python scripts are focused development tools.
 
 Further documentation: [architecture](architecture.md), [activity roadmap](activity-roadmap.md), [elementary materials and geography assets](elementary-activities.md), and [deployment](deployment.md).
 

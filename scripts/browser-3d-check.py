@@ -1,4 +1,4 @@
-"""3D activity smoke checks. Run while npm run dev is serving on port 5173."""
+"""3D activity smoke checks. Run while npm run dev is serving on port 8001."""
 import os
 import math
 from playwright.sync_api import sync_playwright, expect
@@ -7,7 +7,7 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={'width':1440,'height':1100})
     errors=[]
     page.on('pageerror',lambda e:(errors.append(e.stack),print(e.stack,flush=True)))
-    page.goto('http://127.0.0.1:5173',wait_until='networkidle')
+    page.goto(os.environ.get('APP_URL', 'http://127.0.0.1:8001/'),wait_until='networkidle')
     def start(id):
         page.locator('.material-card.'+id).click()
         page.get_by_role('button',name='Begin the activity').click()
@@ -107,7 +107,7 @@ with sync_playwright() as p:
     leave()
     mobile=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
     mobile.on('pageerror',lambda e:errors.append(e.stack))
-    mobile.goto('http://127.0.0.1:5173',wait_until='networkidle')
+    mobile.goto(os.environ.get('APP_URL', 'http://127.0.0.1:8001/'),wait_until='networkidle')
     for id in ['pink-tower','cylinder-blocks','color-tablets','dressing-frame','pouring']:
         mobile.locator('.material-card.'+id).tap()
         mobile.get_by_role('button',name='Begin the activity').tap()

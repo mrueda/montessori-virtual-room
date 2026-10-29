@@ -19,9 +19,11 @@ export interface ActivityDefinition<S, A> {
   completionHeading?: string;
   requiredAssets: string[];
   /** Optional movement example, replayed separately from the learner state. */
-  example?: () => { caption: string; state: S }[];
+  example?: () => { caption: string; state: S; duration?: number }[];
   demonstration?: () => Promise<Demonstration>;
   initialState: () => S;
+  /** Normalize a saved arrangement before resuming (for example, stop pouring). */
+  restoreState?: (state: S) => S;
   reduce: (state: S, action: A) => S;
   isComplete: (state: S) => boolean;
   guidance: string;

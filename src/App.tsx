@@ -1,4 +1,12 @@
-import { Component, Suspense, lazy, useCallback, useState } from "react";
+import {
+  Component,
+  Suspense,
+  lazy,
+  useCallback,
+  useState,
+  useEffect,
+  useRef,
+} from "react";
 import type { ReactNode } from "react";
 import {
   ArrowDown,
@@ -20,6 +28,10 @@ import type { AvailableAgeGroup } from "./content/materials";
 import type { Area, MaterialId } from "./domain/material";
 import type { ProgressEvent } from "./domain/activity";
 import MaterialArt from "./components/MaterialArt";
+import ParentGuide from "./components/ParentGuide";
+import ActivityBoundary from "./components/ActivityBoundary";
+import { useLocation } from "./navigation/useLocation";
+import { materialLocation } from "./navigation/location";
 import MaterialPanel from "./components/MaterialPanel";
 import { activityRegistry, hasActivity } from "./activities/registry";
 const RoomRenderer = lazy(() => import("./room/RoomRenderer"));
@@ -54,18 +66,61 @@ class SceneBoundary extends Component<
   }
 }
 export default function App() {
-  const [selected, setSelected] = useState<MaterialId | null>(null),
-    [activity, setActivity] = useState<string | null>(null),
-    [area, setArea] = useState<(typeof areas)[number]>("All materials"),
-    [resetKey, setResetKey] = useState(0),
+  const [location, navigate] = useLocation();
+  const [area, setArea] = useState<(typeof areas)[number]>("All materials");
+  const [resetKey, setResetKey] = useState(0),
     [expanded, setExpanded] = useState(false),
     [about, setAbout] = useState(false);
-  const [age, setAge] = useState<AvailableAgeGroup>("3-6y");
-  const room = rooms[age];
-  const [sceneId, setSceneId] = useState(room.defaultSceneId);
+  const age = location.age,
+    room = rooms[age];
   const scene =
-    room.scenes.find((candidate) => candidate.id === sceneId) ?? room.scenes[0];
+    room.scenes.find((candidate) => candidate.id === location.scene) ??
+    room.scenes[0];
+  const selected =
+    location.kind === "material" ? (location.material ?? null) : null;
+  const activity =
+    location.kind === "activity" ? (location.material ?? null) : null;
+  const returnToRoom = (replace = false) =>
+    navigate({ kind: "room", age, scene: scene.id }, replace);
+  const setSelected = (id: MaterialId | null) =>
+    id
+      ? navigate(materialLocation(id, "material", age, scene.id))
+      : returnToRoom(true);
+  const previous = useRef(location);
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = location;
+    if (
+      location.kind === "room" &&
+      (before.kind === "activity" || before.kind === "parents")
+    ) {
+      requestAnimationFrame(() => {
+        const card =
+          before.material &&
+          document.querySelector<HTMLButtonElement>(
+            `.material-card.${before.material}`,
+          );
+        (
+          card || document.querySelector<HTMLHeadingElement>("main h1")
+        )?.focus();
+      });
+    }
+    setAbout(false);
+  }, [location]);
   const roomMaterials = materialsForRoom(room);
+  const sceneScoped = scene.id !== room.defaultSceneId;
+  const sceneMaterialIds = new Set(scene.placements.map((p) => p.materialId));
+  const collection = sceneScoped
+    ? roomMaterials.filter((m) => sceneMaterialIds.has(m.id))
+    : roomMaterials;
+  const collectionMaterials = collection.filter(
+    (m) => area === "All materials" || m.area === area,
+  );
+  useEffect(() => {
+    if (area !== "All materials" && !collection.some((m) => m.area === area)) {
+      setArea("All materials");
+    }
+  }, [age, scene.id, area]);
   const roomAreaNames = new Set(roomMaterials.map((material) => material.area));
   const visibleAreas = areas.filter(
     (candidate) =>
@@ -88,13 +143,38 @@ export default function App() {
     });
   return (
     <>
-      <a className="skip-link" href="#main">
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(event) => {
+          event.preventDefault();
+          const main = document.getElementById("main");
+          if (main) {
+            main.tabIndex = -1;
+            main.focus();
+            main.scrollIntoView({ block: "start" });
+          }
+        }}
+      >
         Skip to content
       </a>
       <header className="site-header">
         <a
           className="brand"
           href={import.meta.env.BASE_URL}
+          onClick={(event) => {
+            if (
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            )
+              return;
+            event.preventDefault();
+            navigate({ kind: "room", age, scene: room.defaultSceneId });
+            setArea("All materials");
+            window.scrollTo(0, 0);
+          }}
           aria-label="Montessori Virtual Room home"
         >
           <img
@@ -111,9 +191,13 @@ export default function App() {
         </a>
         <nav aria-label="Main navigation">
           <button
-            className={!about ? "nav-link active" : "nav-link"}
+            className={
+              location.kind !== "parents" && !about
+                ? "nav-link active"
+                : "nav-link"
+            }
             onClick={() => {
-              setActivity(null);
+              returnToRoom();
               setAbout(false);
             }}
           >
@@ -124,10 +208,13 @@ export default function App() {
           </button>
           <span className="nav-divider" />
           <button
-            className="nav-link guide-link"
+            className={
+              location.kind === "parents"
+                ? "nav-link guide-link active"
+                : "nav-link guide-link"
+            }
             onClick={() => {
-              setAbout(true);
-              setActivity(null);
+              navigate({ kind: "parents", age, scene: scene.id });
             }}
           >
             <BookOpen size={16} /> A guide for grown-ups
@@ -161,14 +248,21 @@ export default function App() {
           </button>
         </aside>
       )}
-      {ActiveActivity ? (
+      {location.kind === "parents" ? (
+        <ParentGuide
+          onBack={() => returnToRoom()}
+          onSelect={(id) => setSelected(id)}
+        />
+      ) : ActiveActivity ? (
         <div id="main">
-          <Suspense fallback={<p className="loading">Preparing your mat…</p>}>
-            <ActiveActivity
-              onExit={() => setActivity(null)}
-              onProgress={onProgress}
-            />
-          </Suspense>
+          <ActivityBoundary key={activity} onExit={() => returnToRoom()}>
+            <Suspense fallback={<p className="loading">Preparing your mat…</p>}>
+              <ActiveActivity
+                onExit={() => returnToRoom()}
+                onProgress={onProgress}
+              />
+            </Suspense>
+          </ActivityBoundary>
         </div>
       ) : (
         <main id="main">
@@ -177,7 +271,7 @@ export default function App() {
               <p className="eyebrow">
                 <span /> SMALL DISCOVERIES. MEANINGFUL GROWTH.
               </p>
-              <h1>A room for curiosity.</h1>
+              <h1 tabIndex={-1}>A room for curiosity.</h1>
               <p>{room.introduction}</p>
             </div>
             <div className="age-control">
@@ -189,10 +283,12 @@ export default function App() {
                   value={age}
                   onChange={(e) => {
                     const nextAge = e.target.value as AvailableAgeGroup;
-                    setAge(nextAge);
-                    setSceneId(rooms[nextAge].defaultSceneId);
+                    navigate({
+                      kind: "room",
+                      age: nextAge,
+                      scene: rooms[nextAge].defaultSceneId,
+                    });
                     setArea("All materials");
-                    setSelected(null);
                     setResetKey((k) => k + 1);
                   }}
                 >
@@ -226,8 +322,8 @@ export default function App() {
                       type="button"
                       aria-pressed={candidate.id === scene.id}
                       onClick={() => {
-                        setSceneId(candidate.id);
-                        setSelected(null);
+                        navigate({ kind: "room", age, scene: candidate.id });
+                        setArea("All materials");
                         setResetKey((key) => key + 1);
                       }}
                     >
@@ -361,6 +457,24 @@ export default function App() {
                   Each discovery begins with you.
                 </p>
               </div>
+              {sceneScoped && (
+                <div className="room-collection-heading">
+                  <p>Materials in {scene.name.replace(/^The /, "the ")}</p>
+                  <button
+                    className="text-button"
+                    onClick={() => {
+                      navigate({
+                        kind: "room",
+                        age,
+                        scene: room.defaultSceneId,
+                      });
+                      setArea("All materials");
+                    }}
+                  >
+                    Show all materials
+                  </button>
+                </div>
+              )}
               <div
                 className="material-filters"
                 aria-label="Filter materials by classroom area"
@@ -370,59 +484,60 @@ export default function App() {
                     key={a}
                     aria-pressed={a === area}
                     className={a === area ? "filter active" : "filter"}
-                    onClick={() => setArea(a)}
+                    onClick={() => {
+                      setArea(a);
+                      if (sceneScoped)
+                        navigate({
+                          kind: "room",
+                          age,
+                          scene: room.defaultSceneId,
+                        });
+                    }}
                   >
                     {a}
                   </button>
                 ))}
                 <span className="collection-count">
-                  {
-                    roomMaterials.filter(
-                      (m) => area === "All materials" || m.area === area,
-                    ).length
-                  }{" "}
-                  materials to discover
+                  {collectionMaterials.length} materials to discover
                 </span>
               </div>
               <div
                 className={`material-grid ${age === "18m-3y" ? "toddler-material-grid" : ""}`}
               >
-                {roomMaterials
-                  .filter((m) => area === "All materials" || m.area === area)
-                  .map((m) => (
-                    <button
-                      className={`material-card ${m.id}`}
-                      key={m.id}
-                      onClick={() => setSelected(m.id)}
-                    >
-                      <div className="card-art">
-                        <MaterialArt id={m.id} />
-                        {hasActivity(m.activityId) && (
-                          <span
-                            className="available-dot"
-                            title="Interactive activity available"
-                          />
-                        )}
+                {collectionMaterials.map((m) => (
+                  <button
+                    className={`material-card ${m.id}`}
+                    key={m.id}
+                    onClick={() => setSelected(m.id)}
+                  >
+                    <div className="card-art">
+                      <MaterialArt id={m.id} />
+                      {hasActivity(m.activityId) && (
+                        <span
+                          className="available-dot"
+                          title="Interactive activity available"
+                        />
+                      )}
+                    </div>
+                    <div className="card-content">
+                      <p className="card-area">{m.area}</p>
+                      <div className="card-title">
+                        <h3>{content[m.id].name}</h3>
+                        <ArrowUpRight size={17} />
                       </div>
-                      <div className="card-content">
-                        <p className="card-area">{m.area}</p>
-                        <div className="card-title">
-                          <h3>{content[m.id].name}</h3>
-                          <ArrowUpRight size={17} />
-                        </div>
-                        <p className="card-description">
-                          {content[m.id].description}
-                        </p>
-                        <span className="card-age">
-                          {content[m.id].ageLabel}
-                          <span>·</span>
-                          {hasActivity(m.activityId)
-                            ? "Explore & practice"
-                            : "Meet the material"}
-                        </span>
-                      </div>
-                    </button>
-                  ))}
+                      <p className="card-description">
+                        {content[m.id].description}
+                      </p>
+                      <span className="card-age">
+                        {content[m.id].ageLabel}
+                        <span>·</span>
+                        {hasActivity(m.activityId)
+                          ? "Explore & practice"
+                          : "Meet the material"}
+                      </span>
+                    </div>
+                  </button>
+                ))}
               </div>
               {area !== "All materials" &&
                 !roomMaterials.some((m) => m.area === area) && (
@@ -472,16 +587,22 @@ export default function App() {
           Montessori Virtual Room
         </span>
         <p>A free Montessori resource for families and educators.</p>
+        <button
+          className="text-button"
+          onClick={() => navigate({ kind: "parents", age, scene: scene.id })}
+        >
+          A guide for grown-ups
+        </button>
         <span>EXPLORE AT YOUR OWN PACE</span>
       </footer>
       {material && (
         <MaterialPanel
           key={material.id}
           material={material}
+          onSelectRelated={setSelected}
           onClose={() => setSelected(null)}
           onStart={() => {
-            setActivity(material.activityId);
-            setSelected(null);
+            navigate(materialLocation(material.id, "activity", age, scene.id));
             window.scrollTo(0, 0);
           }}
         />

@@ -12,3 +12,7 @@ __pycache__/
 SESSION_NOTES.md
 
 .browser-downloads/
+
+# Browser check output
+playwright-report/
+test-results/

@@ -11,9 +11,13 @@ export default function MaterialPanel({
   onClose,
   onStart,
   initiallyAdult = false,
+  onSelectRelated,
+  startLabel = "Begin the activity",
 }: {
   material: Material;
   initiallyAdult?: boolean;
+  onSelectRelated?: (id: Material["id"]) => void;
+  startLabel?: string;
   onClose: () => void;
   onStart: () => void;
 }) {
@@ -69,7 +73,7 @@ export default function MaterialPanel({
           onClick={onStart}
         >
           {hasActivity(material.activityId)
-            ? "Begin the activity"
+            ? startLabel
             : "Activity in development"}
           <ArrowUpRight size={17} />
         </button>
@@ -84,7 +88,9 @@ export default function MaterialPanel({
         {adult && (
           <div className="educator-notes">
             <p className="gentle-note">
-              Educational draft · awaiting Montessori educator review.
+              {c.reviewStatus === "educator-reviewed"
+                ? "Reviewed by a Montessori educator."
+                : "Educational draft · awaiting Montessori educator review."}
             </p>
             <h3>About this simulation</h3>
             <p>{authenticity[material.id].reason}</p>
@@ -119,7 +125,26 @@ export default function MaterialPanel({
             <h3>For the adult</h3>
             <p>{c.adultNote}</p>
             <h3>Related materials</h3>
-            <p>{c.related.map((id) => content[id].name).join(" · ")}</p>
+            <ul>
+              {c.related.map((id) => (
+                <li key={id}>
+                  {hasActivity(id) && onSelectRelated ? (
+                    <button
+                      className="text-button"
+                      onClick={() => onSelectRelated(id)}
+                    >
+                      {content[id].name} ↗
+                    </button>
+                  ) : (
+                    <span>
+                      {content[id].name}
+                      {!hasActivity(id) &&
+                        " · reference only; not available here"}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
             <h3>What comes next</h3>
             <p>{c.next}</p>
           </div>
