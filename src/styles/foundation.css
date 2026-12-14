@@ -1258,3 +1258,25 @@ footer > span:last-child {
     scroll-behavior: auto !important;
   }
 }
+.walkthrough-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 10px;
+  padding: 12px 10px;
+  min-height: 48px;
+  border-radius: 8px;
+  background: #36543e;
+  color: #fff;
+  text-decoration: none;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+.walkthrough-link:hover {
+  background: #294533;
+}
+.walkthrough-link svg {
+  flex-shrink: 0;
+}

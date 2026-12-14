@@ -300,6 +300,16 @@ export default function App() {
                 </select>
                 <ChevronDown size={15} />
               </div>
+              {age === "3-6y" && (
+                <a
+                  className="walkthrough-link"
+                  href={import.meta.env.BASE_URL + "walkthrough/"}
+                >
+                  <Compass size={19} aria-hidden="true" />
+                  Walk through the 3D classroom
+                  <ArrowUpRight size={17} aria-hidden="true" />
+                </a>
+              )}
             </div>
           </section>
           <section
