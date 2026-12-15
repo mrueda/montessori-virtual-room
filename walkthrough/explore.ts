@@ -513,16 +513,18 @@ export function enterRoom(
       drag?.moved ||
       appearance
     );
-    if (!moving || ms > 150) slowFrames = 0;
+    if (!moving) slowFrames = 0;
     else if (ms > 23) slowFrames += ms > 40 ? 2 : 1;
     else slowFrames = Math.max(0, slowFrames - 1);
     if (!lowDetail && slowFrames >= 5) {
       lowDetail = true;
       renderer.setDrawingBufferSize(w, h, fullScale * (ms > 45 ? 0.55 : 0.72));
     }
-    if (lowDetail && moving) {
+    if (lowDetail) {
       clearTimeout(settle);
       settle = window.setTimeout(() => {
+        if (keys.size || taps.size || flight || walkTarget || appearance)
+          return;
         lowDetail = false;
         slowFrames = 0;
         renderer.setDrawingBufferSize(w, h, fullScale);
@@ -533,7 +535,9 @@ export function enterRoom(
   function draw(t: number) {
     raf = 0;
     const elapsed = previous ? clamp((t - previous) / 1000, 0, 0.25) : 0.017;
-    const delta = elapsed > 0.18 ? 0.016 : Math.min(elapsed, 0.09);
+    // An idle first frame should not jump, but sustained slow frames must
+    // still advance the camera while a key is held.
+    const delta = Math.min(elapsed, 0.09);
     motionResolution(t - previous);
     previous = t;
     advance(t, delta);
@@ -883,6 +887,7 @@ export function enterRoom(
       e.preventDefault();
       walkTarget = null;
       flight = null;
+      if (!keys.size && !taps.size) previous = 0;
       if (!keys.has(code)) taps.set(code, (taps.get(code) ?? 0) + 0.105);
       keys.add(code);
       redraw();
