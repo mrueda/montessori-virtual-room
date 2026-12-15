@@ -1,3 +1,12 @@
+import { rememberView } from "../src/navigation/roomView";
+import { rooms, materialsForRoom } from "../src/content/materials";
+import type { AvailableAgeGroup } from "../src/content/materials";
+import type { PointId } from "./room";
+import {
+  observations,
+  samples,
+  proportion,
+} from "../src/activities/soil-study/model";
 import { isTableId } from "./table";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -7,15 +16,19 @@ import {
   BookOpen,
   Check,
   ChevronRight,
+  ChevronLeft,
+  ChevronUp,
   CircleHelp,
   Compass,
   Headphones,
   Library,
-  Move,
+  PanelsTopLeft,
+  ChevronDown,
   Play,
   RotateCcw,
   ScanEye,
   Undo2,
+  Bird,
   Volume2,
   VolumeX,
   X,
@@ -29,18 +42,19 @@ import type { Snapshot } from "./explore";
 import "./preview.css";
 
 const featured = "pink-tower";
-const selection = [
-  featured,
-  "cylinder-blocks",
-  "color-tablets",
-  "broad-stair",
-  "red-rods",
-  "transferring",
-  "pouring",
-  "dressing-frame",
-  "table-setting",
-] as const;
+const requested = new URLSearchParams(location.search).get("age");
+const age: AvailableAgeGroup =
+  requested && Object.hasOwn(rooms, requested)
+    ? (requested as AvailableAgeGroup)
+    : "3-6y";
+const environment = rooms[age];
+const selection = materialsForRoom(environment).map((m) => m.id);
+const places = environment.guide?.points ?? [];
+const adolescent = age === "12-18y";
+const name = environment.name.replace(/^The /, "");
+document.title = name + " · Montessori Virtual Room";
 const start: Snapshot = {
+  bench: null,
   table: null,
   view: "room",
   inspecting: null,
@@ -50,6 +64,16 @@ const start: Snapshot = {
   sound: false,
 };
 const base = import.meta.env.BASE_URL;
+const back = base + "#/room/" + age;
+const opening = document.getElementById("opening");
+if (opening) {
+  opening.querySelector("[role=status]")!.textContent =
+    "Opening " + environment.name + "…";
+  const link = opening.querySelector("a")!;
+  link.href = back;
+  link.textContent = "Open 2D view";
+  link.onclick = () => rememberView("flat");
+}
 function finishOpening() {
   document.getElementById("opening")?.remove();
 }
@@ -63,24 +87,64 @@ if (location.protocol !== "file:") {
   document.head.append(fonts);
 }
 
-function Preview() {
+function Classroom() {
   const surface = useRef<HTMLCanvasElement>(null),
     overlay = useRef<HTMLDivElement>(null);
   const api = useRef<ReturnType<typeof enterRoom> | null>(null);
+  const [point, setPoint] = useState<number | null>(null);
+  function visit(id: PointId) {
+    if (id === "science-lab") api.current?.beginBench(id);
+    else if (id.startsWith("guide-")) {
+      const index = Number(id.slice(6));
+      api.current?.lookAtPoint(index);
+      setPoint(index);
+    } else {
+      const material = selection.find((item) => item === id);
+      if (material) api.current?.inspect(material);
+    }
+  }
   const [snapshot, update] = useState(start);
-  const [error, setError] = useState(false);
+
   const [help, setHelp] = useState(false),
     [notes, setNotes] = useState(false);
   const [library, setLibrary] = useState(false);
   const [playing, setPlaying] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
-  const { view, state, inspecting, sound, table } = snapshot;
-  const { demo, checking } = table ?? snapshot;
+  const garden = useRef<HTMLAudioElement>(null);
+  const [birds, setBirds] = useState(false);
+  useEffect(() => {
+    const track = garden.current!;
+    function sync() {
+      if (!birds || playing || document.hidden) {
+        track.pause();
+        return;
+      }
+      void track.play().catch((error: Error) => {
+        if (error.name !== "AbortError") setBirds(false);
+      });
+    }
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, [birds, playing]);
+  const { view, state, inspecting, sound, table, bench } = snapshot;
+  const lab = bench?.lab;
+  const controls = bench
+    ? api.current?.bench
+    : table
+      ? api.current?.table
+      : api.current;
+  const { demo, checking } = bench ?? table ?? snapshot;
   const room = view === "room",
     shelf = view === "shelf",
     mat = view === "mat";
-  const complete = table?.complete ?? isComplete(state);
-  const info = content[inspecting ?? table?.id ?? featured];
+  const complete = bench?.complete ?? table?.complete ?? isComplete(state);
+  const info =
+    content[
+      inspecting ??
+        table?.id ??
+        (bench && bench.id !== "science-lab" ? bench.id : featured)
+    ];
   const dialog = useRef<HTMLDialogElement>(null);
   const actions = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -118,19 +182,22 @@ function Preview() {
         overlay.current!,
         update,
         finishOpening,
+        age,
+        visit,
       );
     } catch (e) {
       console.error(e);
       finishOpening();
-      setError(true);
+      rememberView("flat");
+      location.replace(back);
     }
     return () => api.current?.dispose();
   }, []);
   useEffect(() => {
-    api.current?.pause(help || notes || library);
-    if (help || notes || library) dialog.current?.showModal();
+    api.current?.pause(help || notes || library || point !== null);
+    if (help || notes || library || point !== null) dialog.current?.showModal();
     else dialog.current?.close();
-  }, [help, notes, library]);
+  }, [help, notes, library, point]);
   useEffect(() => {
     setPlaying(false);
     audio.current?.pause();
@@ -142,24 +209,18 @@ function Preview() {
     else void a.play().catch(() => setPlaying(false));
   }
   function close() {
+    if (point !== null) api.current?.endLook();
+    setPoint(null);
     setLibrary(false);
     setHelp(false);
     setNotes(false);
   }
-  if (error)
-    return (
-      <main className="failed">
-        <h1>The 3D preview needs WebGL.</h1>
-        <a href={base + "#/activity/pink-tower?age=3-6y"}>
-          Explore the Pink Tower in 2D
-        </a>
-      </main>
-    );
   return (
     <main className={"experience " + view}>
+      <audio ref={garden} preload="none" loop src={base + "audio/garden.mp3"} />
       <canvas
         ref={surface}
-        aria-label="Children’s House 3D walkthrough"
+        aria-label={name + " 3D walkthrough"}
         tabIndex={0}
       />
       <div className="overlays" ref={overlay}>
@@ -187,6 +248,33 @@ function Preview() {
         >
           <Check size={19} />
         </button>
+        {places.map((p, i) => (
+          <button
+            key={p.id}
+            className="marker guide-marker"
+            hidden
+            data-anchor={"guide-" + i}
+            aria-label={p.title}
+            onClick={() => visit(`guide-${i}`)}
+          >
+            <span className="number">{i + 1}</span>
+            <span className="label">{p.title}</span>
+          </button>
+        ))}
+        {adolescent && (
+          <button
+            className="marker featured"
+            hidden
+            data-anchor="science-lab"
+            aria-label="Open science lab"
+            onClick={() => visit("science-lab")}
+          >
+            <span className="dot" />
+            <span className="label">
+              Science lab <ChevronRight />
+            </span>
+          </button>
+        )}
         {selection.map((id) => (
           <button
             key={id}
@@ -212,7 +300,7 @@ function Preview() {
             <button
               className="back"
               title="Return to the room"
-              aria-label="Return to the room"
+              aria-label={lab ? "Close science lab" : "Return to the room"}
               onClick={() => api.current?.go("room")}
             >
               <ArrowLeft size={22} />
@@ -221,15 +309,56 @@ function Preview() {
           <div>
             <small>
               {room
-                ? "MONTESSORI  /  3–6 YEARS"
-                : table?.id === "pouring" || table?.id === "dressing-frame"
-                  ? "PRACTICAL LIFE"
-                  : "SENSORIAL"}
+                ? "MONTESSORI  ·  " + environment.ageLabel.toUpperCase()
+                : bench
+                  ? lab
+                    ? "SCIENCE LAB"
+                    : materialsForRoom(environment)
+                        .find((m) => m.id === bench.id)
+                        ?.area.toUpperCase()
+                  : table?.id === "pouring" || table?.id === "dressing-frame"
+                    ? "PRACTICAL LIFE"
+                    : "SENSORIAL"}
             </small>
-            <h1>{room ? "Children’s House" : info.name}</h1>
+            <h1>
+              {room ? (
+                <label className="age-picker">
+                  {name} <ChevronDown aria-hidden="true" />
+                  <select
+                    aria-label="Change classroom"
+                    value={age}
+                    onChange={(event) =>
+                      location.assign("?age=" + event.target.value)
+                    }
+                  >
+                    {Object.entries(rooms).map(([id, r]) => (
+                      <option key={id} value={id}>
+                        {r.name} · {r.ageLabel}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : lab ? (
+                "Soil study"
+              ) : (
+                info.name
+              )}
+            </h1>
           </div>
         </div>
-        <div className="tools glass" role="group" aria-label="Preview controls">
+        <div
+          className="tools glass"
+          role="group"
+          aria-label="Classroom controls"
+        >
+          <button
+            title={birds ? "Pause garden birds" : "Play garden birds"}
+            aria-label="Garden birds"
+            aria-pressed={birds}
+            onClick={() => setBirds((on) => !on)}
+          >
+            <Bird />
+          </button>
           <button
             title="Room sounds"
             aria-label="Room sounds"
@@ -248,6 +377,7 @@ function Preview() {
             </button>
           ) : (
             <button
+              hidden={!!lab}
               title="Parent notes"
               aria-label="Parent notes"
               onClick={() => setNotes(true)}
@@ -256,6 +386,7 @@ function Preview() {
             </button>
           )}
           <button
+            className="help-button"
             title="How to explore"
             aria-label="How to explore"
             onClick={() => setHelp(true)}
@@ -264,30 +395,86 @@ function Preview() {
           </button>
           <a
             className="exit"
-            href={base + "#/room/3-6y"}
-            title="Exit to the main app"
-            aria-label="Exit to the main app"
+            href={back}
+            onClick={() => rememberView("overview")}
+            title="Classroom overview"
+            aria-label="Classroom overview"
           >
-            <X />
+            <PanelsTopLeft />
+            <span>Overview</span>
           </a>
         </div>
       </header>
       {room && !inspecting && (
-        <div className="walk glass">
-          <Move size={18} />
-          <span>Drag to look around</span>
-          <i />
-          <span>Tap the floor to walk</span>
-          <div className="keys">
-            <kbd>W</kbd>
-            <kbd>A</kbd>
-            <kbd>S</kbd>
-            <kbd>D</kbd>
+        <>
+          <div
+            className="turn-controls"
+            role="group"
+            aria-label="Move around the room"
+          >
+            <button
+              className="glass"
+              aria-label="Walk forward"
+              title="Walk forward (↑)"
+              onClick={() => api.current?.step(1)}
+            >
+              <ChevronUp />
+            </button>
+            <button
+              className="glass"
+              aria-label="Turn left"
+              title="Turn left"
+              onClick={() => api.current?.turn(-1)}
+            >
+              <ChevronLeft />
+            </button>
+            <button
+              className="glass"
+              aria-label="Turn right"
+              title="Turn right"
+              onClick={() => api.current?.turn(1)}
+            >
+              <ChevronRight />
+            </button>
+            <button
+              className="glass"
+              aria-label="Walk backward"
+              title="Walk backward (↓)"
+              onClick={() => api.current?.step(-1)}
+            >
+              <ChevronDown />
+            </button>
           </div>
-          <button className="primary" onClick={() => setLibrary(true)}>
-            <Library size={18} /> Materials
-          </button>
-        </div>
+          <div className="walk glass">
+            <button
+              className="mobile-help"
+              aria-label="How to explore"
+              onClick={() => setHelp(true)}
+            >
+              <CircleHelp />
+            </button>
+            <a
+              className="flat-link"
+              href={back}
+              onClick={() => rememberView("flat")}
+              aria-label="Lightweight 2D"
+            >
+              2D view
+            </a>
+            <a
+              className="parents-link"
+              href={base + "#/parents?age=" + age}
+              aria-label="Parent guide"
+            >
+              <BookOpen />
+              <span>Parent guide</span>
+            </a>
+            <button className="primary" onClick={() => setLibrary(true)}>
+              <Library size={18} />{" "}
+              {selection.length ? "Materials" : "Room guide"}
+            </button>
+          </div>
+        </>
       )}
       {(shelf || inspecting) && (
         <section
@@ -304,7 +491,7 @@ function Preview() {
             </button>
           )}
           <div>
-            <small>{inspecting ? "MEET THE MATERIAL" : "AT THE SHELF"}</small>
+            <small>{info.ageLabel}</small>
             <h2>{info.name}</h2>
             <p>{info.description}</p>
           </div>
@@ -335,12 +522,14 @@ function Preview() {
                 Take to table <ArrowRight size={17} />
               </button>
             ) : (
-              <a
+              <button
                 className="primary"
-                href={base + "#/material/" + inspecting + "?age=3-6y"}
+                onClick={() =>
+                  inspecting && api.current?.beginBench(inspecting)
+                }
               >
-                Open in app <ArrowRight size={17} />
-              </a>
+                Take to table <ArrowRight size={17} />
+              </button>
             )}
           </div>
           {info.narration && (
@@ -360,27 +549,85 @@ function Preview() {
           )}
         </section>
       )}
-      {(mat || table) && (
-        <div className="workspace">
+      {(mat || table || bench) && (
+        <div className={lab ? "workspace soil" : "workspace"}>
           <div className="message" role="status">
-            {table
-              ? demo
-                ? "Watch the presentation. Return whenever you’re ready."
-                : complete
-                  ? activityContent[table.id].completion
-                  : table.message
-              : demo
-                ? "Watch how each cube moves into place."
-                : complete
-                  ? activityContent[featured].completion
-                  : checking
-                    ? towerCheck(state)
-                    : state.selected
-                      ? "Touch the circle to place this cube."
-                      : state.stack.length
-                        ? "Add another cube or lift the top one."
-                        : "Drag a cube to the circle, or tap to pick it up."}
+            {bench
+              ? bench.message
+              : table
+                ? demo
+                  ? "Watch the presentation. Return whenever you’re ready."
+                  : complete
+                    ? activityContent[table.id].completion
+                    : table.message
+                : demo
+                  ? "Watch how each cube moves into place."
+                  : complete
+                    ? activityContent[featured].completion
+                    : checking
+                      ? towerCheck(state)
+                      : state.selected
+                        ? "Touch the circle to place this cube."
+                        : state.stack.length
+                          ? "Add another cube or lift the top one."
+                          : "Drag a cube to the circle, or tap to pick it up."}
           </div>
+          {lab && bench?.complete && (
+            <table className="glass">
+              <thead>
+                <tr>
+                  <th>Layer</th>
+                  {lab.records.map((i) => (
+                    <th key={i}>{samples[i].name}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {observations.map((o, i) => (
+                  <tr key={i}>
+                    <td>{o.particle}</td>
+                    {lab.records.map((j) => (
+                      <td key={j}>
+                        {samples[j].layers[i]} mm · {proportion(j, i)}%
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {!demo && bench && (bench.tools.length > 0 || bench.answer) && (
+            <div className="actions glass bench-tools">
+              {lab && lab.step >= 2 && lab.step < 5 && (
+                <label>
+                  {lab.mark} mm{" "}
+                  <input
+                    aria-label="Sediment height"
+                    type="range"
+                    min={0}
+                    max={60}
+                    step={5}
+                    value={lab.mark}
+                    onChange={(e) => lab.set(e.target.valueAsNumber)}
+                  />
+                </label>
+              )}
+              {bench.tools.map((tool) => (
+                <button key={tool.label} onClick={tool.run}>
+                  {tool.label}
+                </button>
+              ))}
+              {bench.answer && (
+                <input
+                  inputMode="numeric"
+                  placeholder="Answer"
+                  aria-label="Answer"
+                  value={bench.answer.value}
+                  onChange={(e) => bench.answer?.set(e.target.value)}
+                />
+              )}
+            </div>
+          )}
           {!demo && table?.fabric && (
             <button
               className="primary"
@@ -443,10 +690,7 @@ function Preview() {
               </button>
             )}
           <div className="actions glass" ref={actions}>
-            <button
-              className="primary"
-              onClick={() => (table ? api.current?.table : api.current)?.demo()}
-            >
+            <button className="primary" onClick={() => controls?.demo()}>
               {demo ? <ArrowLeft size={16} /> : <Play size={16} />}
               {demo ? "Return to my work" : "Show me"}
             </button>
@@ -467,9 +711,7 @@ function Preview() {
                   disabled={complete}
                   aria-label="Check my work"
                   aria-pressed={checking}
-                  onClick={() =>
-                    (table ? api.current?.table : api.current)?.check()
-                  }
+                  onClick={() => controls?.check()}
                 >
                   <ScanEye />
                   <span>
@@ -479,9 +721,7 @@ function Preview() {
                 <button
                   title="Start again"
                   aria-label="Start again"
-                  onClick={() =>
-                    (table ? api.current?.table : api.current)?.reset()
-                  }
+                  onClick={() => controls?.reset()}
                 >
                   <RotateCcw />
                 </button>
@@ -489,7 +729,7 @@ function Preview() {
                   <button
                     className="primary"
                     onClick={() => {
-                      (table ? api.current?.table : api.current)?.reset();
+                      controls?.reset();
                       api.current?.go("room");
                     }}
                   >
@@ -501,79 +741,109 @@ function Preview() {
           </div>
         </div>
       )}
-      <dialog ref={dialog} onCancel={close} aria-labelledby="modal-heading">
+
+      <dialog
+        className={point !== null ? "observation" : undefined}
+        ref={dialog}
+        onCancel={close}
+        aria-labelledby="modal-heading"
+      >
         <button className="dismiss" onClick={close} aria-label="Close">
           <X />
         </button>
-        <small>{notes ? "PARENT NOTES" : "IMMERSIVE PREVIEW"}</small>
+        <small>{notes ? "PARENT NOTES" : "MONTESSORI VIRTUAL ROOM"}</small>
         <h2 id="modal-heading">
-          {library
-            ? "Choose a material"
-            : notes
-              ? info.name
-              : "Exploring the room"}
+          {point !== null
+            ? places[point].title
+            : library
+              ? name
+              : notes
+                ? info.name
+                : "Exploring the room"}
         </h2>
-        {library ? (
+        {point !== null ? (
+          <p>{places[point].description}</p>
+        ) : library ? (
           <div className="catalog">
-            <p>Work in this room</p>
-            {selection
-              .filter((id) => id === featured || isTableId(id))
-              .map((id) => (
-                <button
-                  key={id}
-                  onClick={() => {
-                    close();
-                    api.current?.inspect(id);
-                  }}
-                >
-                  {content[id].name}
-                  <ChevronRight size={18} />
-                </button>
-              ))}
-            <p>Explore in the main app</p>
-            {selection
-              .filter((id) => id !== featured && !isTableId(id))
-              .map((id) => (
-                <a key={id} href={base + "#/material/" + id + "?age=3-6y"}>
-                  {content[id].name}
-                  <ArrowRight size={18} />
-                </a>
-              ))}
+            {adolescent && (
+              <button
+                className="primary"
+                onClick={() => {
+                  close();
+                  visit("science-lab");
+                }}
+              >
+                Soil study · 3D
+                <ChevronRight />
+              </button>
+            )}
+            {environment.guide && (
+              <>
+                <details>
+                  <summary>About this room</summary>
+                  <p>{environment.guide.introduction}</p>
+                </details>
+                {places.map((p, i) => (
+                  <button
+                    key={p.id}
+                    onClick={() => {
+                      close();
+                      visit(`guide-${i}`);
+                    }}
+                  >
+                    {i + 1}. {p.title}
+                    <ChevronRight />
+                  </button>
+                ))}
+              </>
+            )}
+            {selection.length > 0 && <p>3D activities</p>}
+            {selection.map((id) => (
+              <button
+                key={id}
+                onClick={() => {
+                  close();
+                  api.current?.inspect(id);
+                }}
+              >
+                {content[id].name}
+                <ChevronRight size={18} />
+              </button>
+            ))}
           </div>
         ) : notes ? (
           <>
             <p>{info.purpose}</p>
             <p>{info.adultNote}</p>
             <p>{info.controlOfError}</p>
-            <p>
-              Educational draft. This preview simplifies carrying the material
-              between the shelf and the work area.
-            </p>
+            <p>Educational draft awaiting educator review.</p>
           </>
         ) : (
           <>
             <p>
-              Drag to look around. Tap open floor to walk, or use WASD. The
-              arrow keys move you forward, backward and turn you.
+              Drag or swipe with two fingers on a trackpad to look around. Use
+              the arrow buttons to walk and turn. Tap the floor to walk or a
+              marker to explore.
             </p>
+            <p>Choose the room name to change age groups.</p>
             <p>
-              Build the Pink Tower on the mat. At the table, try Cylinder
-              Blocks, Color Tablets, Pouring or the Dressing Frame. The other
-              markers link to activities in the main app.
+              Use the bird for garden sounds and the speaker for movement
+              sounds.
             </p>
-            <p>
-              On the mat, drag a cube into position or tap it and then the
-              circle. Tap the top cube to lift it back. Drag empty space to
-              inspect the edges.
-            </p>
-            <p>
-              Use Tab and Enter to select pieces. Backspace lifts the top cube.
-              Escape returns to the room.
-            </p>
-            <p>
-              Leaving the table returns the pieces to the shelf. Room sounds are
-              optional.
-            </p>
+            {mat && (
+              <p>
+                Drag a cube to the circle, or tap both in turn. Tap the top cube
+                to lift it.
+              </p>
+            )}
+            <details>
+              <summary>Keyboard controls</summary>
+              <p>
+                Use ↑ and ↓ to walk forward and backward. Use ← and → to turn. W
+                and S also walk, and A and D step sideways. Use Tab and Enter to
+                select. Escape returns to the room.
+              </p>
+            </details>
           </>
         )}
         {!library && (
@@ -585,4 +855,4 @@ function Preview() {
     </main>
   );
 }
-createRoot(document.getElementById("root")!).render(<Preview />);
+createRoot(document.getElementById("root")!).render(<Classroom />);

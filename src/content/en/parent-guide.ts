@@ -1,7 +1,7 @@
 export const parentGuide = {
-  title: "A guide for grown-ups",
+  title: "Parent guide",
   introduction:
-    "Explore together, notice what draws attention, and leave room for repetition. This resource helps you understand the materials before meeting them in a real classroom.",
+    "Follow the child’s interest. Give them time to repeat a movement before offering help.",
   steps: [
     {
       title: "Begin with interest",
@@ -14,7 +14,7 @@ export const parentGuide = {
         "Give the learner time to compare, pause, repeat, and notice differences. Ask whether they want help before offering it.",
     },
     {
-      title: "Let the material give information",
+      title: "Notice how the pieces fit",
       description:
         "An uneven tower or an unmatched cylinder invites another look. Check my work offers an observation when requested; it is not a score.",
     },

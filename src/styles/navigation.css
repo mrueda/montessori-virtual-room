@@ -193,3 +193,86 @@ h2[tabindex="-1"]:focus {
     font-size: 28px;
   }
 }
+
+.site-header {
+  height: auto;
+  min-height: 80px;
+  padding-block: 12px;
+}
+.intro {
+  padding: 24px 0;
+  gap: 14px;
+}
+.intro h1 {
+  font-size: clamp(34px, 4vw, 56px);
+  margin: 0;
+  letter-spacing: -0.03em;
+}
+.intro .age-control {
+  padding-top: 0;
+}
+.intro .room-modes button {
+  max-width: none;
+  flex: 1;
+}
+.materials-section {
+  padding-top: 28px;
+}
+.environment-guide details > summary,
+.guide-card summary,
+.parent-guide summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 10px;
+  font-weight: 600;
+}
+.parent-guide .guide-card summary span {
+  display: inline;
+  margin-right: 10px;
+}
+.guide-cards:has(details) {
+  align-items: start;
+  gap: 12px;
+}
+.guide-cards details.guide-card {
+  padding: 10px 20px;
+}
+@media (max-width: 720px) {
+  .site-header {
+    padding-block: 10px;
+  }
+  .intro {
+    align-items: flex-start;
+  }
+  .intro .age-control {
+    width: 100%;
+  }
+  .room-modes .walkthrough-link {
+    font-size: 15px;
+  }
+}
+.site-header .nav-link.active:after {
+  bottom: 0;
+}
+@media (max-width: 600px) {
+  .site-header nav {
+    gap: 4px 10px !important;
+    justify-content: space-between;
+  }
+  .site-header .nav-link {
+    padding-inline: 0;
+    font-size: 14px;
+  }
+  .site-header .nav-link svg {
+    display: none;
+  }
+  .material-card .card-art {
+    min-height: 120px;
+  }
+  .material-card .card-content {
+    padding: 12px;
+  }
+  .materials-section {
+    padding-top: 4px;
+  }
+}

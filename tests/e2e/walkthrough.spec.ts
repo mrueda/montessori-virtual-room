@@ -18,10 +18,7 @@ test("the five in-room materials can be worked with and put away", async ({
     await press(name);
     await press(name === "Pink Tower" ? "Go to the mat" : "Take to table");
   }
-  await page.goto("#/room/3-6y");
-  await page
-    .getByRole("link", { name: "Walk through the 3D classroom" })
-    .click();
+  await page.goto(".");
   await expect(page.locator("#opening")).toHaveCount(0, { timeout: 30000 });
   await press("Room sounds");
   await take("Dressing Frame");
@@ -76,7 +73,7 @@ test("the five in-room materials can be worked with and put away", async ({
     await expect(cube).toBeHidden();
   }
   await press("Put away");
-  await page.getByRole("link", { name: "Exit to the main app" }).click();
+  await page.getByRole("link", { name: "Classroom overview" }).click();
   await expect(page.locator("#age-group")).toHaveValue("3-6y");
   expect(errors).toEqual([]);
 });

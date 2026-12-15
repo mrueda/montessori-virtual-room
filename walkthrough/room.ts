@@ -2,7 +2,7 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { art, grain, randomSequence, shade, viewOutside } from "./textures";
-import type { MaterialId } from "../src/domain/material";
+import type { AgeGroupId, MaterialId } from "../src/domain/material";
 
 export const MAT = new T.Vector3(-0.54, 0.022, -0.36);
 export const STAND = new T.Vector3(-0.72, 0.35, -2.58);
@@ -32,7 +32,14 @@ export function shelfSpot(size: number) {
 }
 
 type Region = { minX: number; maxX: number; minZ: number; maxZ: number };
-export function prepareRoom(scene: T.Scene) {
+export type PointId = MaterialId | `guide-${number}` | "science-lab";
+export function prepareRoom(
+  scene: T.Scene,
+  age: AgeGroupId,
+  redraw: () => void,
+) {
+  const primary = age === "3-6y",
+    toddler = age === "18m-3y";
   const rand = randomSequence(987);
   const wood = grain(),
     cloth = grain(true),
@@ -45,7 +52,7 @@ export function prepareRoom(scene: T.Scene) {
   const hits: T.Mesh[] = [];
   const obstacles: Region[] = [];
   const target = (
-    id: MaterialId,
+    id: PointId,
     x: number,
     y: number,
     z: number,
@@ -120,7 +127,14 @@ export function prepareRoom(scene: T.Scene) {
   const birch = "#eac18a",
     edge = "#d4a36a",
     cream = "#faf0db",
-    sage = "#9da883";
+    sage = {
+      "0-18m": "#c7af91",
+      "18m-3y": "#9eb7b4",
+      "3-6y": "#9da883",
+      "6-9y": "#86a2ad",
+      "9-12y": "#a08269",
+      "12-18y": "#68867e",
+    }[age];
   const board = (
     x: number,
     y: number,
@@ -337,9 +351,6 @@ export function prepareRoom(scene: T.Scene) {
   );
   windowView.rotation.y = Math.PI / 2;
   windowView.castShadow = false;
-  frame(-1.95, 1.705, back + 0.04, 0.62, 0.795, "fern");
-  frame(-1.16, 1.705, back + 0.04, 0.62, 0.795, "poppy");
-  frame(1.42, 1.83, back + 0.04, 0.92, 1.08, "pines");
   frame(4.15, 1.88, 0.8, 0.84, 1.05, "fern", -Math.PI / 2);
   frame(0.9, 1.82, front - 0.04, 0.8, 1, "poppy", Math.PI);
   // Low open shelves, short feet and recessed backs.
@@ -366,42 +377,6 @@ export function prepareRoom(scene: T.Scene) {
       board(x, y - 0.025, z + 0.199, w - 0.077, 0.032, 0.031, edge, 0.003);
     }
   }
-  shelf(-2.154, -2.826, 2.026);
-  shelf(0.525, -2.826, 1.705);
-  shelf(2.44, -2.826, 1.835);
-  board(STAND.x, 0.186, STAND.z, 0.36, 0.292, 0.36, "#cb9658");
-  board(STAND.x, 0.329, STAND.z, 0.428, 0.042, 0.428);
-  board(STAND.x, 0.041, STAND.z, 0.387, 0.058, 0.387, edge);
-  block(STAND.x, STAND.z, 0.42, 0.42);
-  contact(STAND.x, 0.003, STAND.z, 0.85, 0.85);
-  target("pink-tower", STAND.x, 0.683, STAND.z, 0.415, 1.04, 0.42);
-  block(MAT.x, MAT.z, 2.12, 1.35);
-  box(MAT.x, 0.011, MAT.z, 2.12, 0.022, 1.35, "#f6ead0", cloth, 0.009);
-  for (const s of [-1, 1]) {
-    for (const offset of [0.025, 0.05, 0.072]) {
-      box(
-        MAT.x + s * (1.06 - offset),
-        0.0226,
-        MAT.z,
-        offset === 0.05 ? 0.019 : 0.005,
-        0.001,
-        1.347,
-        "#839682",
-        cloth,
-      );
-    }
-    for (let i = 0; i < 84; i++) {
-      box(
-        MAT.x + s * 1.067,
-        0.006,
-        MAT.z - 0.665 + i * 0.016,
-        0.026 + rand() * 0.02,
-        0.007,
-        0.012,
-        "#e1d4b8",
-      );
-    }
-  }
   const baseRing = mesh(
     new T.RingGeometry(0.105, 0.11, 64),
     new T.MeshBasicMaterial({
@@ -418,7 +393,7 @@ export function prepareRoom(scene: T.Scene) {
   baseRing.rotation.x = -Math.PI / 2;
   baseRing.castShadow = false;
   baseRing.visible = false;
-  const cubes = Array.from({ length: 10 }, (_, i) => {
+  const cubes = Array.from({ length: primary ? 10 : 0 }, (_, i) => {
     const s = side(i + 1);
     const m = mesh(
       new RoundedBoxGeometry(s, s, s, 2, 0.0014),
@@ -528,107 +503,8 @@ export function prepareRoom(scene: T.Scene) {
   block(-3.654, -2.577, 0.54, 0.53);
   plant(-3.985, 0.88, -1.23, 0.64, "#f0ca85");
   plant(-4, 0.88, 2.76, 0.7, "#da9271");
-  plant(-2.823, 0.993, -2.814, 0.765, "#e7dfc2");
-  plant(3.094, 0.993, -2.84, 0.85);
   plant(3.63, 0, 3.68, 1.85, "#e2bc85");
   block(3.63, 3.68, 0.64, 0.64);
-  for (let i = 0; i < 10; i++) {
-    const s = (10 - i) * 0.024;
-    board(
-      -2.94 + 0.012 * i * (21 - i) + s / 2,
-      0.56 + s / 2,
-      -2.798,
-      s,
-      s,
-      0.321,
-      "#925538",
-      0.002,
-    );
-  }
-  target("cylinder-blocks", -1.93, 1.08, -2.84, 1.13, 0.3, 0.38);
-  target("broad-stair", -2.258, 0.678, -2.798, 1.465, 0.26, 0.38);
-  for (let i = 0; i < 10; i++)
-    board(
-      -2.974 + (10 - i) * 0.07,
-      0.168 + i * 0.029,
-      -2.75,
-      0.14 * (10 - i),
-      0.029,
-      0.029,
-      "#bc3f2a",
-      0.002,
-    );
-  target("red-rods", -2.286, 0.305, -2.75, 1.54, 0.33, 0.32);
-  target("color-tablets", 0.145, 1.07, -2.79, 0.66, 0.28, 0.4);
-  target("pouring", 0.945, 1.133, -2.79, 0.64, 0.33, 0.4);
-  for (const [x, y] of [[0.089, 0.56]]) {
-    tray(x, y, -2.801, 0.674, 0.342);
-    for (const s of [-1, 1]) {
-      cyl(
-        x + s * 0.157,
-        y + 0.084,
-        -2.801,
-        0.128,
-        0.071,
-        0.122,
-        "#c18452",
-        wood,
-      );
-      cyl(x + s * 0.157, y + 0.146, -2.801, 0.119, 0.117, 0.002, "#9d5a31");
-      if (s === -1)
-        for (let i = 0; i < 6; i++)
-          oval(
-            x + s * 0.157 + Math.sin(i * 1.1) * 0.067,
-            y + 0.151,
-            -2.8 + Math.cos(i * 1.1) * 0.067,
-            0.034,
-            0.032,
-            0.034,
-            "#ecb769",
-          );
-    }
-  }
-  target("transferring", 0.09, 0.64, -2.801, 0.71, 0.24, 0.408);
-  target("dressing-frame", 0.94, 0.635, -2.801, 0.61, 0.15, 0.38);
-  tray(0.102, 0.147, -2.801, 0.693, 0.354);
-  for (let i = 0; i < 3; i++)
-    box(
-      0.103,
-      0.202 + 0.032 * i,
-      -2.802,
-      0.433,
-      0.032,
-      0.257,
-      ["#88a4a8", "#c79170", "#edc680"][i],
-      cloth,
-      0.009,
-    );
-  for (let i = 0; i < 2; i++) {
-    const x = 0.775 + i * 0.33;
-    cyl(x, 0.224, -2.801, 0.137, 0.116, 0.156, "#bb8047", wood);
-    for (let n = 0; n < 6; n++)
-      cyl(
-        x,
-        0.173 + n * 0.023,
-        -2.801,
-        0.126 + n * 0.003,
-        0.126 + n * 0.003,
-        0.011,
-        "#d4a467",
-        wood,
-      );
-    cyl(x, 0.301, -2.801, 0.126, 0.126, 0.006, "#965f34");
-    for (let j = 0; j < 5; j++)
-      oval(
-        x + Math.sin(j * 1.25) * 0.065,
-        0.322,
-        -2.801 + Math.cos(j * 1.25) * 0.065,
-        0.045,
-        0.045,
-        0.045,
-        i ? "#dfbf7d" : "#a5a981",
-      );
-  }
   function books(x: number, y: number, z: number, num: number) {
     for (let i = 0; i < num; i++) {
       const h = 0.186 + rand() * 0.141,
@@ -648,29 +524,6 @@ export function prepareRoom(scene: T.Scene) {
       x += w + 0.003;
     }
   }
-  books(1.68, 0.56, -2.754, 17);
-  books(2.41, 0.147, -2.754, 12);
-  for (const [x, y] of [
-    [1.958, 0.147],
-    [2.97, 0.56],
-  ]) {
-    box(x, y + 0.108, -2.81, 0.573, 0.216, 0.334, "#bc8b53", cloth, 0.023);
-    for (let j = 0; j < 14; j++)
-      board(
-        x,
-        y + 0.022 + j * 0.014,
-        -2.81,
-        0.58,
-        0.008,
-        0.342,
-        "#d7ad74",
-        0.003,
-      );
-    box(x, y + 0.157, -2.63, 0.163, 0.047, 0.012, "#805438", undefined, 0.005);
-  }
-  books(1.78, 0.993, -2.81, 10);
-  board(2.399, 1.128, -2.81, 0.038, 0.27, 0.25, edge);
-  board(2.463, 1.011, -2.81, 0.158, 0.036, 0.25, edge);
   function chair(x: number, z: number, dir: number) {
     board(x, 0.35, z, 0.449, 0.047, 0.438);
     for (const sx of [-1, 1]) {
@@ -695,8 +548,6 @@ export function prepareRoom(scene: T.Scene) {
     chair(x - 0.17, z + 0.685, 1);
     chair(x + 0.076, z - 0.69, -1);
   }
-  table(2.448, 0.006);
-  table(-2.753, 1.619);
   function flowers(x: number, y: number, z: number) {
     cyl(x, y + 0.084, z, 0.055, 0.073, 0.167, "#548f8b");
     cyl(x, y + 0.179, z, 0.038, 0.035, 0.072, "#47817c");
@@ -743,15 +594,611 @@ export function prepareRoom(scene: T.Scene) {
       );
     }
   }
-  flowers(2.83, 0.641, -0.142);
+  function model(
+    id: MaterialId,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    d: number,
+    vertical = false,
+    interactive = true,
+    backwards = false,
+  ) {
+    const image = new T.TextureLoader().load(
+      import.meta.env.BASE_URL + "materials/" + id + ".svg",
+      redraw,
+    );
+    image.colorSpace = T.SRGBColorSpace;
+    image.anisotropy = 4;
+    board(x, y, z, w, vertical ? d : 0.045, vertical ? 0.045 : d);
+    const face = mesh(
+      new T.PlaneGeometry(w, d),
+      surface("#ffffff", image),
+      x,
+      y + (vertical ? 0 : 0.024),
+      z + (vertical ? (backwards ? -0.024 : 0.024) : 0),
+    );
+    if (!vertical) face.rotation.x = -Math.PI / 2;
+    if (backwards) face.rotation.y = Math.PI;
+    face.castShadow = false;
+    if (interactive)
+      target(
+        id,
+        x,
+        y + (vertical ? 0 : 0.095),
+        z,
+        w,
+        vertical ? d : 0.2,
+        vertical ? 0.08 : d,
+      );
+  }
+  if (primary) {
+    // Language, maths and geography on the shelves between the doors.
+    for (const y of [0.42, 1.04]) board(0, y, 4.52, 3.04, 0.05, 0.4);
+    block(0, 4.52, 3.04, 0.4);
+    (
+      [
+        "metal-insets",
+        "movable-alphabet",
+        "cards-counters",
+        "world-puzzle-map",
+        "land-water-forms",
+      ] as const
+    ).forEach((id, i) => {
+      model(
+        id,
+        1 - (i % 3),
+        i < 3 ? 1.31 : 0.69,
+        4.55,
+        0.88,
+        0.48,
+        true,
+        true,
+        true,
+      );
+    });
+    for (let i = 0; i < 5; i++)
+      for (let j = 0; j <= i; j++)
+        box(
+          -0.66 - j * 0.16,
+          0.49 + i * 0.084,
+          4.51,
+          0.158,
+          0.068,
+          0.07,
+          j % 2 ? "#366b9c" : "#be4147",
+        );
+    target("number-rods", -1, 0.69, 4.51, 0.88, 0.47, 0.12);
 
-  box(2.23, 0.644, 0.089, 0.605, 0.006, 0.42, "#c2cac2", cloth, 0.002);
-  cyl(2.257, 0.66, 0.084, 0.144, 0.123, 0.032, "#fffae3");
-  cyl(2.257, 0.678, 0.084, 0.111, 0.111, 0.004, "#ede8d3");
-  cyl(2.445, 0.719, -0.041, 0.051, 0.041, 0.148, "#84aab5");
-  board(2.059, 0.658, 0.11, 0.017, 0.013, 0.191, "#905e30", 0.006);
-  oval(2.059, 0.659, 0.01, 0.024, 0.009, 0.038, "#905e30");
-  target("table-setting", 2.231, 0.737, 0.055, 0.8, 0.34, 0.634);
+    frame(-1.95, 1.705, back + 0.04, 0.62, 0.795, "fern");
+    frame(-1.16, 1.705, back + 0.04, 0.62, 0.795, "poppy");
+    frame(1.42, 1.83, back + 0.04, 0.92, 1.08, "pines");
+    shelf(-2.154, -2.826, 2.026);
+    shelf(0.525, -2.826, 1.705);
+    shelf(2.44, -2.826, 1.835);
+    board(STAND.x, 0.186, STAND.z, 0.36, 0.292, 0.36, "#cb9658");
+    board(STAND.x, 0.329, STAND.z, 0.428, 0.042, 0.428);
+    board(STAND.x, 0.041, STAND.z, 0.387, 0.058, 0.387, edge);
+    block(STAND.x, STAND.z, 0.42, 0.42);
+    contact(STAND.x, 0.003, STAND.z, 0.85, 0.85);
+    target("pink-tower", STAND.x, 0.683, STAND.z, 0.415, 1.04, 0.42);
+    block(MAT.x, MAT.z, 2.12, 1.35);
+    box(MAT.x, 0.011, MAT.z, 2.12, 0.022, 1.35, "#f6ead0", cloth, 0.009);
+    for (const s of [-1, 1]) {
+      for (const offset of [0.025, 0.05, 0.072]) {
+        box(
+          MAT.x + s * (1.06 - offset),
+          0.0226,
+          MAT.z,
+          offset === 0.05 ? 0.019 : 0.005,
+          0.001,
+          1.347,
+          "#839682",
+          cloth,
+        );
+      }
+      for (let i = 0; i < 84; i++) {
+        box(
+          MAT.x + s * 1.067,
+          0.006,
+          MAT.z - 0.665 + i * 0.016,
+          0.026 + rand() * 0.02,
+          0.007,
+          0.012,
+          "#e1d4b8",
+        );
+      }
+    }
+    plant(-2.823, 0.993, -2.814, 0.765, "#e7dfc2");
+    plant(3.094, 0.993, -2.84, 0.85);
+    for (let i = 0; i < 10; i++) {
+      const s = (10 - i) * 0.024;
+      board(
+        -2.94 + 0.012 * i * (21 - i) + s / 2,
+        0.56 + s / 2,
+        -2.798,
+        s,
+        s,
+        0.321,
+        "#925538",
+        0.002,
+      );
+    }
+    target("cylinder-blocks", -1.93, 1.08, -2.84, 1.13, 0.3, 0.38);
+    target("broad-stair", -2.258, 0.678, -2.798, 1.465, 0.26, 0.38);
+    for (let i = 0; i < 10; i++)
+      board(
+        -2.974 + (10 - i) * 0.07,
+        0.168 + i * 0.029,
+        -2.75,
+        0.14 * (10 - i),
+        0.029,
+        0.029,
+        "#bc3f2a",
+        0.002,
+      );
+    target("red-rods", -2.286, 0.305, -2.75, 1.54, 0.33, 0.32);
+    target("color-tablets", 0.145, 1.07, -2.79, 0.66, 0.28, 0.4);
+    target("pouring", 0.945, 1.133, -2.79, 0.64, 0.33, 0.4);
+    for (const [x, y] of [[0.089, 0.56]]) {
+      tray(x, y, -2.801, 0.674, 0.342);
+      for (const s of [-1, 1]) {
+        cyl(
+          x + s * 0.157,
+          y + 0.084,
+          -2.801,
+          0.128,
+          0.071,
+          0.122,
+          "#c18452",
+          wood,
+        );
+        cyl(x + s * 0.157, y + 0.146, -2.801, 0.119, 0.117, 0.002, "#9d5a31");
+        if (s === -1)
+          for (let i = 0; i < 6; i++)
+            oval(
+              x + s * 0.157 + Math.sin(i * 1.1) * 0.067,
+              y + 0.151,
+              -2.8 + Math.cos(i * 1.1) * 0.067,
+              0.034,
+              0.032,
+              0.034,
+              "#ecb769",
+            );
+      }
+    }
+    target("transferring", 0.09, 0.64, -2.801, 0.71, 0.24, 0.408);
+    target("dressing-frame", 0.94, 0.635, -2.801, 0.61, 0.15, 0.38);
+    tray(0.102, 0.147, -2.801, 0.693, 0.354);
+    for (let i = 0; i < 3; i++)
+      box(
+        0.103,
+        0.202 + 0.032 * i,
+        -2.802,
+        0.433,
+        0.032,
+        0.257,
+        ["#88a4a8", "#c79170", "#edc680"][i],
+        cloth,
+        0.009,
+      );
+    for (let i = 0; i < 2; i++) {
+      const x = 0.775 + i * 0.33;
+      cyl(x, 0.224, -2.801, 0.137, 0.116, 0.156, "#bb8047", wood);
+      for (let n = 0; n < 6; n++)
+        cyl(
+          x,
+          0.173 + n * 0.023,
+          -2.801,
+          0.126 + n * 0.003,
+          0.126 + n * 0.003,
+          0.011,
+          "#d4a467",
+          wood,
+        );
+      cyl(x, 0.301, -2.801, 0.126, 0.126, 0.006, "#965f34");
+      for (let j = 0; j < 5; j++)
+        oval(
+          x + Math.sin(j * 1.25) * 0.065,
+          0.322,
+          -2.801 + Math.cos(j * 1.25) * 0.065,
+          0.045,
+          0.045,
+          0.045,
+          i ? "#dfbf7d" : "#a5a981",
+        );
+    }
+    books(1.68, 0.56, -2.754, 17);
+    books(2.41, 0.147, -2.754, 12);
+    for (const [x, y] of [
+      [1.958, 0.147],
+      [2.97, 0.56],
+    ]) {
+      box(x, y + 0.108, -2.81, 0.573, 0.216, 0.334, "#bc8b53", cloth, 0.023);
+      for (let j = 0; j < 14; j++)
+        board(
+          x,
+          y + 0.022 + j * 0.014,
+          -2.81,
+          0.58,
+          0.008,
+          0.342,
+          "#d7ad74",
+          0.003,
+        );
+      box(
+        x,
+        y + 0.157,
+        -2.63,
+        0.163,
+        0.047,
+        0.012,
+        "#805438",
+        undefined,
+        0.005,
+      );
+    }
+    books(1.78, 0.993, -2.81, 10);
+    board(2.399, 1.128, -2.81, 0.038, 0.27, 0.25, edge);
+    board(2.463, 1.011, -2.81, 0.158, 0.036, 0.25, edge);
+    table(2.448, 0.006);
+    table(-2.753, 1.619);
+    flowers(2.83, 0.641, -0.142);
+
+    box(2.23, 0.644, 0.089, 0.605, 0.006, 0.42, "#c2cac2", cloth, 0.002);
+    cyl(2.257, 0.66, 0.084, 0.144, 0.123, 0.032, "#fffae3");
+    cyl(2.257, 0.678, 0.084, 0.111, 0.111, 0.004, "#ede8d3");
+    cyl(2.445, 0.719, -0.041, 0.051, 0.041, 0.148, "#84aab5");
+    board(2.059, 0.658, 0.11, 0.017, 0.013, 0.191, "#905e30", 0.006);
+    oval(2.059, 0.659, 0.01, 0.024, 0.009, 0.038, "#905e30");
+    target("table-setting", 2.231, 0.737, 0.055, 0.8, 0.34, 0.634);
+  } else {
+    function station(
+      x: number,
+      z: number,
+      w: number,
+      d: number,
+      h: number,
+      top = "#e4b782",
+    ) {
+      board(x, h - 0.035, z, w, 0.07, d, top, 0.013);
+      for (const a of [-1, 1])
+        for (const b of [-1, 1])
+          board(
+            x + a * (w / 2 - 0.07),
+            (h - 0.07) / 2,
+            z + b * (d / 2 - 0.07),
+            0.085,
+            h - 0.07,
+            0.085,
+            "#aa764a",
+          );
+      block(x, z, w, d);
+      contact(x, 0, z, w * 1.35, d * 1.55);
+    }
+    function rug(x: number, z: number, w: number, d: number, color: string) {
+      box(x, 0.014, z, w, 0.028, d, color, cloth, 0.014);
+      for (const side of [-1, 1])
+        for (const gap of [0.075, 0.115])
+          box(
+            x,
+            0.029,
+            z + side * (d / 2 - gap),
+            w - 0.05,
+            0.002,
+            0.013,
+            cream,
+          );
+    }
+    function lowShelf(x: number, w: number, h: number) {
+      station(x, -2.8, w, 0.57, h);
+      board(x, 0.09, -2.8, w, 0.048, 0.57);
+      board(x, h / 2, -3.06, w, h - 0.1, 0.036, "#b48657");
+    }
+    function panel(
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      h: number,
+      label: string,
+      sub: string,
+    ) {
+      board(x, y, z, w, h, 0.05, "#aa794d");
+      const canvas = document.createElement("canvas");
+      canvas.width = 960;
+      canvas.height = Math.round((960 * h) / w);
+      const c = canvas.getContext("2d")!;
+      c.fillStyle = "#294a40";
+      c.fillRect(0, 0, 960, canvas.height);
+      c.textAlign = "center";
+      c.fillStyle = "#f8efdc";
+      c.font = "italic 76px Georgia";
+      c.fillText(label, 480, canvas.height * 0.47, 850);
+      c.font = "37px system-ui";
+      c.fillStyle = "#d8d9b8";
+      c.fillText(sub, 480, canvas.height * 0.72, 830);
+      const map = new T.CanvasTexture(canvas);
+      map.colorSpace = T.SRGBColorSpace;
+      mesh(
+        new T.PlaneGeometry(w - 0.07, h - 0.07),
+        surface("#ffffff", map),
+        x,
+        y,
+        z + 0.03,
+      ).castShadow = false;
+    }
+    function notebook(x: number, y: number, z: number) {
+      for (const sign of [-1, 1]) {
+        box(x + sign * 0.118, y + 0.012, z, 0.23, 0.024, 0.31, cream);
+        for (let i = 0; i < 8; i++)
+          box(
+            x + sign * 0.118,
+            y + 0.025,
+            z + i * 0.026 - 0.09,
+            0.17,
+            0.002,
+            0.003,
+            "#b7bda8",
+          );
+      }
+      board(x + 0.275, y + 0.01, z, 0.015, 0.017, 0.24, "#d39338");
+    }
+    if (age === "0-18m") {
+      rug(-1.2, -0.3, 3.55, 2.38, "#b7c8b7");
+      lowShelf(-2.04, 2.33, 0.43);
+      books(-3, 0.114, -2.72, 6);
+      for (let i = 0; i < 3; i++)
+        oval(
+          -2.6 + i * 0.32,
+          0.54,
+          -2.78,
+          0.106,
+          0.106,
+          0.106,
+          ["#bd7350", "#d8ab56", "#6b9076"][i],
+        );
+      board(0.35, 0.68, -3.08, 2.1, 1.1, 0.07);
+      box(0.35, 0.68, -3.03, 1.98, 0.97, 0.04, "#c7dcda");
+      board(0.35, 0.49, -2.89, 2.16, 0.045, 0.045);
+      for (const x of [-0.61, 1.31]) board(x, 0.49, -2.97, 0.055, 0.05, 0.17);
+      for (let i = 0; i < 5; i++) {
+        const x = -1.52 + i * 0.21,
+          h = 1.17 + i * 0.092;
+        cyl(x, (3.47 + h) / 2, -0.42, 0.002, 0.002, 3.47 - h, "#987f62");
+        oval(
+          x,
+          h,
+          -0.42,
+          0.088,
+          0.088,
+          0.088,
+          ["#366357", "#4c796b", "#749988", "#90bba3", "#b9d1b4"][i],
+        );
+      }
+      rug(2.52, -1.7, 1.83, 1.92, "#e4c59c");
+      box(2.5, 0.32, -1.85, 0.89, 0.54, 0.85, "#b17754", cloth, 0.1);
+      box(2.5, 0.86, -2.18, 0.92, 0.99, 0.22, "#ce9269", cloth, 0.09);
+      for (const side of [-1, 1])
+        box(
+          2.5 + side * 0.43,
+          0.56,
+          -1.86,
+          0.19,
+          0.56,
+          0.81,
+          "#d8a47a",
+          cloth,
+          0.08,
+        );
+      block(2.5, -1.85, 1, 0.95);
+      station(1.56, -1.81, 0.55, 0.55, 0.57);
+      flowers(1.56, 0.57, -1.8);
+      frame(2.5, 1.97, -3.13, 0.77, 0.94, "poppy");
+      target("guide-0", -1.2, 0.19, -0.25, 2, 0.22, 1.4);
+      target("guide-1", 2.5, 0.97, -1.9, 1, 1, 0.95);
+      target("guide-2", -2.14, 0.69, -2.78, 2, 0.6, 0.54);
+    } else if (toddler) {
+      lowShelf(-1.94, 2.42, 0.62);
+      lowShelf(0.69, 2.26, 0.62);
+      frame(-2.2, 1.36, -3.13, 0.72, 0.81, "fern");
+      frame(0.46, 1.35, -3.13, 0.68, 0.77, "poppy");
+      plant(1.48, 0.62, -2.8, 0.72);
+      books(-3, 0.114, -2.72, 9);
+      tray(-1.94, 0.62, -2.78, 0.79, 0.38);
+      for (const s of [-1, 1])
+        cyl(-1.94 + s * 0.185, 0.71, -2.78, 0.14, 0.08, 0.13, "#b97542");
+      for (let i = 0; i < 5; i++)
+        oval(
+          -2.12 + 0.071 * Math.sin(i * 1.25),
+          0.774,
+          -2.78 + 0.07 * Math.cos(i * 1.25),
+          0.039,
+          0.039,
+          0.039,
+          "#f1cc7d",
+        );
+      target("transferring", -1.94, 0.83, -2.78, 0.78, 0.28, 0.4);
+      board(0.45, 0.149, -2.77, 0.91, 0.06, 0.36);
+      for (let i = 0; i < 3; i++) {
+        const x = 0.16 + i * 0.29;
+        if (i === 1) box(x, 0.2, -2.77, 0.19, 0.045, 0.19, "#538d89");
+        else
+          cyl(
+            x,
+            0.2,
+            -2.77,
+            0.113,
+            0.113,
+            0.045,
+            i ? "#dfad4c" : "#ca6e59",
+            undefined,
+            i ? 3 : 32,
+          );
+        oval(x, 0.248, -2.77, 0.023, 0.026, 0.023, edge);
+      }
+      target("shape-puzzle", 0.45, 0.29, -2.77, 0.91, 0.25, 0.36);
+      target("pouring", 0.941, 0.78, -2.79, 0.62, 0.32, 0.38);
+      board(2.82, 0.81, -3.09, 1.22, 1.45, 0.05);
+      box(2.82, 0.81, -3.05, 1.12, 1.35, 0.04, "#cadbd7");
+      rug(-2.31, -0.42, 2.29, 1.77, "#d6a467");
+      for (const x of [-2.87, -1.99])
+        box(x, 0.105, -0.62, 0.65, 0.16, 0.57, "#e5cfab", cloth, 0.075);
+      station(1.59, -0.76, 1.36, 0.86, 0.48);
+      notebook(-2.5, 0.03, 0.1);
+      box(1.59, 0.49, -0.76, 0.81, 0.014, 0.47, "#bbd4c6", cloth);
+      cyl(1.52, 0.51, -0.76, 0.154, 0.133, 0.029, cream);
+      cyl(1.84, 0.566, -0.86, 0.054, 0.047, 0.14, "#d88958");
+      board(1.28, 0.506, -0.75, 0.024, 0.014, 0.2);
+      oval(1.28, 0.515, -0.86, 0.027, 0.009, 0.038, edge);
+      target("table-setting", 1.58, 0.67, -0.76, 0.84, 0.29, 0.45);
+      table(-2.753, 1.619);
+    } else if (age === "12-18y") {
+      panel(
+        -0.02,
+        1.98,
+        -3.12,
+        2.68,
+        1.15,
+        "Soil science",
+        "SAND    /    SILT    /    CLAY",
+      );
+      station(2, 1.65, 1.48, 1, 0.92);
+      station(-0.07, -1.78, 2.87, 1.19, 0.97, "#53635b");
+      for (const side of [-1, 1])
+        board(-0.07 + side * 1, 0.46, -1.8, 0.68, 0.89, 1, "#b78657");
+      for (const x of [-1.07, -0.76, -0.45, 0.65, 0.95]) {
+        cyl(x, 1.17, -1.76, 0.121, 0.121, 0.4, "#c7ddda");
+        let y = 0.97;
+        for (const [h, color] of [
+          [0.095 + rand() * 0.05, "#d6a667"],
+          [0.072, "#a16a42"],
+          [0.052, "#754933"],
+        ] as const) {
+          cyl(x, y + h / 2, -1.76, 0.123, 0.123, h, color);
+          y += h;
+        }
+        cyl(x, 1.379, -1.76, 0.13, 0.13, 0.045, "#405e55");
+      }
+      notebook(0.1, 0.97, -1.61);
+      target("science-lab", -0.03, 1.02, -1.78, 2.7, 0.73, 1.17);
+      station(-2.54, -2.17, 1.6, 0.89, 0.94);
+      for (let i = 0; i < 4; i++)
+        board(
+          -2.55,
+          0.97 + i * 0.063,
+          -2.2,
+          1.03,
+          0.06,
+          0.34,
+          i % 2 ? edge : birch,
+        );
+      board(-2.54, 1.84, -3.1, 1.46, 1.05, 0.055, "#ae784b");
+      for (let i = 0; i < 7; i++)
+        for (let j = 0; j < 4; j++)
+          cyl(
+            -3.11 + i * 0.19,
+            1.52 + j * 0.2,
+            -3.06,
+            0.02,
+            0.02,
+            0.026,
+            "#71492c",
+            undefined,
+            10,
+          ).rotation.x = Math.PI / 2;
+      for (const x of [2.26, 3.04]) {
+        station(x, -1.73, 0.72, 2.13, 0.69);
+        box(x, 0.71, -1.73, 0.65, 0.04, 2.04, "#65442c");
+        for (let j = 0; j < 4; j++)
+          plant(x, 0.72, -2.44 + j * 0.47, 0.49 + rand() * 0.42);
+      }
+      station(-1.69, 1.13, 2.35, 0.99, 0.82);
+      for (const x of [-2.31, -1.12]) {
+        chair(x, 1.88, 1);
+        chair(x, 0.38, -1);
+        notebook(x, 0.82, 1.13);
+      }
+      target("guide-0", 2.6, 1.45, -1.7, 1.4, 0.69, 2);
+      target("guide-1", -2.5, 1.58, -2.29, 1.49, 0.73, 0.92);
+      target("guide-2", -1.12, 0.94, 1.13, 2.34, 0.4, 1);
+    } else {
+      station(-2.44, 2.1, 1.48, 1, 0.8);
+      const lower = age === "6-9y";
+      shelf(-2.1, -2.81, 2.39);
+      shelf(2.04, -2.81, 2.31);
+      for (const y of [0.147, 0.56]) {
+        books(1.01, y, -2.71, 23);
+        if (!lower) books(-3.15, y, -2.71, 23);
+      }
+      if (lower) {
+        model("cards-counters", -2.59, 0.342, -2.71, 0.89, 0.38, true);
+        model("stamp-game", -1.56, 0.35, -2.71, 0.86, 0.39, true);
+        rug(-1.8, -0.52, 2.71, 1.97, "#afc1be");
+        model("world-puzzle-map", -1.8, 0.055, -0.52, 1.52, 0.76);
+        panel(
+          0,
+          1.86,
+          -3.12,
+          2.45,
+          0.97,
+          "Our changing Earth",
+          "OBSERVE    ·    ASK    ·    EXPLORE",
+        );
+        model("constructive-triangles", -2.11, 1.31, -2.8, 1.04, 0.63, true);
+      } else {
+        panel(
+          0,
+          2.1,
+          -3.12,
+          2.69,
+          1.21,
+          "Field journal",
+          "QUESTION    /    EVIDENCE    /    IDEAS",
+        );
+        for (const y of [1.01, 1.423]) {
+          board(-2.1, y, -2.81, 2.39, 0.045, 0.46);
+          books(-3.14, y + 0.023, -2.73, 26);
+        }
+        for (const x of [-3.27, -0.93])
+          board(x, 1.405, -2.81, 0.045, 0.87, 0.45);
+        station(-2.44, -0.48, 1.51, 1.05, 0.8);
+        chair(-2.43, 0.31, 1);
+        model("constructive-triangles", -2.44, 0.824, -0.48, 0.98, 0.62);
+        model("world-puzzle-map", 2.16, 1.84, -3.1, 1.57, 0.79, true, false);
+      }
+      model("checkerboard", 0, 0.66, -3.024, 1.71, 0.83, true);
+      station(1.38, -0.58, 2.3, 1.13, 0.78);
+      for (const x of [0.78, 1.98]) {
+        chair(x, 0.26, 1);
+        chair(x, -1.38, -1);
+      }
+      notebook(0.82, 0.78, -0.56);
+      model("fraction-insets", 1.86, 0.804, -0.58, 0.98, 0.61);
+      plant(2.83, 0.993, -2.81, 0.85);
+      books(1.15, 0.993, -2.74, 9);
+      target(
+        "guide-0",
+        lower ? 0.73 : -2.1,
+        lower ? 1.13 : 1.98,
+        lower ? -0.56 : -2.65,
+        0.63,
+        0.36,
+        0.45,
+      );
+      target(
+        "guide-1",
+        lower ? -2.25 : 1.03,
+        lower ? 0.84 : 1.2,
+        lower ? -2.59 : -0.64,
+        0.76,
+        0.32,
+        0.39,
+      );
+      target("guide-2", 2.22, lower ? 1.48 : 2.43, -2.61, 0.94, 0.46, 0.38);
+    }
+  }
   // Details on the return walls keep free exploration inside a complete room.
   for (let i = 0; i < 4; i++) {
     const z = -2.35 + i * 0.346;
@@ -804,18 +1251,45 @@ export function prepareRoom(scene: T.Scene) {
   const batches = new Map<string, T.Mesh[]>();
   for (const item of staticMesh.children) {
     const m = item as T.Mesh<T.BufferGeometry, T.Material>;
-    const id = m.material.uuid + String(m.castShadow);
+    // Bake tint into vertices so every wood shade can share one draw call.
+    const material = m.material;
+    // Separate distant parts of the room so a close-up can cull whole shelves.
+    const sector =
+      Math.floor(m.position.x / 3) + "," + Math.floor(m.position.z / 3);
+    const id =
+      (material instanceof T.MeshStandardMaterial
+        ? "standard:" + (material.map?.uuid ?? "solid")
+        : material.uuid) +
+      String(m.castShadow) +
+      String(m.receiveShadow) +
+      sector;
     if (!batches.has(id)) batches.set(id, []);
     batches.get(id)!.push(m);
   }
   for (const batch of batches.values()) {
     const geometries = batch.map((m) => {
       const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
+      if (m.material instanceof T.MeshStandardMaterial) {
+        const color = new Float32Array(g.attributes.position.count * 3);
+        for (let i = 0; i < color.length; i += 3)
+          m.material.color.toArray(color, i);
+        g.setAttribute("color", new T.BufferAttribute(color, 3));
+      }
       g.applyMatrix4(m.matrixWorld);
       return g;
     });
     const combined = mergeGeometries(geometries);
-    const object = new T.Mesh(combined, batch[0].material);
+    const material = batch[0].material;
+    const object = new T.Mesh(
+      combined,
+      material instanceof T.MeshStandardMaterial
+        ? new T.MeshLambertMaterial({
+            map: material.map,
+            vertexColors: true,
+          })
+        : material,
+    );
+    object.matrixAutoUpdate = false;
     object.castShadow = batch[0].castShadow;
     object.receiveShadow = batch[0].receiveShadow;
     scene.add(object);

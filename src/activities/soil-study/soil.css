@@ -1,0 +1,215 @@
+dialog.soil {
+  width: min(770px, 96vw);
+  max-height: 92dvh;
+  overflow: auto;
+  touch-action: pan-y;
+  background: #fbf9ef;
+  color: #284338;
+  padding: clamp(15px, 3vw, 32px);
+  border: 0;
+  border-radius: 22px;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+.soil::backdrop {
+  background: #10241eb0;
+}
+.soil .soil-heading,
+.soil .soil-samples {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.soil h2 {
+  font:
+    normal clamp(27px, 4vw, 36px) Georgia,
+    serif;
+  margin: 4px 0;
+}
+.soil h3 {
+  font: 600 19px system-ui;
+  margin: 0;
+}
+.soil p {
+  font-size: 16px;
+  margin: 10px 0 16px;
+}
+.soil small {
+  font-size: 12px;
+  letter-spacing: 1.6px;
+}
+.soil button,
+.soil a {
+  cursor: pointer;
+  min-height: 44px;
+  color: inherit;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  font: 500 15px system-ui;
+}
+.soil a {
+  text-decoration: underline;
+}
+.soil .soil-heading button {
+  font-size: 26px;
+}
+.soil .soil-samples {
+  justify-content: start;
+}
+.soil .soil-samples button {
+  border: 1px solid #bec9ba;
+}
+.soil button:hover,
+.soil button[aria-pressed="true"]:not(.piece) {
+  background: #dce7d7;
+}
+.soil button.soil-next {
+  background: #285442;
+  color: white;
+}
+.soil .soil-grid {
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 0;
+}
+.soil .soil-jar {
+  position: relative;
+  margin: 22px auto 10px;
+  width: 144px;
+  height: 243px;
+  border: 4px solid #68817b;
+  border-radius: 20px 20px 15px 15px;
+  box-shadow: 3px 10px 15px #47290726;
+  background: #f1faf8;
+}
+.soil-jar:before,
+.soil-jar:after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+}
+.soil-jar:before {
+  top: -20px;
+  left: 4%;
+  width: 92%;
+  height: 22px;
+  border-radius: 5px;
+  background: repeating-linear-gradient(90deg, #526b60 0 2px, #607970 2px 4px);
+}
+.soil-jar:after {
+  inset: 0;
+  border-radius: 14px;
+  background: linear-gradient(
+    90deg,
+    #12251030,
+    transparent 6%,
+    #fff5 13%,
+    transparent 20%,
+    transparent 81%,
+    #12251024
+  );
+}
+.soil-jar div,
+.soil-jar i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+}
+.soil .soil-water {
+  height: 92%;
+  border-radius: 8px;
+  transition: background 0.65s;
+}
+.soil-band {
+  transition: height 0.8s;
+  background-image: radial-gradient(#69391455 1px, transparent 1px);
+  background-size: 5px 5px;
+}
+.soil-jar i {
+  border-top: 3px solid #07352b;
+  width: 105%;
+}
+.soil-jar span {
+  position: absolute;
+  left: 105%;
+  white-space: nowrap;
+  width: max-content;
+  transform: translateY(50%);
+  font: 13px monospace;
+}
+.soil-jar span:before {
+  content: "– ";
+}
+.soil input {
+  display: block;
+  width: 100%;
+  height: 40px;
+  accent-color: #305846;
+  touch-action: none;
+}
+.soil table {
+  font-size: 14px;
+  text-align: left;
+  width: 100%;
+}
+.soil td,
+.soil th {
+  padding: 4px;
+  border-bottom: 1px solid #ccc;
+}
+@keyframes shake-soil {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .soil .shake {
+    animation: shake-soil 0.15s alternate 6;
+  }
+}
+@media (max-width: 620px) {
+  .soil .soil-grid {
+    grid-template-columns: 1fr;
+    padding: 6px 0;
+  }
+  .soil .soil-jar {
+    margin: -8px auto -25px;
+    transform: scale(0.7);
+    animation: none;
+  }
+  .soil p {
+    font-size: 15px;
+    margin: 6px 0;
+  }
+  .soil .soil-samples button {
+    font-size: 14px;
+  }
+  .soil h3 {
+    font-size: 17px;
+  }
+}
+.soil .soil-jar {
+  box-sizing: content-box;
+}
+.soil .soil-jar i {
+  transform: translateY(50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .soil .soil-water,
+  .soil .soil-band {
+    transition: none;
+  }
+}

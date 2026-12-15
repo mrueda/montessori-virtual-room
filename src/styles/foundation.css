@@ -1280,3 +1280,39 @@ footer > span:last-child {
 .walkthrough-link svg {
   flex-shrink: 0;
 }
+.room-modes {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin-top: 8px;
+}
+.room-modes .walkthrough-link {
+  margin: 0;
+  flex: 1;
+}
+.room-modes button {
+  border: 1px solid #b8c2b3;
+  border-radius: 8px;
+  color: #36543e;
+  padding: 5px 10px;
+  max-width: 36%;
+  background: #fffdf6;
+}
+.room-modes button[aria-pressed="true"] {
+  background: #e8eddf;
+}
+.lab-entry {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  background: #e6ecdf;
+  color: #294531;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 16px;
+  margin-bottom: 20px;
+}
+.lab-entry h2 {
+  margin: 8px 0;
+}

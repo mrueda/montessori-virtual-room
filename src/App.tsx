@@ -1,3 +1,5 @@
+import { preferredView, rememberView } from "./navigation/roomView";
+import SoilStudy from "./activities/soil-study/SoilStudy";
 import {
   Component,
   Suspense,
@@ -14,7 +16,6 @@ import {
   BookOpen,
   ChevronDown,
   Compass,
-  Flower2,
   Leaf,
   Maximize2,
   Move,
@@ -66,6 +67,8 @@ class SceneBoundary extends Component<
   }
 }
 export default function App() {
+  const [lab, setLab] = useState(false);
+  const [flat, setFlat] = useState(() => preferredView() === "flat");
   const [location, navigate] = useLocation();
   const [area, setArea] = useState<(typeof areas)[number]>("All materials");
   const [resetKey, setResetKey] = useState(0),
@@ -108,7 +111,7 @@ export default function App() {
     setAbout(false);
   }, [location]);
   const roomMaterials = materialsForRoom(room);
-  const sceneScoped = scene.id !== room.defaultSceneId;
+  const sceneScoped = !flat && scene.id !== room.defaultSceneId;
   const sceneMaterialIds = new Set(scene.placements.map((p) => p.materialId));
   const collection = sceneScoped
     ? roomMaterials.filter((m) => sceneMaterialIds.has(m.id))
@@ -184,10 +187,7 @@ export default function App() {
             width="48"
             height="48"
           />
-          <span>
-            Montessori Virtual Room
-            <span className="brand-subtitle">EXPLORE. PRACTICE. DISCOVER.</span>
-          </span>
+          <span>Montessori Virtual Room</span>
         </a>
         <nav aria-label="Main navigation">
           <button
@@ -201,10 +201,10 @@ export default function App() {
               setAbout(false);
             }}
           >
-            The classroom
+            Classroom
           </button>
           <button className="nav-link" onClick={() => setAbout(!about)}>
-            Our approach
+            About
           </button>
           <span className="nav-divider" />
           <button
@@ -217,26 +217,21 @@ export default function App() {
               navigate({ kind: "parents", age, scene: scene.id });
             }}
           >
-            <BookOpen size={16} /> A guide for grown-ups
+            <BookOpen size={16} /> Parent guide
           </button>
         </nav>
       </header>
       {about && (
         <aside className="approach-note">
           <div>
-            <p className="eyebrow">LEARNING THROUGH DOING</p>
-            <h2>A little space for independent discovery.</h2>
+            <h2>Our approach</h2>
             <p>
-              Open to everyone, with no account needed. This digital room
-              introduces Montessori materials through quiet, purposeful
-              activities. Give the learner time to notice and try again. Open
-              any material’s parent & educator notes for its purpose and
-              presentation.
+              Choose a material and try it at your own pace. The parent notes
+              explain its purpose and how a guide presents it.
             </p>
             <p>
-              These early educational drafts await educator review. Virtual
-              exploration complements the weight, texture, movement, and
-              relationships of a real classroom.
+              These activities are free and await educator review. A screen
+              can’t convey the weight or texture of real materials.
             </p>
           </div>
           <button
@@ -268,18 +263,14 @@ export default function App() {
         <main id="main">
           <section className="intro">
             <div>
-              <p className="eyebrow">
-                <span /> SMALL DISCOVERIES. MEANINGFUL GROWTH.
-              </p>
-              <h1 tabIndex={-1}>A room for curiosity.</h1>
-              <p>{room.introduction}</p>
+              <h1 tabIndex={-1}>{room.name}</h1>
             </div>
             <div className="age-control">
-              <label htmlFor="age-group">YOUR LEARNING ENVIRONMENT</label>
               <div className="age-select">
                 <Sprout size={20} />
                 <select
                   id="age-group"
+                  aria-label="Change classroom"
                   value={age}
                   onChange={(e) => {
                     const nextAge = e.target.value as AvailableAgeGroup;
@@ -300,116 +291,130 @@ export default function App() {
                 </select>
                 <ChevronDown size={15} />
               </div>
-              {age === "3-6y" && (
+              <div className="room-modes">
                 <a
                   className="walkthrough-link"
-                  href={import.meta.env.BASE_URL + "walkthrough/"}
+                  aria-label="Walk through the 3D classroom"
+                  onClick={() => rememberView("immersive")}
+                  href={import.meta.env.BASE_URL + "walkthrough/?age=" + age}
                 >
                   <Compass size={19} aria-hidden="true" />
-                  Walk through the 3D classroom
+                  Enter 3D
                   <ArrowUpRight size={17} aria-hidden="true" />
                 </a>
-              )}
+                <button
+                  aria-pressed={flat}
+                  onClick={() => {
+                    setFlat(!flat);
+                    setExpanded(false);
+                    rememberView(flat ? "overview" : "flat");
+                  }}
+                >
+                  {flat ? "Overview" : "Lightweight 2D"}
+                </button>
+              </div>
             </div>
           </section>
-          <section
-            className={`room-section ${expanded ? "expanded" : ""}`}
-            aria-label="Interactive Montessori classroom"
-          >
-            <div className="room-topline">
-              <span className="room-label">
-                <span /> {scene.name.toUpperCase()}
-              </span>
-              <span className="room-caption">{scene.description}</span>
+          {age === "12-18y" && (
+            <div className="lab-entry">
+              <div>
+                <p className="eyebrow">SCIENCE LAB</p>
+                <h2>What’s in our soil?</h2>
+              </div>
+              <button className="primary-button" onClick={() => setLab(true)}>
+                Start soil study <ArrowUpRight size={17} />
+              </button>
+              {lab && <SoilStudy onClose={() => setLab(false)} />}
             </div>
-            {room.scenes.length > 1 && (
-              <div className="room-scene-navigation">
-                <span>Explore this environment</span>
-                <div role="group" aria-label="Classroom views">
-                  {room.scenes.map((candidate) => (
-                    <button
-                      key={candidate.id}
-                      type="button"
-                      aria-pressed={candidate.id === scene.id}
-                      onClick={() => {
-                        navigate({ kind: "room", age, scene: candidate.id });
-                        setArea("All materials");
-                        setResetKey((key) => key + 1);
-                      }}
-                    >
-                      {candidate.shortName}
-                    </button>
-                  ))}
+          )}
+          {!flat && (
+            <section
+              className={`room-section ${expanded ? "expanded" : ""}`}
+              aria-label="Interactive Montessori classroom"
+            >
+              <div className="room-topline">
+                <span className="room-label">
+                  <span /> {scene.name.toUpperCase()}
+                </span>
+              </div>
+              {room.scenes.length > 1 && (
+                <div className="room-scene-navigation">
+                  <div role="group" aria-label="Classroom views">
+                    {room.scenes.map((candidate) => (
+                      <button
+                        key={candidate.id}
+                        type="button"
+                        aria-pressed={candidate.id === scene.id}
+                        onClick={() => {
+                          navigate({ kind: "room", age, scene: candidate.id });
+                          setArea("All materials");
+                          setResetKey((key) => key + 1);
+                        }}
+                      >
+                        {candidate.shortName}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="room-canvas">
+                <SceneBoundary>
+                  <Suspense
+                    fallback={
+                      <div className="room-fallback">
+                        <Sprout size={28} />
+                        <p>Preparing the classroom…</p>
+                      </div>
+                    }
+                  >
+                    <RoomRenderer
+                      scene={scene}
+                      onSelect={setSelected}
+                      resetKey={resetKey}
+                    />
+                  </Suspense>
+                </SceneBoundary>
+              </div>
+              <div className="room-bottom">
+                <span className="room-instructions">
+                  <Move size={15} /> Drag to look around <span>·</span>{" "}
+                  {room.guide
+                    ? "Select a material or a numbered place"
+                    : "Select a material to explore"}
+                </span>
+                <div className="room-controls">
+                  <button
+                    className="icon-button"
+                    aria-label="Reset room view"
+                    onClick={() => setResetKey((k) => k + 1)}
+                  >
+                    <RotateCcw size={17} />
+                  </button>
+                  <button
+                    className="icon-button"
+                    aria-label={
+                      expanded ? "Reduce room view" : "Expand room view"
+                    }
+                    aria-pressed={expanded}
+                    onClick={() => setExpanded(!expanded)}
+                  >
+                    {expanded ? <X size={18} /> : <Maximize2 size={17} />}
+                  </button>
                 </div>
               </div>
-            )}
-            <div className="room-canvas">
-              <SceneBoundary>
-                <Suspense
-                  fallback={
-                    <div className="room-fallback">
-                      <Sprout size={28} />
-                      <p>Preparing the classroom…</p>
-                    </div>
-                  }
-                >
-                  <RoomRenderer
-                    scene={scene}
-                    onSelect={setSelected}
-                    resetKey={resetKey}
-                  />
-                </Suspense>
-              </SceneBoundary>
-            </div>
-            <div className="room-bottom">
-              <span className="room-instructions">
-                <Move size={15} /> Drag to look around <span>·</span>{" "}
-                {room.guide
-                  ? "Select a material or a numbered place"
-                  : "Select a material to explore"}
-              </span>
-              <div className="room-controls">
-                <button
-                  className="icon-button"
-                  aria-label="Reset room view"
-                  onClick={() => setResetKey((k) => k + 1)}
-                >
-                  <RotateCcw size={17} />
-                </button>
-                <button
-                  className="icon-button"
-                  aria-label={
-                    expanded ? "Reduce room view" : "Expand room view"
-                  }
-                  aria-pressed={expanded}
-                  onClick={() => setExpanded(!expanded)}
-                >
-                  {expanded ? <X size={18} /> : <Maximize2 size={17} />}
-                </button>
-              </div>
-            </div>
-            <button
-              className="room-discover"
-              onClick={() =>
-                scrollTo(
-                  roomMaterials.length ? "materials" : "environment-guide",
-                )
-              }
-            >
-              <Compass size={18} /> Find your first discovery{" "}
-              <ArrowDown size={15} />
-            </button>
-          </section>
-          {age === "18m-3y" && (
-            <div
-              className="toddler-room-features"
-              aria-label="Toddler environment features"
-            >
-              <span>SPACE TO MOVE</span>
-              <span>CHILD-HEIGHT MIRROR</span>
-              <span>QUIET READING NOOK</span>
-              <span>EVERYDAY CARE</span>
-            </div>
+              <button
+                className="room-discover"
+                onClick={() =>
+                  scrollTo(
+                    roomMaterials.length ? "materials" : "environment-guide",
+                  )
+                }
+              >
+                <Compass size={18} />{" "}
+                {roomMaterials.length ? "Materials" : "Room guide"}
+                <ArrowDown size={15} />
+              </button>
+            </section>
           )}
           {room.guide && (
             <section
@@ -417,11 +422,13 @@ export default function App() {
               id="environment-guide"
               key={room.id}
             >
-              <p className="eyebrow">{room.guide.audience}</p>
-              <h2>Inside {room.name.replace(/^The /, "the ")}</h2>
-              <p className="environment-introduction">
-                {room.guide.introduction}
-              </p>
+              <h2>Room guide</h2>
+              <details>
+                <summary>About this environment</summary>
+                <p className="environment-introduction">
+                  {room.guide.introduction}
+                </p>
+              </details>
               <div className="environment-points">
                 {room.guide.points.map((point, index) => (
                   <details id={`environment-${point.id}`} key={point.id}>
@@ -433,39 +440,28 @@ export default function App() {
                   </details>
                 ))}
               </div>
-              <p className="environment-footnote">
-                Illustrative environment tour · educational draft awaiting
-                educator review.{" "}
-                {roomMaterials.length > 0
-                  ? "Explore the available materials below; readiness matters more than age labels."
-                  : "This environment currently offers an explanatory tour."}
-              </p>
-              <div className="environment-sources">
-                {room.guide.sources.map((source) => (
-                  <a
-                    key={source.url}
-                    href={source.url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {source.title} ↗
-                  </a>
-                ))}
-              </div>
+              <details>
+                <summary>Sources and review</summary>
+                <p>Educational draft awaiting educator review.</p>
+                <div className="environment-sources">
+                  {room.guide.sources.map((source) => (
+                    <a
+                      key={source.url}
+                      href={source.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {source.title} ↗
+                    </a>
+                  ))}
+                </div>
+              </details>
             </section>
           )}
           {roomMaterials.length > 0 && (
             <section className="materials-section" id="materials">
               <div className="section-heading">
-                <div>
-                  <p className="eyebrow">FOLLOW YOUR CURIOSITY</p>
-                  <h2>A shelf full of possibilities.</h2>
-                </div>
-                <p>
-                  Each material has a purpose.
-                  <br />
-                  Each discovery begins with you.
-                </p>
+                <h2>Materials</h2>
               </div>
               {sceneScoped && (
                 <div className="room-collection-heading">
@@ -508,7 +504,7 @@ export default function App() {
                   </button>
                 ))}
                 <span className="collection-count">
-                  {collectionMaterials.length} materials to discover
+                  {collectionMaterials.length} materials
                 </span>
               </div>
               <div
@@ -535,16 +531,7 @@ export default function App() {
                         <h3>{content[m.id].name}</h3>
                         <ArrowUpRight size={17} />
                       </div>
-                      <p className="card-description">
-                        {content[m.id].description}
-                      </p>
-                      <span className="card-age">
-                        {content[m.id].ageLabel}
-                        <span>·</span>
-                        {hasActivity(m.activityId)
-                          ? "Explore & practice"
-                          : "Meet the material"}
-                      </span>
+                      <span className="card-age">{content[m.id].ageLabel}</span>
                     </div>
                   </button>
                 ))}
@@ -568,21 +555,6 @@ export default function App() {
                 )}
             </section>
           )}
-          <section className="philosophy">
-            <Flower2 size={34} strokeWidth={1} />
-            <div>
-              <h3>Less hurry. More wonder.</h3>
-              <p>
-                No scores. No rush. Just space to explore, practice, and
-                discover at your own pace.
-              </p>
-            </div>
-            <span className="philosophy-end">
-              Space to explore.
-              <br />
-              And growing minds.
-            </span>
-          </section>
         </main>
       )}
       <footer>
@@ -596,14 +568,13 @@ export default function App() {
           />{" "}
           Montessori Virtual Room
         </span>
-        <p>A free Montessori resource for families and educators.</p>
+
         <button
           className="text-button"
           onClick={() => navigate({ kind: "parents", age, scene: scene.id })}
         >
-          A guide for grown-ups
+          Parent guide
         </button>
-        <span>EXPLORE AT YOUR OWN PACE</span>
       </footer>
       {material && (
         <MaterialPanel

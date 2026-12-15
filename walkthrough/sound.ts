@@ -1,4 +1,4 @@
-// One looping noise source drives the room, water and short movement sounds.
+// Filter the noise source only during footsteps, fabric movements and pouring.
 // Create it only after the visitor explicitly turns on sound.
 export function roomSound() {
   const ctx = new AudioContext();
@@ -19,17 +19,9 @@ export function roomSound() {
     noise.connect(band).connect(level).connect(ctx.destination);
     return level.gain;
   }
-  const breeze = filter(420, 0.72),
-    water = filter(1900, 1.8),
+  const water = filter(1900, 1.8),
     feet = filter(165, 1.2),
     cloth = filter(3100, 0.7);
-  const wind = ctx.createOscillator(),
-    variation = ctx.createGain();
-  wind.frequency.value = 0.11;
-  variation.gain.value = 0.004;
-  wind.connect(variation).connect(breeze);
-  wind.start();
-  breeze.value = 0.014;
   function rustle(level: AudioParam, peak: number, duration: number) {
     const t = ctx.currentTime;
     level.cancelScheduledValues(t);

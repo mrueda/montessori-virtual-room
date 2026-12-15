@@ -1,14 +1,17 @@
+import { createBench, type BenchStatus } from "./bench";
 import { roomSound } from "./sound";
 import { createTable, tabletop, isTableId, type TableStatus } from "./table";
 import * as T from "three";
 import { initialState, reduce } from "../src/activities/pink-tower/model";
 import type { TowerState } from "../src/activities/pink-tower/model";
-import type { MaterialId } from "../src/domain/material";
+import type { PointId } from "./room";
+import type { AgeGroupId, MaterialId } from "../src/domain/material";
 import { prepareRoom, looseSpot, shelfSpot, side, MAT, LANDING } from "./room";
 
-export type View = "room" | "shelf" | "mat" | "table";
-type Marker = MaterialId | number | "place";
+export type View = "room" | "shelf" | "mat" | "table" | "bench";
+type Marker = PointId | number | "place";
 export type Snapshot = {
+  bench: BenchStatus | null;
   table: TableStatus | null;
   view: View;
   state: TowerState;
@@ -30,10 +33,13 @@ type Drag = {
 const clamp = T.MathUtils.clamp;
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const V = T.Vector3;
-const starting = (): Player => ({
-  eye: new V(-0.02, 1.22, 2.79),
-  yaw: -0.094,
-  pitch: -0.144,
+const initialCamera = (age: AgeGroupId): Player => ({
+  eye:
+    age === "3-6y"
+      ? new V(-0.02, 1.22, 2.79)
+      : new V(0, age === "0-18m" ? 1.13 : age === "18m-3y" ? 1.24 : 1.67, 3.54),
+  yaw: age === "3-6y" ? -0.094 : age === "0-18m" ? -0.18 : 0,
+  pitch: age === "3-6y" ? -0.144 : -0.2,
 });
 function facing(eye: T.Vector3, point: T.Vector3): Player {
   const d = point.clone().sub(eye);
@@ -59,7 +65,10 @@ export function enterRoom(
   overlay: HTMLElement,
   notify: (s: Snapshot) => void,
   onFirstFrame: () => void,
+  age: AgeGroupId,
+  onPlace: (id: PointId) => void,
 ) {
+  const starting = () => initialCamera(age);
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -72,11 +81,18 @@ export function enterRoom(
   renderer.shadowMap.needsUpdate = true;
   const camera = new T.PerspectiveCamera(54, 1, 0.012, 36);
   const scene = new T.Scene();
-  const { obstacles, cubes, hits, baseRing, wood, cloth } = prepareRoom(scene);
+  const { obstacles, cubes, hits, baseRing, wood, cloth } = prepareRoom(
+    scene,
+    age,
+    redraw,
+  );
   const ray = new T.Raycaster();
   const floor = new T.Plane(new V(0, 1, 0), 0);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const keys = new Set<string>();
+  // Retain a short tap until the camera has consumed its movement, even
+  // when keydown and keyup both arrive between animation frames.
+  const taps = new Map<string, number>();
   const hitMap = new Map<Marker, T.Vector3>();
   const els = new Map<Marker, HTMLElement>();
   overlay.querySelectorAll<HTMLElement>("[data-anchor]").forEach((el) => {
@@ -84,6 +100,7 @@ export function enterRoom(
     els.set(Number(id) || (id as Marker), el);
   });
   let snapshot: Snapshot = {
+    bench: null,
     table: null,
     view: "room",
     inspecting: null,
@@ -102,7 +119,8 @@ export function enterRoom(
   let flight: Flight | null = null,
     drag: Drag | null = null;
   let parked = false;
-  let firstFrame = true;
+  let firstFrame = true,
+    pendingShadows = false;
   let readyFrame = 0;
   let fence: WebGLSync | null = null;
   const gl = renderer.getContext() as WebGL2RenderingContext;
@@ -155,6 +173,7 @@ export function enterRoom(
   }
   const table = createTable(
     scene,
+    age,
     overlay,
     wood,
     cloth,
@@ -165,6 +184,29 @@ export function enterRoom(
     },
     sound,
   );
+  const desk =
+    age === "12-18y"
+      ? new V(2, 0.92, 1.65)
+      : age === "6-9y" || age === "9-12y"
+        ? new V(-2.44, 0.8, 2.1)
+        : tabletop;
+  const bench = createBench(scene, overlay, desk, reduced, redraw, (status) => {
+    set({ bench: status });
+  });
+  function benchPose() {
+    const aspect = w / h,
+      span = 2 * Math.tan((camera.fov * Math.PI) / 360);
+    const height = Math.max(
+      0.96,
+      1.11 / aspect,
+      (0.64 * h) / Math.max(170, h - 258),
+    );
+    const d = height / span,
+      center = desk
+        .clone()
+        .add(new V(0, 0.045, Math.min(0.18, (55 * height) / h)));
+    return facing(center.clone().add(new V(0, d * 0.973, d * 0.23)), center);
+  }
   function tablePose() {
     const id = snapshot.table?.id ?? snapshot.inspecting;
     if (id === "pouring") {
@@ -275,12 +317,14 @@ export function enterRoom(
   }
   function go(view: View) {
     if (snapshot.view === "table") table.leave();
+    if (snapshot.view === "bench") bench.leave();
     if (snapshot.view === "room" && view !== "room") savedRoom = copy(player);
     const moveCubes = (snapshot.view === "mat") !== (view === "mat");
     drag = null;
     work = { ...snapshot.state, selected: null };
     azimuth = 0;
     if (view === "table") fly(tablePose());
+    if (view === "bench") fly(benchPose());
     set({ view, inspecting: null, checking: false, demo: false, state: work });
     if (view === "room") fly(copy(savedRoom));
     if (view === "shelf") fly(shelfPose());
@@ -345,7 +389,7 @@ export function enterRoom(
     const el = els.get(id);
     if (!el) return;
     if (!show) {
-      el.hidden = true;
+      if (!el.hidden) el.hidden = true;
       return;
     }
     const p = point.clone().project(camera);
@@ -353,7 +397,7 @@ export function enterRoom(
       y = ((1 - p.y) * h) / 2;
     const visible =
       p.z > -1 && p.z < 1 && x > 5 && x < w - 5 && y > 5 && y < h - 5;
-    el.hidden = !visible;
+    if (el.hidden === visible) el.hidden = !visible;
     if (!visible) return;
     el.style.transform =
       "translate3d(" +
@@ -362,13 +406,14 @@ export function enterRoom(
       y.toFixed(2) +
       "px,0) translate(-50%,-50%)";
   }
+  let lastView: View | undefined;
   function markers() {
     const room = snapshot.view === "room" && !snapshot.inspecting;
     const mat =
       snapshot.view === "mat" && !snapshot.demo && !snapshot.inspecting;
     hitMap.clear();
     for (const hit of hits) {
-      const id = hit.userData.id as MaterialId;
+      const id = hit.userData.id as PointId;
       const p = hit.position.clone();
       if (id === "pink-tower") p.y = 1.285;
       if (
@@ -391,6 +436,7 @@ export function enterRoom(
     positionMarker("place", pos, mat && work.selected !== null);
   }
   function clearMovement() {
+    taps.clear();
     keys.clear();
     walkTarget = null;
     walking.set(0, 0, 0);
@@ -428,10 +474,15 @@ export function enterRoom(
     }
     if (snapshot.view !== "room") return;
     const axis = (a: string, b: string) =>
-      Number(keys.has(a)) - Number(keys.has(b));
+      Number(keys.has(a) || taps.has(a)) - Number(keys.has(b) || taps.has(b));
+    for (const remaining of taps.values()) dt = Math.min(dt, remaining);
     player.yaw += axis("ArrowRight", "ArrowLeft") * dt * 1.52;
     const f = Math.sign(axis("KeyW", "KeyS") + axis("ArrowUp", "ArrowDown"));
     const r = axis("KeyD", "KeyA");
+    for (const [code, remaining] of taps) {
+      if (remaining <= dt + 0.00001) taps.delete(code);
+      else taps.set(code, remaining - dt);
+    }
     if (walkTarget) {
       const v = walkTarget.clone().sub(player.eye);
       v.y = 0;
@@ -448,10 +499,42 @@ export function enterRoom(
       roomMove(walking.x, walking.z);
     }
   }
+  // Sample only consecutive frames. Keep idle views at full resolution.
+  let fullScale = 1,
+    lowDetail = false,
+    slowFrames = 0,
+    settle = 0;
+  function motionResolution(ms: number) {
+    const moving = !!(
+      flight ||
+      walkTarget ||
+      keys.size ||
+      taps.size ||
+      drag?.moved ||
+      appearance
+    );
+    if (!moving || ms > 150) slowFrames = 0;
+    else if (ms > 23) slowFrames += ms > 40 ? 2 : 1;
+    else slowFrames = Math.max(0, slowFrames - 1);
+    if (!lowDetail && slowFrames >= 5) {
+      lowDetail = true;
+      renderer.setDrawingBufferSize(w, h, fullScale * (ms > 45 ? 0.55 : 0.72));
+    }
+    if (lowDetail && moving) {
+      clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        lowDetail = false;
+        slowFrames = 0;
+        renderer.setDrawingBufferSize(w, h, fullScale);
+        redraw();
+      }, 210);
+    }
+  }
   function draw(t: number) {
     raf = 0;
     const elapsed = previous ? clamp((t - previous) / 1000, 0, 0.25) : 0.017;
-    const delta = Math.min(elapsed, 0.065);
+    const delta = elapsed > 0.18 ? 0.016 : Math.min(elapsed, 0.09);
+    motionResolution(t - previous);
     previous = t;
     advance(t, delta);
     demonstration(t);
@@ -459,17 +542,41 @@ export function enterRoom(
     camera.position.copy(player.eye);
     camera.rotation.set(player.pitch, -player.yaw, 0, "YXZ");
     camera.updateMatrixWorld();
-    markers();
-    if (table.draw(t, elapsed, camera, w, h, parked, !!snapshot.table?.demo)) {
+    if (
+      snapshot.view === "room" ||
+      snapshot.view === "mat" ||
+      lastView !== snapshot.view
+    )
+      markers();
+    lastView = snapshot.view;
+    const tableMoving = table.draw(
+      t,
+      elapsed,
+      camera,
+      w,
+      h,
+      parked,
+      !!snapshot.table?.demo,
+    );
+    if (tableMoving) {
       renderer.shadowMap.needsUpdate = true;
       redraw();
     }
+    if (bench.draw(t, camera, w, h, parked, !!flight)) redraw();
     const pour = snapshot.table?.pour;
     audio?.flow(
       !parked && pour && pour.source > 0
         ? Math.max(0, (pour.tilt - 25) / 55)
         : 0,
     );
+    // Keep the room shadow map cached while a piece moves. Refresh once it settles.
+    if (!firstFrame && (moving || (drag?.cube && drag.moved) || tableMoving)) {
+      renderer.shadowMap.needsUpdate = false;
+      pendingShadows = true;
+    } else if (pendingShadows) {
+      renderer.shadowMap.needsUpdate = true;
+      pendingShadows = false;
+    }
     renderer.render(scene, camera);
     if (firstFrame) {
       firstFrame = false;
@@ -482,6 +589,7 @@ export function enterRoom(
       moving ||
       flight ||
       keys.size ||
+      taps.size ||
       walkTarget ||
       (snapshot.demo && !parked)
     )
@@ -497,10 +605,18 @@ export function enterRoom(
       1.5,
       Math.sqrt(2304000 / Math.max(1, w * h)),
     );
+    fullScale = scale;
+    lowDetail = false;
+    clearTimeout(settle);
     renderer.setDrawingBufferSize(w, h, scale);
     camera.aspect = w / h;
     camera.fov = w < h ? 64 : 54;
     camera.updateProjectionMatrix();
+    if (snapshot.view === "bench") {
+      flight = null;
+      player = benchPose();
+      bench.resize();
+    }
     if (snapshot.view === "table") {
       flight = null;
       player = tablePose();
@@ -522,12 +638,16 @@ export function enterRoom(
     cast(x, y);
     const hit = ray.intersectObjects(hits, false)[0];
     if (hit) {
-      inspect(hit.object.userData.id);
+      onPlace(hit.object.userData.id);
       return;
     }
     const point = ray.ray.intersectPlane(floor, new V());
     if (!point || flight) return;
-    if (Math.abs(point.x - MAT.x) < 1.07 && Math.abs(point.z - MAT.z) < 0.69) {
+    if (
+      age === "3-6y" &&
+      Math.abs(point.x - MAT.x) < 1.07 &&
+      Math.abs(point.z - MAT.z) < 0.69
+    ) {
       go("mat");
       return;
     }
@@ -543,8 +663,43 @@ export function enterRoom(
     } else walkTarget = point;
     redraw();
   }
+  function look(dx: number, dy: number) {
+    clearMovement();
+    flight = null;
+    player.yaw -= dx * 0.004;
+    player.pitch = clamp(player.pitch + dy * 0.004, -1.13, 0.77);
+    redraw();
+  }
+  function scrollLook(e: WheelEvent) {
+    if (
+      snapshot.view !== "room" ||
+      parked ||
+      snapshot.inspecting ||
+      e.ctrlKey ||
+      e.metaKey ||
+      drag
+    )
+      return;
+    e.preventDefault();
+    const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? h : 1;
+    look(-e.deltaX * scale, -e.deltaY * scale);
+  }
+  function turn(direction: number) {
+    const target = copy(player);
+    target.yaw += (direction * Math.PI) / 4;
+    fly(target, 300);
+  }
+  let draggedMarker: EventTarget | null = null;
+  function markerClick(e: MouseEvent) {
+    if (e.detail && e.currentTarget === draggedMarker) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    draggedMarker = null;
+  }
   function pointerDown(e: PointerEvent) {
-    if (snapshot.view === "table") return;
+    draggedMarker = null;
+    if (snapshot.view === "table" || snapshot.view === "bench") return;
     if (
       parked ||
       !e.isPrimary ||
@@ -615,9 +770,7 @@ export function enterRoom(
       item.drop.visible = false;
       renderer.shadowMap.needsUpdate = true;
     } else if (snapshot.view === "room") {
-      flight = null;
-      player.yaw -= dx * 0.004;
-      player.pitch = clamp(player.pitch + dy * 0.004, -1.13, 0.77);
+      look(dx, dy);
     } else if (snapshot.view === "mat") {
       azimuth = clamp(
         azimuth - dx * 0.004,
@@ -633,12 +786,16 @@ export function enterRoom(
   }
   function release(e: PointerEvent) {
     if (!drag || drag.pointer !== e.pointerId) return;
+    // A quick swipe can end before the browser delivers its first move.
+    if (snapshot.view === "room") move(e);
     const d = drag;
     drag = null;
     const x = e.clientX,
       y = e.clientY;
     if (snapshot.view === "room") {
-      if (!d.moved) tapRoom(x, y);
+      if (e.currentTarget !== canvas) {
+        if (d.moved) draggedMarker = e.currentTarget;
+      } else if (!d.moved) tapRoom(x, y);
       return;
     }
     if (snapshot.view === "shelf") {
@@ -710,6 +867,7 @@ export function enterRoom(
     if (e.ctrlKey || e.altKey || e.metaKey || parked) return;
     if (e.key === "Escape") {
       if (snapshot.inspecting) set({ inspecting: null });
+      else if (snapshot.bench?.demo) bench.demo();
       else if (snapshot.table?.demo) table.demo();
       else if (snapshot.demo) demo();
       else if (snapshot.view !== "room") go("room");
@@ -717,14 +875,16 @@ export function enterRoom(
       return;
     }
     if (snapshot.inspecting) return;
+    const code = e.key.startsWith("Arrow") ? e.key : e.code;
     if (
       snapshot.view === "room" &&
-      /^(Key[WASD]|Arrow(Left|Right|Up|Down))$/.test(e.code)
+      /^(Key[WASD]|Arrow(Left|Right|Up|Down))$/.test(code)
     ) {
       e.preventDefault();
       walkTarget = null;
       flight = null;
-      keys.add(e.code);
+      if (!keys.has(code)) taps.set(code, (taps.get(code) ?? 0) + 0.105);
+      keys.add(code);
       redraw();
     }
     if (snapshot.view === "mat" && !snapshot.demo && e.code === "Backspace") {
@@ -734,6 +894,7 @@ export function enterRoom(
   }
   function home() {
     if (snapshot.view === "table") table.leave();
+    if (snapshot.view === "bench") bench.leave();
     const move = snapshot.view === "mat";
     work = { ...snapshot.state, selected: null };
     drag = null;
@@ -747,7 +908,8 @@ export function enterRoom(
     fly(starting());
     if (move) animate(true);
   }
-  const up = (e: KeyboardEvent) => keys.delete(e.code);
+  const up = (e: KeyboardEvent) =>
+    keys.delete(e.key.startsWith("Arrow") ? e.key : e.code);
   function blur() {
     clearMovement();
     cancelDrag();
@@ -771,6 +933,19 @@ export function enterRoom(
     };
   }
   const unbind = bindPointer(canvas);
+  const markerBindings = Array.from(
+    overlay.querySelectorAll<HTMLElement>(".marker"),
+    (button) => {
+      const remove = bindPointer(button);
+      button.addEventListener("click", markerClick, true);
+      return () => {
+        remove();
+        button.removeEventListener("click", markerClick, true);
+      };
+    },
+  );
+  const viewport = canvas.parentElement!;
+  viewport.addEventListener("wheel", scrollLook, { passive: false });
   const markerHost = overlay.querySelector<HTMLElement>(".pieces")!;
   const unbindPieces = bindPointer(markerHost);
   window.addEventListener("resize", resize);
@@ -781,6 +956,29 @@ export function enterRoom(
   resize();
   return {
     table,
+    bench,
+    turn,
+    step(direction: 1 | -1) {
+      clearMovement();
+      flight = null;
+      taps.set(direction === 1 ? "ArrowUp" : "ArrowDown", 0.32);
+      redraw();
+    },
+    beginBench(id: string) {
+      go("bench");
+      bench.enter(id);
+    },
+    lookAtPoint(index: number) {
+      const target = hits.find(
+        (item) => item.userData.id === "guide-" + index,
+      )?.position;
+      if (!target) return;
+      savedRoom = copy(player);
+      fly(facing(target.clone().add(new V(0, 0.56, 1.44)), target));
+    },
+    endLook() {
+      fly(copy(savedRoom));
+    },
     beginTable() {
       const id = snapshot.inspecting;
       if (isTableId(id)) {
@@ -808,11 +1006,14 @@ export function enterRoom(
       redraw();
     },
     dispose() {
+      bench.dispose();
       table.dispose();
       cancelAnimationFrame(raf);
       cancelAnimationFrame(readyFrame);
       if (fence) gl.deleteSync(fence);
       unbind();
+      markerBindings.forEach((remove) => remove());
+      viewport.removeEventListener("wheel", scrollLook);
       unbindPieces();
       window.removeEventListener("resize", resize);
       window.removeEventListener("keydown", handleKey);
@@ -827,6 +1028,7 @@ export function enterRoom(
         }
         if (node instanceof T.DirectionalLight) node.shadow.dispose();
       });
+      clearTimeout(settle);
       renderer.dispose();
       audio?.dispose();
     },

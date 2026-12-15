@@ -17,7 +17,7 @@ Montessori Virtual Room is a free resource for curious parents, educators, and f
 
 ## Look around. Follow your curiosity.
 
-Choose an age group and enter its environment. Select a material to learn what it is for, then try the activity at your own pace. Watch a moving example when you need a starting point, or use **Check my work** to understand your arrangement.
+Choose an age group and enter the 3D classroom. Select a material on a shelf or open **Materials** to find it by name. Try the activity in the room, or choose **2D view** for a lighter experience. Watch a moving example when you need a starting point, or use **Check my work** to understand your arrangement.
 
 Build the Pink Tower, fit cylinders, practice pouring, arrange counters, explore continent shapes, or compare fractions. Every activity offers space to observe, repeat, and try again.
 
@@ -32,7 +32,7 @@ Explore six environments:
 - **Upper Elementary · 9–12 years** — a setting for research, reasoning, and continued material exploration.
 - **Adolescent Community · 12–18 years** — an introduction to study, practical work, and community life.
 
-There are currently **20 interactive activities**, shared across the toddler, Children’s House, and elementary environments. The Nido and adolescent environments are explanatory tours.
+Explore **20 interactive materials** across the toddler, Children’s House, and elementary classrooms. In the adolescent science lab, compare two simulated soil samples and measure the layers of sand, silt, and clay. The Nido offers a guided tour for adults.
 
 ## Understand the purpose behind the material
 

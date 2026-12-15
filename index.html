@@ -1,1 +1,49 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><meta name="theme-color" content="#f7f5ee"/><meta name="description" content="Explore virtual Montessori classrooms, discover the purpose of the materials, and learn through calm, interactive activities."/><link rel="icon" type="image/svg+xml" href="%BASE_URL%brand/mark.svg"/><title>Montessori Virtual Room</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1.0,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f7f5ee" />
+    <meta
+      name="description"
+      content="Explore virtual Montessori classrooms, discover the purpose of the materials, and learn through calm, interactive activities."
+    />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%brand/mark.svg" />
+    <title>Montessori Virtual Room</title>
+    <style>
+      #opening {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 14px;
+        color: #2c4035;
+        background: #f8f6e9;
+        font:
+          18px/1.5 system-ui,
+          sans-serif;
+      }
+      #opening a {
+        color: #2c523e;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body style="margin: 0">
+    <div id="opening">
+      <img src="%BASE_URL%brand/mark.svg" width="56" height="56" alt="" />
+      <div role="status">Opening the classroom…</div>
+      <a href="#/room/3-6y">Open overview</a>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

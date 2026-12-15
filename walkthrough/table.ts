@@ -1,3 +1,4 @@
+import type { AgeGroupId } from "../src/domain/material";
 import * as dressingModel from "../src/activities/dressing-frame/model";
 import * as pourModel from "../src/activities/pouring/model";
 import { pouringTray, dressingFrame } from "./practical";
@@ -35,6 +36,7 @@ export type TableStatus = {
 
 export function createTable(
   scene: T.Scene,
+  age: AgeGroupId,
   overlay: HTMLElement,
   wood: T.Texture,
   cloth: T.Texture,
@@ -119,7 +121,11 @@ export function createTable(
   ) {
     const root = new T.Group();
     scene.add(root);
-    root.position.copy(shelves[id]);
+    const shelf =
+      age === "18m-3y" && id === "pouring"
+        ? new V(0.941, 0.62, -2.79)
+        : shelves[id];
+    root.position.copy(shelf);
     let state = model.initialState(),
       saved: S | null = null,
       checking = false,
@@ -163,7 +169,7 @@ export function createTable(
         checking = false;
         state = model.initialState();
         api.layout(state);
-        move(root, shelves[id], 0.48, 900);
+        move(root, shelf, 0.48, 900);
       },
       reset() {
         state = model.initialState();
@@ -508,27 +514,30 @@ export function createTable(
     tray.update(api.state, 1);
     return api;
   }
+  const primary = age === "3-6y";
   const lessons = {
-    pouring: pouring(),
-    "dressing-frame": dressing(),
-    "cylinder-blocks": block(),
-    "color-tablets": tablets(),
+    pouring: primary || age === "18m-3y" ? pouring() : null,
+    "dressing-frame": primary ? dressing() : null,
+    "cylinder-blocks": primary ? block() : null,
+    "color-tablets": primary ? tablets() : null,
   };
   let active: (typeof lessons)[Id] | null = null;
   return {
     enter(id: Id) {
       active = lessons[id];
-      active.enter();
+      active?.enter();
     },
     leave() {
       const last = active;
       active = null;
       last?.leave();
+      for (const { button } of controls) button.hidden = true;
       notify(null);
     },
     reset: () => active?.reset(),
-    pour: lessons.pouring.act,
-    fabric: lessons["dressing-frame"].act,
+    pour: (a: pourModel.PourAction) => lessons.pouring?.act(a),
+    fabric: (a: dressingModel.DressingAction) =>
+      lessons["dressing-frame"]?.act(a),
     check: () => active?.check(),
     demo: () => active?.demo(),
     draw(
@@ -548,7 +557,8 @@ export function createTable(
         obj.position.y += 4 * m.height * p * (1 - p);
         if (p === 1) motions.delete(obj);
       }
-      active?.root.updateMatrixWorld();
+      if (!active) return moving;
+      active.root.updateMatrixWorld();
       for (const {
         id,
         button,
@@ -560,7 +570,7 @@ export function createTable(
         button.hidden =
           active !== lessons[id] ||
           demo ||
-          motions.has(lessons[id].root) ||
+          motions.has(lessons[id]!.root) ||
           !enabled();
         if (button.hidden) continue;
         const pos = new V(0, height, 0).applyMatrix4(object.matrixWorld);

@@ -60,13 +60,6 @@ export default function MaterialPanel({
         <h2 id="material-title">{c.name}</h2>
         <p className="panel-description">{c.description}</p>
         {c.narration && <NarrationButton {...c.narration} />}
-        <div className="skill-tags">
-          {c.skills.map((s) => (
-            <span key={s}>{s}</span>
-          ))}
-        </div>
-        <h3>A purpose in every movement</h3>
-        <p>{c.purpose}</p>
         <button
           className="primary-button full-width"
           disabled={!hasActivity(material.activityId)}
@@ -87,6 +80,14 @@ export default function MaterialPanel({
         </button>
         {adult && (
           <div className="educator-notes">
+            {" "}
+            <div className="skill-tags">
+              {c.skills.map((s) => (
+                <span key={s}>{s}</span>
+              ))}
+            </div>
+            <h3>Purpose</h3>
+            <p>{c.purpose}</p>
             <p className="gentle-note">
               {c.reviewStatus === "educator-reviewed"
                 ? "Reviewed by a Montessori educator."

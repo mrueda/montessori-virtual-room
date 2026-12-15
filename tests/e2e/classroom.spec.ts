@@ -26,9 +26,9 @@ test("all twenty public materials are available across six environments", async 
     if (response.url().includes("/assets/") && response.status() >= 400)
       failures.push(response.url());
   });
-  await page.goto(".");
+  await page.goto("#/room/3-6y");
   await expect(
-    page.getByRole("heading", { name: "A room for curiosity." }),
+    page.getByRole("heading", { name: "The Children’s House" }),
   ).toBeVisible();
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
   const unique = new Set<string>();
@@ -342,7 +342,7 @@ test("the collection remains usable when WebGL is unavailable", async ({
       return Reflect.apply(getContext, this, [contextId, ...args]);
     } as typeof HTMLCanvasElement.prototype.getContext;
   });
-  await page.goto(".");
+  await page.goto("#/room/3-6y");
   await expect(page.locator(".room-fallback")).toBeVisible();
   await page.locator(".material-card.pink-tower").click();
   await page
