@@ -13,7 +13,7 @@ import { lesson } from "./lesson";
 function sequence(
   p: Surface,
   s: order.OrderedSequenceState,
-  act: (a: order.OrderedSequenceAction) => void,
+  act: (...actions: order.OrderedSequenceAction[]) => void,
   mode: "number" | "stair" | "red",
 ) {
   const stair = mode === "stair";
@@ -46,6 +46,15 @@ function sequence(
       d + 5,
       () => act({ type: placed ? "return" : "select", size }),
       d + (selected ? 44 : 4),
+      (phase, dx, dz) => {
+        if (phase !== "end") return;
+        if (!placed && dx >= 507 && dx <= 985 && dz >= 5 && dz <= 555) {
+          if (selected) act({ type: "place" });
+          else act({ type: "select", size }, { type: "place" });
+        } else if (placed && dx < 495) act({ type: "return", size });
+        else act();
+      },
+      "rod" + size,
     );
   }
   if (s.selected) {
@@ -63,12 +72,13 @@ function sequence(
       ? "Build from thickest to thinnest."
       : "Arrange the rods from longest to shortest.";
 }
-const steps: order.OrderedSequenceAction[][] = [
-  [{ type: "select", size: 10 }],
-  [{ type: "place" }],
-  [{ type: "select", size: 9 }],
-  [{ type: "place" }],
-];
+// Compare and align the full series before the learner resumes.
+const steps = [...order.sequenceSizes]
+  .reverse()
+  .flatMap((size): order.OrderedSequenceAction[][] => [
+    [{ type: "select", size }],
+    [{ type: "place" }],
+  ]);
 const ordered = { ...order, checkWork: sequenceCheck };
 export const rods = lesson(
   ordered,
@@ -155,6 +165,17 @@ export const transferring = lesson(
           90,
           () => act({ type: "select", id }),
           s.selected === id ? 200 : 120,
+          (phase, a, b) => {
+            if (phase !== "end") return;
+            const bowl = a < 500 ? "left" : "right";
+            if (Math.hypot(a - (bowl === "left" ? 265 : 735), b - 280) > 190) {
+              act();
+              return;
+            }
+            if (s.selected === id) act({ type: "place", bowl });
+            else act({ type: "select", id }, { type: "place", bowl });
+          },
+          "ball" + id,
         );
     });
     p.message =
@@ -162,12 +183,10 @@ export const transferring = lesson(
         ? "Pick up one ball at a time."
         : "Touch the other bowl.";
   },
-  [
-    [{ type: "select", id: 2 }],
+  [2, 3, 4, 1, 5, 0].flatMap((id): transfer.TransferAction[][] => [
+    [{ type: "select", id }],
     [{ type: "place", bowl: "right" }],
-    [{ type: "select", id: 1 }],
-    [{ type: "place", bowl: "right" }],
-  ],
+  ]),
 );
 export const shapes = lesson(
   { ...puzzle, checkWork: puzzleCheck },
@@ -230,11 +249,11 @@ export const shapes = lesson(
         ? "Find an opening for the " + s.selected + "."
         : "Lift each shape and fit it back into the board.";
   },
-  [
-    [{ type: "lift", shape: "circle" }],
-    [{ type: "select", shape: "circle" }],
-    [{ type: "fit", shape: "circle" }],
-  ],
+  puzzle.shapes.flatMap((shape): puzzle.PuzzleAction[][] => [
+    [{ type: "lift", shape }],
+    [{ type: "select", shape }],
+    [{ type: "fit", shape }],
+  ]),
 );
 export const setting = lesson(
   place,

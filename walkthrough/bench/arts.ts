@@ -46,8 +46,10 @@ export const alphabet = lesson(
       [{ type: "choose", letter }],
       [{ type: "slot", index }],
     ]),
-    [{ type: "slot", index: 0 }],
-    [{ type: "return" }],
+    ...[0, 1, 2].flatMap((index): letters.Action[][] => [
+      [{ type: "slot", index }],
+      [{ type: "return" }],
+    ]),
   ],
 );
 export const insets = lesson(

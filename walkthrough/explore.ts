@@ -279,37 +279,52 @@ export function enterRoom(
       from: cubes.map(({ m }) => m.position.clone()),
       to,
       start: performance.now(),
-      duration: reduced.matches ? 0 : spread ? 940 : 335,
+      duration: reduced.matches ? 0 : spread ? 940 : snapshot.demo ? 540 : 390,
       spread,
     };
     baseRing.visible = onMat && !work.stack.length;
     renderer.shadowMap.needsUpdate = true;
     redraw();
   }
+  function groundShadow(index: number) {
+    const { m, drop } = cubes[index];
+    const clearance = Math.max(0, m.position.y - side(index + 1) / 2 - MAT.y);
+    drop.visible = snapshot.view === "mat" && clearance < 0.32;
+    if (!drop.visible) return;
+    drop.position.set(m.position.x, MAT.y + 0.0005, m.position.z);
+    drop.scale.setScalar(1 + clearance * 2);
+    drop.material.opacity = 0.64 * Math.exp(-clearance * 10);
+  }
   function updateCubes(t: number) {
     if (!appearance) return false;
     const { from, to, start, duration, spread } = appearance;
     const progress = duration ? clamp((t - start) / duration, 0, 1) : 1;
-    cubes.forEach(({ m, drop }, i) => {
+    cubes.forEach(({ m }, i) => {
       const delay = spread ? (snapshot.view === "mat" ? i : 9 - i) * 0.043 : 0;
       const p = spread
         ? smooth(clamp((progress - delay) / 0.61, 0, 1))
         : smooth(progress);
       m.position.lerpVectors(from[i], to[i], p);
       const length = from[i].distanceTo(to[i]);
-      if (length > 0.086)
-        m.position.y += Math.sin(Math.PI * p) * (spread ? 0.27 : 0.115);
-      const resting = to[i].y - side(i + 1) / 2;
-      drop.position.set(
-        m.position.x,
-        Math.max(resting, 0.022) + 0.0005,
-        m.position.z,
-      );
-      drop.visible =
-        progress === 1 &&
-        work.selected !== i + 1 &&
-        snapshot.view === "mat" &&
-        resting < 0.025;
+      if (spread) m.position.y += Math.sin(Math.PI * p) * 0.27;
+      else if (
+        length > 0.086 &&
+        Math.hypot(to[i].x - from[i].x, to[i].z - from[i].z) > 0.04
+      ) {
+        // Keep the cube above the top edge until it is centered.
+        const lift = Math.max(from[i].y, to[i].y) + 0.075;
+        const carry = smooth(clamp((p - 0.18) / 0.62, 0, 1));
+        m.position.lerpVectors(from[i], to[i], carry);
+        m.position.y =
+          p < 0.28
+            ? T.MathUtils.lerp(from[i].y, lift, smooth(p / 0.28))
+            : T.MathUtils.lerp(
+                lift,
+                to[i].y,
+                smooth(clamp((p - 0.76) / 0.24, 0, 1)),
+              );
+      }
+      groundShadow(i);
     });
     renderer.shadowMap.needsUpdate = true;
     if (progress === 1) appearance = null;
@@ -371,7 +386,15 @@ export function enterRoom(
   }
   function demonstration(t: number) {
     if (parked || !snapshot.demo || t < demoAt) return;
-    if (demoStep === 20) {
+    // Pause to observe, then dismantle from the top, one cube at a time.
+    if (demoStep >= 20 && demoStep < 30) {
+      work = reduce(work, { type: "remove" });
+      animate();
+      demoStep++;
+      demoAt = t + 810;
+      return;
+    }
+    if (demoStep === 30) {
       demo();
       return;
     }
@@ -771,7 +794,7 @@ export function enterRoom(
       appearance = null;
       const item = cubes[drag.cube - 1];
       ray.ray.at(carryDistance, item.m.position);
-      item.drop.visible = false;
+      groundShadow(drag.cube - 1);
       renderer.shadowMap.needsUpdate = true;
     } else if (snapshot.view === "room") {
       look(dx, dy);

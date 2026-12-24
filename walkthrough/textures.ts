@@ -1,4 +1,9 @@
-import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
+import {
+  ClampToEdgeWrapping,
+  CanvasTexture,
+  RepeatWrapping,
+  SRGBColorSpace,
+} from "three";
 
 export function randomSequence(seed: number) {
   return () => {
@@ -81,61 +86,126 @@ export function shade() {
 
 export function viewOutside() {
   const rand = randomSequence(57);
-  return paint(1536, 768, (c) => {
-    const sky = c.createLinearGradient(0, 0, 0, 768);
-    sky.addColorStop(0, "#a3d8e6");
-    sky.addColorStop(0.59, "#fffde3");
-    sky.addColorStop(0.9, "#dfe5a9");
+  const width = 3072,
+    height = 1024;
+  const texture = paint(width, height, (c) => {
+    const sky = c.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, "#a4d5e7");
+    sky.addColorStop(0.51, "#fff9de");
+    sky.addColorStop(1, "#dae3ad");
     c.fillStyle = sky;
-    c.fillRect(0, 0, 1536, 768);
-    for (let i = 0; i < 4; i++) {
-      c.fillStyle = ["#c5dcd5", "#aacbbb", "#a3c89e", "#c5ce8b"][i];
+    c.fillRect(0, 0, width, height);
+
+    function oval(
+      x: number,
+      y: number,
+      rx: number,
+      ry: number,
+      color: string,
+      angle = 0,
+    ) {
+      c.fillStyle = color;
       c.beginPath();
-      c.moveTo(0, 768);
-      for (let x = 0; x <= 1536; x += 12)
-        c.lineTo(
-          x,
-          400 +
-            60 * i +
-            Math.cos(x / 121 + i * 3) * 38 +
-            Math.sin(x / 233 + i * 5) * 40,
-        );
-      c.lineTo(1536, 768);
+      c.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2);
       c.fill();
     }
-    for (let i = 0; i < 26; i++) {
-      const x = rand() * 1536,
-        y = rand() * 200 + 340;
-      c.strokeStyle = "#a18b64";
-      c.lineWidth = 7;
+    function hill(y: number, phase: number, color: string | CanvasGradient) {
+      c.fillStyle = color;
       c.beginPath();
-      c.moveTo(x, 660);
-      c.lineTo(x + 8, y);
-      c.stroke();
-      for (let j = 0; j < 320; j++) {
-        const angle = rand() * Math.PI * 2,
-          d = rand() * 110;
-        c.fillStyle = [
-          "#99b77780",
-          "#b4c97f99",
-          "#cbd993aa",
-          "#759d7490",
-          "#f1efa277",
-        ][Math.floor(rand() * 5)];
-        c.beginPath();
-        c.arc(
-          x + d * Math.cos(angle) * 0.8,
-          y + d * Math.sin(angle) * 1.45,
-          rand() * 17 + 3,
-          0,
-          7,
+      c.moveTo(0, height);
+      for (let x = 0; x <= width; x += 8)
+        c.lineTo(
+          x,
+          y + Math.sin(x / 182 + phase) * 23 + Math.cos(x / 87 + phase) * 11,
         );
-        c.fill();
-      }
+      c.lineTo(width, height);
+      c.fill();
     }
-    c.fillStyle = "#fffbe748";
-    c.fillRect(0, 0, 1536, 768);
+    hill(492, 0, "#c7ddd5");
+    hill(537, 2, "#b5d1ba");
+    hill(575, 4, "#a8c394");
+    const lawn = c.createLinearGradient(0, 570, 0, 950);
+    lawn.addColorStop(0, "#d4df97");
+    lawn.addColorStop(1, "#a5c581");
+    hill(613, 6, lawn);
+    // Stagger the trees so trunks show through gaps in the canopy.
+    function tree(x: number, y: number, size: number) {
+      c.save();
+      c.translate(x, y);
+      c.scale(size, size);
+      oval(25, 0, 90, 9, "#76966342");
+      c.strokeStyle = "#907658";
+      c.lineCap = "round";
+      const lean = rand() * 24 - 12;
+      c.lineWidth = 13;
+      c.beginPath();
+      c.moveTo(0, -2);
+      c.quadraticCurveTo(lean, -90, lean, -206);
+      c.stroke();
+      for (const side of [-1, 1]) {
+        c.lineWidth = 6;
+        c.beginPath();
+        c.moveTo(lean * 0.75, -90);
+        c.quadraticCurveTo(side * 40, -132, side * 61, -183);
+        c.stroke();
+      }
+      const colors =
+        rand() > 0.5
+          ? ["#759d76", "#92b473", "#b4c97f", "#d4de91"]
+          : ["#70987c", "#85ad80", "#a0c184", "#c5d98d"];
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4,
+          r = i === 0 ? 0 : 45 + rand() * 35;
+        const cx = lean + Math.sin(a) * r,
+          cy = -222 + Math.cos(a) * r * 0.85;
+        oval(cx, cy, 57, 58, colors[0]);
+        for (let j = 0; j < 68; j++) {
+          const theta = rand() * Math.PI * 2,
+            d = Math.sqrt(rand()) * 57;
+          const dx = Math.cos(theta) * d,
+            dy = Math.sin(theta) * d;
+          const light = Math.max(
+            0,
+            Math.min(
+              3,
+              Math.floor(1.05 + rand() * 1.85 - (dy + dx * 0.5) / 39),
+            ),
+          );
+          oval(
+            cx + dx,
+            cy + dy,
+            6 + rand() * 9,
+            5 + rand() * 7,
+            colors[light],
+            theta,
+          );
+        }
+      }
+      c.restore();
+    }
+    for (let x = 30; x < width; x += 120 + rand() * 110)
+      tree(x, 622 + rand() * 23, 0.45 + rand() * 0.36);
+    for (let x = 100; x < width; x += 355 + rand() * 180)
+      tree(x, 670 + rand() * 72, 1 + rand() * 0.58);
+    for (let i = 0; i < 520; i++) {
+      const y = 715 + rand() * 239;
+      oval(
+        rand() * width,
+        y,
+        1 + rand() * 3,
+        1 + rand() * 2,
+        i % 3 ? "#fffae693" : "#f5d477af",
+      );
+    }
+    c.fillStyle = "#fffbe729";
+    c.fillRect(0, 0, width, height);
   });
+  // Only the central eight metres contain scenery. Extend the sky and
+  // grass at grazing angles without repeating the horizon.
+  texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
+  texture.repeat.y = 6;
+  texture.offset.y = -2.5;
+  return texture;
 }
 
 export function art(kind: "pines" | "fern" | "poppy") {

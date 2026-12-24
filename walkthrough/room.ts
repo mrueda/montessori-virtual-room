@@ -287,15 +287,6 @@ export function prepareRoom(
     [0.895, 2.14],
     [3.36, 2.16],
   ]) {
-    const panorama = mesh(
-      new T.PlaneGeometry(5, 3.9),
-      new T.MeshBasicMaterial({ map: outside }),
-      -5.7,
-      1.85,
-      z,
-    );
-    panorama.castShadow = false;
-    panorama.rotation.y = Math.PI / 2;
     for (const dir of [-1, 1]) {
       box(
         -4.17,
@@ -327,7 +318,7 @@ export function prepareRoom(
       for (let f = 0; f < 6; f++) {
         const curtain = cyl(
           -4 + 0.026 * Math.sin(f * 2),
-          1.96,
+          1.98,
           z + dir * (d / 2 + 0.1 - f * 0.05),
           0.042,
           0.057,
@@ -339,20 +330,35 @@ export function prepareRoom(
         curtain.castShadow = false;
       }
     }
-    cyl(-3.98, 3.09, z, 0.019, 0.019, d + 0.56, "#835c3c").rotation.x =
-      Math.PI / 2;
   }
+  // One rail spans all three bays. The curtain folds hang just below it.
+  cyl(-4, 3.09, 0.87, 0.023, 0.023, 7.62, "#835c3c").rotation.x = Math.PI / 2;
+  for (const z of [-2.84, -0.34, 2.12, 4.58]) {
+    board(-4.1, 3.09, z, 0.23, 0.06, 0.066, "#835c3c");
+  }
+
+  // Wrap one continuous view around the outside of the window wall. The
+  // extra height lets a visitor at the sill look steeply up or down.
+  const garden = new T.CylinderGeometry(
+    7.5,
+    7.5,
+    48,
+    64,
+    1,
+    true,
+    Math.PI,
+    Math.PI,
+  );
   const windowView = mesh(
-    new T.PlaneGeometry(22, 10),
-    new T.MeshBasicMaterial({ color: "#fef8d5" }),
-    -6.1,
-    1.7,
+    garden,
+    new T.MeshBasicMaterial({ map: outside, side: T.BackSide }),
+    -4.15,
+    1.65,
     0.8,
   );
-  windowView.rotation.y = Math.PI / 2;
-  windowView.castShadow = false;
+  windowView.castShadow = windowView.receiveShadow = false;
   frame(4.15, 1.88, 0.8, 0.84, 1.05, "fern", -Math.PI / 2);
-  frame(0.9, 1.82, front - 0.04, 0.8, 1, "poppy", Math.PI);
+  frame(0.9, primary ? 2.22 : 1.82, front - 0.04, 0.8, 1, "poppy", Math.PI);
   // Low open shelves, short feet and recessed backs.
   function shelf(x: number, z: number, w: number) {
     block(x, z, w, 0.46);
@@ -407,12 +413,13 @@ export function prepareRoom(
     m.userData.size = i + 1;
     const drop = mesh(
       new T.PlaneGeometry(s * 2.45, s * 2.45),
-      shadeMat,
+      shadeMat.clone(),
       0,
       0,
       0,
       scene,
     );
+    drop.visible = false;
     drop.rotation.x = -Math.PI / 2;
     drop.castShadow = false;
     drop.receiveShadow = false;
@@ -614,7 +621,7 @@ export function prepareRoom(
     board(x, y, z, w, vertical ? d : 0.045, vertical ? 0.045 : d);
     const face = mesh(
       new T.PlaneGeometry(w, d),
-      surface("#ffffff", image),
+      new T.MeshLambertMaterial({ map: image, alphaTest: 0.5 }),
       x,
       y + (vertical ? 0 : 0.024),
       z + (vertical ? (backwards ? -0.024 : 0.024) : 0),
@@ -636,6 +643,7 @@ export function prepareRoom(
   if (primary) {
     // Language, maths and geography on the shelves between the doors.
     for (const y of [0.42, 1.04]) board(0, y, 4.52, 3.04, 0.05, 0.4);
+    for (const x of [-1.5, 1.5]) board(x, 0.79, 4.52, 0.05, 1.58, 0.4);
     block(0, 4.52, 3.04, 0.4);
     (
       [
@@ -1298,8 +1306,8 @@ export function prepareRoom(
   }
   scene.remove(staticMesh);
   scene.background = new T.Color("#eee6d0");
-  const sky = new T.HemisphereLight("#f4faff", "#f8d3bb", 1.72);
-  const sun = new T.DirectionalLight("#fff1da", 2.18);
+  const sky = new T.HemisphereLight("#f4faff", "#f8d3bb", 1.95);
+  const sun = new T.DirectionalLight("#fff1da", 2.03);
   sun.position.set(-7, 5.1, 3.5);
   sun.target.position.set(0.1, 0.45, -0.96);
   sun.castShadow = true;
@@ -1315,7 +1323,7 @@ export function prepareRoom(
   sun.shadow.normalBias = 0.002;
   sun.shadow.bias = -0.00015;
   sun.shadow.radius = 3;
-  const bounce = new T.DirectionalLight("#fff5e7", 0.72);
+  const bounce = new T.DirectionalLight("#fff5e7", 0.59);
   bounce.position.set(1, 3, 4);
   scene.add(sky, sun, sun.target, bounce);
   return { cubes, baseRing, obstacles, hits, wood, cloth };

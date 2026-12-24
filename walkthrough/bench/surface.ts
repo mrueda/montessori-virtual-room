@@ -298,12 +298,19 @@ export class Surface {
       button.setAttribute("aria-label", label);
       this.host.append(button);
     }
-    button.onclick = run;
+    button.onclick = (event) => {
+      if (event.detail && button.dataset.dragged) {
+        delete button.dataset.dragged;
+        return;
+      }
+      run();
+    };
     button.onpointerdown = drag
       ? (e) => {
           if (e.button !== 0 || !e.isPrimary) return;
+          delete button.dataset.dragged;
           button.setPointerCapture(e.pointerId);
-          const point = (phase: Parameters<Drag>[0], event: PointerEvent) => {
+          const point = (event: PointerEvent) => {
             const ray = new T.Raycaster();
             ray.setFromCamera(
               new T.Vector2(
@@ -319,12 +326,14 @@ export class Surface {
               ),
               new T.Vector3(),
             );
-            if (p)
-              drag(
-                phase,
-                (p.x - this.root.position.x) * 1000,
-                (p.z - this.root.position.z) * 1000,
-              );
+            return p
+              ? p.sub(this.root.position).multiplyScalar(1000)
+              : new T.Vector3(x, y, z);
+          };
+          const first = point(e);
+          const send = (phase: Parameters<Drag>[0], event: PointerEvent) => {
+            const pos = point(event);
+            drag(phase, pos.x, pos.z);
           };
           const piece = pieceKey ? this.objects.get(pieceKey) : undefined;
           const origin = piece?.position.clone();
@@ -337,22 +346,14 @@ export class Surface {
               if (!moved && Math.hypot(dx, dy) < 5) return;
               moved = true;
               this.motions.delete(piece);
-              const units =
-                (2000 *
-                  this.camera.position.distanceTo(
-                    this.root.position
-                      .clone()
-                      .add(new T.Vector3(x, y, z).multiplyScalar(0.001)),
-                  ) *
-                  Math.tan((this.camera.fov * Math.PI) / 360)) /
-                innerHeight;
+              const pos = point(ev);
               piece.position.set(
-                origin.x + dx * units,
-                55,
-                origin.z + dy * units,
+                origin.x + pos.x - first.x,
+                Math.max(origin.y + 34, 55),
+                origin.z + pos.z - first.z,
               );
               this.redraw();
-            } else point("move", ev);
+            } else send("move", ev);
           };
           const stop = () => {
             button.onpointermove = null;
@@ -362,16 +363,17 @@ export class Surface {
           button.onpointerup = (ev) => {
             if (ev.pointerId !== e.pointerId) return;
             stop();
-            if (!piece || moved) point("end", ev);
+            if (moved) button.dataset.dragged = "true";
+            if (!piece || moved) send("end", ev);
           };
           button.onlostpointercapture = (ev) => {
             stop();
             if (piece && origin) {
               piece.position.copy(origin);
               this.redraw();
-            } else point("end", ev);
+            } else send("end", ev);
           };
-          point("start", e);
+          send("start", e);
         }
       : null;
     this.keys.add(key);
@@ -387,8 +389,15 @@ export class Surface {
     this.camera = camera;
     for (const [object, { from, to, start }] of this.motions) {
       const p = T.MathUtils.clamp((t - start) / 340, 0, 1);
-      object.position.lerpVectors(from, to, p * p * (3 - 2 * p));
-      object.position.y += Math.sin(Math.PI * p) * 42;
+      const travel = T.MathUtils.smoothstep(p, 0.1, 0.9);
+      object.position.lerpVectors(from, to, travel);
+      const lift = Math.min(
+        62,
+        Math.hypot(to.x - from.x, to.z - from.z) * 0.32,
+      );
+      object.position.y =
+        T.MathUtils.lerp(from.y, to.y, T.MathUtils.smoothstep(p, 0, 1)) +
+        Math.sin(Math.PI * p) * lift;
       if (p === 1) this.motions.delete(object);
     }
     const project = (x: number, z: number, y: number) =>

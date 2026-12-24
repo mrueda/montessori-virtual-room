@@ -225,8 +225,22 @@ export const cards = lesson(
           p.box(0, 0, 81, 92, 9, s.selected === value ? "#ffdd9c" : ivory);
           p.label(value, 0, 0, 54, 10, red);
         });
-        p.hit("Choose " + value, x, 64, 90, 100, () =>
-          act({ type: "select", value }),
+        p.hit(
+          "Choose " + value,
+          x,
+          64,
+          90,
+          100,
+          () => act({ type: "select", value }),
+          16,
+          (phase, a, b) => {
+            if (phase !== "end") return;
+            const dest = Math.round((a - 68) / 96);
+            if (dest >= 0 && dest < 10 && Math.abs(b - 191) < 60)
+              act({ type: "select", value }, { type: "card", column: dest });
+            else act();
+          },
+          "card" + value,
         );
       }
       if (n)
@@ -266,12 +280,17 @@ export const cards = lesson(
       : "Choose a numeral, then touch a place in the row.";
   },
   [
-    [{ type: "select", value: 1 }],
-    [{ type: "card", column: 0 }],
-    [{ type: "counter", column: 0, slot: 1 }],
-    [{ type: "select", value: 2 }],
-    [{ type: "card", column: 1 }],
-    [{ type: "counter", column: 1, slot: 0 }],
-    [{ type: "counter", column: 1, slot: 2 }],
+    ...Array.from({ length: 10 }, (_, column): counters.Action[][] => [
+      [{ type: "select", value: column + 1 }],
+      [{ type: "card", column }],
+    ]).flat(),
+    // Show one, a pair, and a pair with a single underneath.
+    ...[1, 2, 3].flatMap((value) =>
+      counters
+        .expectedSlots(value)
+        .map((slot): counters.Action[] => [
+          { type: "counter", column: value - 1, slot },
+        ]),
+    ),
   ],
 );

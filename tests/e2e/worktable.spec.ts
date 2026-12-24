@@ -136,3 +136,33 @@ for (const age of ["3-6y", "18m-3y", "6-9y", "9-12y"]) {
     await expect(page.getByLabel("Change classroom")).toHaveValue(age);
   });
 }
+
+test("drag rods and numerals directly onto the work mat", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "Direct pointer dragging");
+  test.setTimeout(90000);
+  await page.goto("walkthrough/?age=3-6y");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const take = async (name: string) => {
+    for (const label of ["Materials", name, "Take to table"])
+      await button(label).click();
+  };
+  await take("Red Rods");
+  const rod = button("Select rod 10");
+  await rod.hover();
+  const bounds = (await rod.boundingBox())!;
+  await page.mouse.down();
+  await page.mouse.move(
+    bounds.x + bounds.width * 1.65,
+    bounds.y + bounds.height / 2,
+    { steps: 6 },
+  );
+  await page.mouse.up();
+  await expect(button("Return rod 10")).toBeVisible();
+  await button("Return to the room").click();
+  await take("Cards and Counters");
+  await button("Choose 1").dragTo(button("Card position 1"), { steps: 6 });
+  await expect(button("Column 1 row 1 middle")).toBeVisible();
+});
