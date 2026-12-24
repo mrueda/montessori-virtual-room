@@ -1,3 +1,5 @@
+import { light, gravity, market, rainwater } from "./community";
+import { isProject } from "../../src/content/en/community";
 import * as T from "three";
 import { activityContent } from "../../src/content/en/activities";
 import { Surface, type Tool } from "./surface";
@@ -30,6 +32,10 @@ export const lessons = {
   "land-water-forms": water,
   "world-puzzle-map": world,
   "science-lab": soil,
+  light,
+  gravity,
+  market,
+  rainwater,
 };
 type Id = keyof typeof lessons;
 export type BenchStatus = {
@@ -66,13 +72,17 @@ export function createBench(
     surface.finish();
     playing = demo;
     dirty = true;
-    const message = demo
-      ? "Watch the movement. Your work will return."
-      : complete && id !== "science-lab"
-        ? activityContent[id].completion
-        : checking
-          ? check
-          : surface.message;
+    const message = isProject(id)
+      ? checking && !complete
+        ? check
+        : surface.message
+      : demo
+        ? "Watch the movement. Your work will return."
+        : complete && id !== "science-lab"
+          ? activityContent[id].completion
+          : checking
+            ? check
+            : surface.message;
     notify({
       id,
       complete,
@@ -93,6 +103,7 @@ export function createBench(
       if (!Object.hasOwn(lessons, key))
         throw new Error("Missing worktable lesson " + key);
       id = key as Id;
+      checking = false;
       active = lessons[id](surface, update);
       update();
     },

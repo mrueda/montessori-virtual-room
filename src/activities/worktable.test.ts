@@ -1,3 +1,4 @@
+import { projectIds } from "../content/en/community";
 import { describe, expect, it } from "vitest";
 import { rooms, materialsForRoom } from "../content/materials";
 import { lessons } from "../../walkthrough/bench";
@@ -9,11 +10,12 @@ import { puzzleCheck } from "./shared/checkWork";
 
 describe("In-room activities", () => {
   it("provides an interaction for every material in every room", () => {
-    const catalog = new Set(
+    const catalog = new Set<string>(
       Object.values(rooms).flatMap((room) =>
         materialsForRoom(room).map((m) => m.id),
       ),
     );
+    for (const id of ["science-lab", ...projectIds]) catalog.add(id);
     for (const id of catalog) {
       expect(
         [id === "pink-tower", isTableId(id), Object.hasOwn(lessons, id)].filter(
@@ -22,8 +24,7 @@ describe("In-room activities", () => {
         id,
       ).toHaveLength(1);
     }
-    for (const id of Object.keys(lessons))
-      if (id !== "science-lab") expect([...catalog]).toContain(id);
+    for (const id of Object.keys(lessons)) expect([...catalog]).toContain(id);
   });
   it("isolates a movement example and restores the learner's arrangement", () => {
     let state = puzzle.initialState();

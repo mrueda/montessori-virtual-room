@@ -95,16 +95,6 @@ export default function MaterialPanel({
             </p>
             <h3>About this simulation</h3>
             <p>{authenticity[material.id].reason}</p>
-            <h3>References</h3>
-            <ul>
-              {authenticity[material.id].sources.map((url, index) => (
-                <li key={url}>
-                  <a href={url} target="_blank" rel="noreferrer">
-                    Material or practice reference {index + 1}
-                  </a>
-                </li>
-              ))}
-            </ul>
             <h3>Direct aim</h3>
             <p>{c.directAim}</p>
             <h3>Indirect aims</h3>

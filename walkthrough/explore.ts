@@ -422,6 +422,8 @@ export function enterRoom(
       p.z > -1 && p.z < 1 && x > 5 && x < w - 5 && y > 5 && y < h - 5;
     if (el.hidden === visible) el.hidden = !visible;
     if (!visible) return;
+    if (el.classList.contains("featured"))
+      el.style.setProperty("--label-shift", clamp(x, 78, w - 78) - x + "px");
     el.style.transform =
       "translate3d(" +
       x.toFixed(2) +

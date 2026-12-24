@@ -1,0 +1,88 @@
+.community fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+.community .project-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.community .tank,
+.community button.bed {
+  flex: 1;
+  text-align: center;
+  padding: 24px 4px;
+  background: linear-gradient(#89b8ce, #89b8ce) bottom no-repeat #e1ece7;
+  border: 2px solid #477574;
+  border-radius: 20px;
+  font-weight: 600;
+}
+.community button.bed {
+  background: linear-gradient(#345c3c, #345c3c) left no-repeat #805235;
+  border: 4px solid #cca577;
+  color: white;
+  border-radius: 6px;
+}
+.community output {
+  background: #234235;
+  color: #e3ffd3;
+  padding: 10px 26px;
+  border-radius: 8px;
+  font: bold 22px monospace;
+}
+.community .fruit {
+  min-height: 62px;
+  background: #eddec1;
+  border-radius: 14px;
+  padding: 8px;
+}
+.community .fruit button,
+.community .coin {
+  background: #a73527;
+  border-radius: 50%;
+  width: 46px;
+  color: white;
+  font-weight: bold;
+  box-shadow: inset -4px -5px 5px #34190636;
+}
+.community .coin {
+  background: #f4cd76;
+  color: #503b14;
+  width: 60px;
+  height: 60px;
+}
+.community .fruit button:hover,
+.community .coin:hover {
+  filter: brightness(1.12);
+}
+.community [role="status"] {
+  text-align: center;
+  min-height: 48px;
+}
+.community summary {
+  cursor: pointer;
+  padding: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .community .tank,
+  .community button.bed {
+    transition: background-size 0.5s ease;
+  }
+}
+.lab-entry .project-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.community fieldset {
+  min-inline-size: 0;
+}
+.community fieldset svg {
+  display: block;
+  width: 100%;
+  max-height: 40dvh;
+}

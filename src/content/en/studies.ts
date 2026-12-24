@@ -115,7 +115,7 @@ export const studyCopy: Record<StudyMaterialId, StudyCopy> = {
     related: ["continent-globe"],
     next: "Individual continent maps and classified geography materials.",
     adultNote:
-      "Map conventions and colors vary by material maker. Review this draft against the school’s own sequence and map.",
+      "Map conventions and colors vary by material maker. Compare the shapes and colors with the map available to the child.",
     activity: {
       instruction:
         "Choose a continent piece and return it to its place on the map.",
@@ -213,7 +213,7 @@ export const studyCopy: Record<StudyMaterialId, StudyCopy> = {
     related: ["shape-puzzle"],
     next: "Leaf cards, classified nomenclature, and observation of real plants.",
     adultNote:
-      "Offer real leaves whenever possible. Botanical names and cabinet sequence need review against the school’s material.",
+      "Offer real leaves whenever possible. Check the names against the leaf shapes in the cabinet.",
     activity: {
       instruction:
         "Choose a leaf form and place it on the outline with the same shape.",
@@ -480,7 +480,7 @@ export const studyCopy: Record<StudyMaterialId, StudyCopy> = {
     related: ["pouring"],
     next: "Serving, clearing, washing, and other contributions to shared meals.",
     adultNote:
-      "Table customs vary. Review the arrangement with the school and emphasize contribution rather than decorative perfection.",
+      "Table customs vary. Adapt the arrangement to the meal and let the child contribute.",
     activity: {
       instruction:
         "Choose each table object and place it on the prepared setting.",

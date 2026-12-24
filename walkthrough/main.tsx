@@ -1,3 +1,4 @@
+import { isProject, projectIds, projects } from "../src/content/en/community";
 import { rememberView } from "../src/navigation/roomView";
 import { rooms, materialsForRoom } from "../src/content/materials";
 import type { AvailableAgeGroup } from "../src/content/materials";
@@ -93,7 +94,7 @@ function Classroom() {
   const api = useRef<ReturnType<typeof enterRoom> | null>(null);
   const [point, setPoint] = useState<number | null>(null);
   function visit(id: PointId) {
-    if (id === "science-lab") api.current?.beginBench(id);
+    if (id === "science-lab" || isProject(id)) api.current?.beginBench(id);
     else if (id.startsWith("guide-")) {
       const index = Number(id.slice(6));
       api.current?.lookAtPoint(index);
@@ -129,6 +130,7 @@ function Classroom() {
   }, [birds, playing]);
   const { view, state, inspecting, sound, table, bench } = snapshot;
   const lab = bench?.lab;
+  const project = bench && isProject(bench.id) ? projects[bench.id] : null;
   const controls = bench
     ? api.current?.bench
     : table
@@ -143,7 +145,9 @@ function Classroom() {
     content[
       inspecting ??
         table?.id ??
-        (bench && bench.id !== "science-lab" ? bench.id : featured)
+        (bench && !isProject(bench.id) && bench.id !== "science-lab"
+          ? bench.id
+          : featured)
     ];
   const dialog = useRef<HTMLDialogElement>(null);
   const actions = useRef<HTMLDivElement>(null);
@@ -275,6 +279,25 @@ function Classroom() {
             </span>
           </button>
         )}
+        {adolescent &&
+          projectIds
+            .filter((id) => id === "market" || id === "rainwater")
+            .map((id) => (
+              <button
+                key={id}
+                hidden
+                className="marker featured"
+                data-anchor={id}
+                aria-label={"Open " + projects[id].title}
+                onClick={() => visit(id)}
+              >
+                <span className="dot" />
+                <span className="label">
+                  {projects[id].title}
+                  <ChevronRight />
+                </span>
+              </button>
+            ))}
         {selection.map((id) => (
           <button
             key={id}
@@ -311,11 +334,13 @@ function Classroom() {
               {room
                 ? "MONTESSORI  ·  " + environment.ageLabel.toUpperCase()
                 : bench
-                  ? lab
-                    ? "SCIENCE LAB"
-                    : materialsForRoom(environment)
-                        .find((m) => m.id === bench.id)
-                        ?.area.toUpperCase()
+                  ? project
+                    ? project.area.toUpperCase()
+                    : lab
+                      ? "SCIENCE LAB"
+                      : materialsForRoom(environment)
+                          .find((m) => m.id === bench.id)
+                          ?.area.toUpperCase()
                   : table?.id === "pouring" || table?.id === "dressing-frame"
                     ? "PRACTICAL LIFE"
                     : "SENSORIAL"}
@@ -338,6 +363,8 @@ function Classroom() {
                     ))}
                   </select>
                 </label>
+              ) : project ? (
+                project.title
               ) : lab ? (
                 "Soil study"
               ) : (
@@ -471,7 +498,11 @@ function Classroom() {
             </a>
             <button className="primary" onClick={() => setLibrary(true)}>
               <Library size={18} />{" "}
-              {selection.length ? "Materials" : "Room guide"}
+              {adolescent
+                ? "Projects"
+                : selection.length
+                  ? "Materials"
+                  : "Room guide"}
             </button>
           </div>
         </>
@@ -598,6 +629,16 @@ function Classroom() {
           )}
           {!demo && bench && (bench.tools.length > 0 || bench.answer) && (
             <div className="actions glass bench-tools">
+              {lab && lab.step === 0 && (
+                <>
+                  <button onClick={() => visit("light")}>
+                    Light and growth
+                  </button>
+                  <button onClick={() => visit("gravity")}>
+                    Gravity and growth
+                  </button>
+                </>
+              )}
               {lab && lab.step >= 2 && lab.step < 5 && (
                 <label>
                   {lab.mark} mm{" "}
@@ -758,7 +799,7 @@ function Classroom() {
             : library
               ? name
               : notes
-                ? info.name
+                ? (project?.title ?? info.name)
                 : "Exploring the room"}
         </h2>
         {point !== null ? (
@@ -777,6 +818,19 @@ function Classroom() {
                 <ChevronRight />
               </button>
             )}
+            {adolescent &&
+              projectIds.map((id) => (
+                <button
+                  key={id}
+                  onClick={() => {
+                    close();
+                    visit(id);
+                  }}
+                >
+                  {projects[id].title} · 3D
+                  <ChevronRight />
+                </button>
+              ))}
             {environment.guide && (
               <>
                 <details>
@@ -811,6 +865,15 @@ function Classroom() {
               </button>
             ))}
           </div>
+        ) : notes && project ? (
+          <>
+            <p>{project.brief}</p>
+            <p>{project.note}</p>
+            <p>
+              Illustrative adolescent project. Educational draft awaiting
+              review.
+            </p>
+          </>
         ) : notes ? (
           <>
             <p>{info.purpose}</p>

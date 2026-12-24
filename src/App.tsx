@@ -1,3 +1,4 @@
+import { Community } from "./activities/community/Community";
 import { preferredView, rememberView } from "./navigation/roomView";
 import SoilStudy from "./activities/soil-study/SoilStudy";
 import {
@@ -319,14 +320,16 @@ export default function App() {
             <div className="lab-entry">
               <div>
                 <p className="eyebrow">SCIENCE LAB</p>
-                <h2>What’s in our soil?</h2>
+                <h2>Soil and plant biology</h2>
               </div>
               <button className="primary-button" onClick={() => setLab(true)}>
                 Start soil study <ArrowUpRight size={17} />
               </button>
+              <Community lab />
               {lab && <SoilStudy onClose={() => setLab(false)} />}
             </div>
           )}
+          {age === "12-18y" && <Community />}
           {!flat && (
             <section
               className={`room-section ${expanded ? "expanded" : ""}`}

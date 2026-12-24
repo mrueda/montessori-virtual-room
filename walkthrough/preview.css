@@ -260,6 +260,7 @@ p {
   display: flex;
 }
 .featured .label {
+  translate: var(--label-shift, 0) 0;
   pointer-events: auto;
 }
 .label svg {

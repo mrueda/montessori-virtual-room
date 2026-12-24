@@ -247,7 +247,7 @@ export const environmentRooms = {
           id: "workshop",
           title: "Real work and economic life",
           description:
-            "Making and exchanging products can involve costs, planning, craftsmanship, and service. These are real responsibilities; this room tour does not simulate completing them.",
+            "Making and exchanging products can involve costs, planning, craftsmanship, and service. In the farm shop, weigh produce and handle a sale. What would the community need to cover its costs?",
           position: [-2.9, 1.65, -2.4],
         },
         {

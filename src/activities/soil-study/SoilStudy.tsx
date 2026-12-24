@@ -210,20 +210,6 @@ export default function SoilStudy({ onClose }: { onClose: () => void }) {
           might see in the field. With your group, choose two sampling sites and
           agree on how to collect comparable samples.
         </p>
-        <a
-          href="https://hgic.clemson.edu/factsheet/soil-texture-analysis-the-jar-test/"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Clemson Extension · Jar test
-        </a>
-        <a
-          href="https://msmv.org/learning/adolescents"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Montessori School of Mahoning Valley · Adolescent studies
-        </a>
       </details>
     </dialog>
   );

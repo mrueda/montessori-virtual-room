@@ -1,3 +1,4 @@
+import type { ProjectId } from "../src/content/en/community";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -32,7 +33,8 @@ export function shelfSpot(size: number) {
 }
 
 type Region = { minX: number; maxX: number; minZ: number; maxZ: number };
-export type PointId = MaterialId | `guide-${number}` | "science-lab";
+export type PointId =
+  ProjectId | MaterialId | `guide-${number}` | "science-lab";
 export function prepareRoom(
   scene: T.Scene,
   age: AgeGroupId,
@@ -1128,6 +1130,34 @@ export function prepareRoom(
         chair(x, 0.38, -1);
         notebook(x, 0.82, 1.13);
       }
+      block(1.48, -1.14, 0.7, 0.36);
+      for (const x of [1.31, 1.66]) {
+        cyl(x, 0.42, -1.14, 0.16, 0.15, 0.84, "#39655e");
+        for (const y of [0.09, 0.69, 0.84])
+          cyl(x, y, -1.14, 0.17, 0.17, 0.034, "#25463f");
+      }
+      target("rainwater", 1.48, 0.66, -1.14, 0.66, 0.75, 0.46);
+      board(-1.72, 0.86, 1.12, 0.65, 0.08, 0.42, "#b8814d");
+      for (let i = 0; i < 6; i++) {
+        const x = -1.92 + (i % 3) * 0.19,
+          z = 1.03 + Math.floor(i / 3) * 0.18;
+        mesh(
+          new T.SphereGeometry(0.073, 16, 12),
+          surface(i % 2 ? "#b84229" : "#91a449"),
+          x,
+          0.971,
+          z,
+        );
+        cyl(x, 1.05, z, 0.006, 0.007, 0.036, "#603620");
+        mesh(
+          new T.SphereGeometry(0.018, 10, 6),
+          surface("#44582d"),
+          x + 0.02,
+          1.052,
+          z,
+        ).scale.set(1.5, 0.25, 0.66);
+      }
+      target("market", -1.56, 1.06, 1.12, 0.87, 0.42, 0.48);
       target("guide-0", 2.6, 1.45, -1.7, 1.4, 0.69, 2);
       target("guide-1", -2.5, 1.58, -2.29, 1.49, 0.73, 0.92);
       target("guide-2", -1.12, 0.94, 1.13, 2.34, 0.4, 1);
