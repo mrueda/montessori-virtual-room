@@ -36,7 +36,7 @@ export type TableStatus = {
 
 export function createTable(
   scene: T.Scene,
-  age: AgeGroupId,
+  age: AgeGroupId | null,
   overlay: HTMLElement,
   wood: T.Texture,
   cloth: T.Texture,

@@ -1,10 +1,19 @@
 import { createBench, type BenchStatus } from "./bench";
-import { roomSound } from "./sound";
+import { prepareCampus } from "./school/campus";
+import type { SchoolRenderer } from "./school/renderer";
+import {
+  arrival,
+  canStand,
+  doorAhead,
+  zone,
+  type Destination,
+  type Pose,
+} from "./school/layout";
 import { createTable, tabletop, isTableId, type TableStatus } from "./table";
 import * as T from "three";
 import { initialState, reduce } from "../src/activities/pink-tower/model";
 import type { TowerState } from "../src/activities/pink-tower/model";
-import type { PointId } from "./room";
+import type { PointId } from "./architecture";
 import type { AgeGroupId, MaterialId } from "../src/domain/material";
 import { prepareRoom, looseSpot, shelfSpot, side, MAT, LANDING } from "./room";
 
@@ -61,31 +70,42 @@ function destination(state: TowerState) {
   return spot;
 }
 export function enterRoom(
-  canvas: HTMLCanvasElement,
+  school: SchoolRenderer,
   overlay: HTMLElement,
   notify: (s: Snapshot) => void,
   onFirstFrame: () => void,
-  age: AgeGroupId,
+  destinationAtEntry: Destination,
+  pose: Pose | undefined,
   onPlace: (id: PointId) => void,
+  onCrossing: (place: "hallway" | "yard") => void,
 ) {
-  const starting = () => initialCamera(age);
-  const renderer = new T.WebGLRenderer({
-    canvas,
-    antialias: true,
-    alpha: false,
-    powerPreference: "high-performance",
-  });
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
-  renderer.shadowMap.autoUpdate = false;
+  const { renderer, finishes } = school;
+  const canvas = renderer.domElement;
+  const { age, place: entry } = destinationAtEntry;
+  const campus = entry !== "room";
+  let location = entry;
+  const starting = () =>
+    location === "room" ? initialCamera(age) : at(arrival(location));
+  function at(p: Pose): Player {
+    return {
+      eye: new V(p.x, campus ? 1.54 : initialCamera(age).eye.y, p.z),
+      yaw: p.yaw,
+      pitch: p.pitch,
+    };
+  }
+  let disposed = false;
   renderer.shadowMap.needsUpdate = true;
-  const camera = new T.PerspectiveCamera(54, 1, 0.012, 36);
-  const scene = new T.Scene();
-  const { obstacles, cubes, hits, baseRing, wood, cloth } = prepareRoom(
-    scene,
-    age,
-    redraw,
+  const camera = new T.PerspectiveCamera(
+    54,
+    1,
+    campus ? 0.04 : 0.012,
+    campus ? 90 : 36,
   );
+  const scene = new T.Scene();
+  const classroom = campus ? null : prepareRoom(scene, age, redraw, finishes);
+  const { hits, obstacles } = classroom ?? prepareCampus(scene, finishes);
+  const cubes = classroom?.cubes ?? [];
+  const { wood, cloth } = finishes;
   const ray = new T.Raycaster();
   const floor = new T.Plane(new V(0, 1, 0), 0);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -107,11 +127,12 @@ export function enterRoom(
     state: initialState(),
     demo: false,
     checking: false,
-    sound: false,
+    sound: school.sound,
   };
   let work = snapshot.state;
-  let player = starting(),
-    savedRoom = starting();
+  let player =
+    pose && canStand(campus, obstacles, pose.x, pose.z) ? at(pose) : starting();
+  let savedRoom = copy(player);
   let w = 1,
     h = 1,
     raf = 0,
@@ -137,7 +158,6 @@ export function enterRoom(
     fence = null;
     onFirstFrame();
   }
-  let audio: ReturnType<typeof roomSound> | undefined;
   let stepDistance = 0;
   let demoStep = 0,
     demoAt = 0,
@@ -158,22 +178,21 @@ export function enterRoom(
     redraw();
   }
   function sound(size: number) {
+    const audio = school.audio;
     if (!snapshot.sound || !audio) return;
     if (snapshot.table?.id === "dressing-frame") audio.fabric();
     else audio.wood(size);
   }
   function toggleSound() {
-    audio ??= roomSound();
-    set({ sound: !snapshot.sound });
-    audio.enable(snapshot.sound);
+    set({ sound: school.toggleSound() });
     sound(6);
   }
   function redraw() {
-    if (!raf) raf = requestAnimationFrame(draw);
+    if (!disposed && !raf) raf = requestAnimationFrame(draw);
   }
   const table = createTable(
     scene,
-    age,
+    campus ? null : age,
     overlay,
     wood,
     cloth,
@@ -282,7 +301,7 @@ export function enterRoom(
       duration: reduced.matches ? 0 : spread ? 940 : snapshot.demo ? 540 : 390,
       spread,
     };
-    baseRing.visible = onMat && !work.stack.length;
+    if (classroom) classroom.baseRing.visible = onMat && !work.stack.length;
     renderer.shadowMap.needsUpdate = true;
     redraw();
   }
@@ -432,6 +451,10 @@ export function enterRoom(
       "px,0) translate(-50%,-50%)";
   }
   let lastView: View | undefined;
+  function reachable(id: PointId) {
+    if (!campus) return true;
+    return location === "yard" ? id === "hallway" : id !== "hallway";
+  }
   function markers() {
     const room = snapshot.view === "room" && !snapshot.inspecting;
     const mat =
@@ -440,6 +463,19 @@ export function enterRoom(
     for (const hit of hits) {
       const id = hit.userData.id as PointId;
       const p = hit.position.clone();
+      if (campus) {
+        const distance = p.distanceTo(player.eye);
+        const passage = id === "yard" || id === "hallway";
+        const el = els.get(id);
+        const near = distance < (w < h ? 5.4 : 6.9);
+        if (el && !passage) el.classList.toggle("featured", near);
+        positionMarker(
+          id,
+          p,
+          room && reachable(id) && (passage || distance < 13),
+        );
+        continue;
+      }
       if (id === "pink-tower") p.y = 1.285;
       if (
         id === "pouring" &&
@@ -467,21 +503,27 @@ export function enterRoom(
     walking.set(0, 0, 0);
   }
   function roomMove(dx: number, dz: number) {
-    const clear = (x: number, z: number) =>
-      Math.abs(x) < 3.86 &&
-      z > -2.302 &&
-      z < 4.4 &&
-      !obstacles.some(
-        (b) => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ,
-      );
+    const clear = (x: number, z: number) => canStand(campus, obstacles, x, z);
     const pos = player.eye;
+    const portal = doorAhead(campus, pos.x, pos.z, dx, dz);
+    // Only enter when facing the doorway. Backing up against it is harmless.
+    if (
+      portal &&
+      (campus
+        ? Math.sign(pos.x) * Math.sin(player.yaw) > 0.45
+        : Math.cos(player.yaw) < -0.45)
+    ) {
+      clearMovement();
+      onPlace(portal);
+      return 0;
+    }
     const before = pos.clone();
     if (clear(pos.x + dx, pos.z)) pos.x += dx;
     if (clear(pos.x, pos.z + dz)) pos.z += dz;
     const distance = before.distanceTo(pos);
     stepDistance += distance;
     if (stepDistance > 0.56) {
-      if (snapshot.sound) audio?.step();
+      if (snapshot.sound) school.audio?.step();
       stepDistance = 0;
     }
     return distance;
@@ -512,7 +554,7 @@ export function enterRoom(
       const v = walkTarget.clone().sub(player.eye);
       v.y = 0;
       const distance = v.length();
-      v.setLength(Math.min(dt * 1.71, distance));
+      v.setLength(Math.min(dt * (campus ? 2.75 : 1.71), distance));
       if (distance < 0.024 || roomMove(v.x, v.z) < 0.0001) walkTarget = null;
     } else if (f || r) {
       walking.set(
@@ -520,7 +562,7 @@ export function enterRoom(
         0,
         -Math.cos(player.yaw) * f + Math.sin(player.yaw) * r,
       );
-      walking.setLength(dt * 1.68);
+      walking.setLength(dt * (campus ? 2.75 : 1.68));
       roomMove(walking.x, walking.z);
     }
   }
@@ -566,6 +608,10 @@ export function enterRoom(
     motionResolution(t - previous);
     previous = t;
     advance(t, delta);
+    if (campus && zone(player.eye.z) !== location) {
+      location = zone(player.eye.z);
+      onCrossing(location);
+    }
     demonstration(t);
     const moving = updateCubes(t);
     camera.position.copy(player.eye);
@@ -593,7 +639,7 @@ export function enterRoom(
     }
     if (bench.draw(t, camera, w, h, parked, !!flight)) redraw();
     const pour = snapshot.table?.pour;
-    audio?.flow(
+    school.audio?.flow(
       !parked && pour && pour.source > 0
         ? Math.max(0, (pour.tilt - 25) / 55)
         : 0,
@@ -665,7 +711,9 @@ export function enterRoom(
   }
   function tapRoom(x: number, y: number) {
     cast(x, y);
-    const hit = ray.intersectObjects(hits, false)[0];
+    const hit = ray
+      .intersectObjects(hits, false)
+      .find(({ object }) => reachable(object.userData.id));
     if (hit) {
       onPlace(hit.object.userData.id);
       return;
@@ -673,6 +721,7 @@ export function enterRoom(
     const point = ray.ray.intersectPlane(floor, new V());
     if (!point || flight) return;
     if (
+      !campus &&
       age === "3-6y" &&
       Math.abs(point.x - MAT.x) < 1.07 &&
       Math.abs(point.z - MAT.z) < 0.69
@@ -680,9 +729,15 @@ export function enterRoom(
       go("mat");
       return;
     }
-    if (point.z < -3.2 || point.z > 4.8 || Math.abs(point.x) > 4.2) return;
+    if (
+      campus
+        ? !canStand(true, [], point.x, point.z)
+        : point.z < -3.2 || point.z > 4.8 || Math.abs(point.x) > 4.2
+    )
+      return;
     if (reduced.matches) {
-      for (let i = 0; i < 200; i++) {
+      const steps = Math.ceil(point.distanceTo(player.eye) / 0.036);
+      for (let i = 0; i < steps; i++) {
         const d = point.clone().sub(player.eye);
         d.y = 0;
         if (d.length() < 0.04) break;
@@ -893,7 +948,14 @@ export function enterRoom(
     drag = null;
   }
   function handleKey(e: KeyboardEvent) {
-    if (e.ctrlKey || e.altKey || e.metaKey || parked) return;
+    if (
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey ||
+      parked ||
+      e.target instanceof HTMLSelectElement
+    )
+      return;
     if (e.key === "Escape") {
       if (snapshot.inspecting) set({ inspecting: null });
       else if (snapshot.bench?.demo) bench.demo();
@@ -946,7 +1008,7 @@ export function enterRoom(
   }
   function visibility() {
     if (document.hidden) blur();
-    audio?.enable(snapshot.sound && !document.hidden);
+    school.audio?.enable(snapshot.sound && !document.hidden);
   }
   function bindPointer(el: HTMLElement) {
     el.addEventListener("pointerdown", pointerDown);
@@ -988,6 +1050,49 @@ export function enterRoom(
     table,
     bench,
     turn,
+    viewpoint(): Pose {
+      const current = snapshot.view === "room" ? player : savedRoom;
+      return {
+        x: current.eye.x,
+        z: current.eye.z,
+        yaw: current.yaw,
+        pitch: current.pitch,
+      };
+    },
+    travelTo(place: "hallway" | "yard", pose?: Pose) {
+      if (!campus) return;
+      const to = at(
+        pose && canStand(true, obstacles, pose.x, pose.z)
+          ? pose
+          : place === "hallway"
+            ? { x: 0, z: -5.2, yaw: Math.PI, pitch: -0.095 }
+            : arrival(place),
+      );
+      clearMovement();
+      flight = null;
+      // Only glide where the path is clear. A shortcut across the grounds
+      // should never carry the camera through a building or a garden bed.
+      const distance = player.eye.distanceTo(to.eye);
+      if (
+        !pose &&
+        Math.abs(player.eye.x) < 1.9 &&
+        distance < 9 &&
+        !reduced.matches
+      ) {
+        fly(to, Math.max(740, distance * 190));
+      } else {
+        player = to;
+        redraw();
+      }
+    },
+    hold(direction: 1 | -1 | 0) {
+      clearMovement();
+      if (!direction) return;
+      flight = null;
+      keys.add(direction === 1 ? "ArrowUp" : "ArrowDown");
+      previous = 0;
+      redraw();
+    },
     step(direction: 1 | -1) {
       clearMovement();
       flight = null;
@@ -1036,6 +1141,7 @@ export function enterRoom(
       redraw();
     },
     dispose() {
+      disposed = true;
       bench.dispose();
       table.dispose();
       cancelAnimationFrame(raf);
@@ -1050,17 +1156,8 @@ export function enterRoom(
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
       document.removeEventListener("visibilitychange", visibility);
-      scene.traverse((node) => {
-        if (node instanceof T.Mesh) {
-          node.geometry.dispose();
-          node.material.map?.dispose();
-          node.material.dispose();
-        }
-        if (node instanceof T.DirectionalLight) node.shadow.dispose();
-      });
       clearTimeout(settle);
-      renderer.dispose();
-      audio?.dispose();
+      school.release(scene);
     },
   };
 }

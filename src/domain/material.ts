@@ -1,5 +1,17 @@
-export type AgeGroupId =
-  "0-18m" | "18m-3y" | "3-6y" | "6-9y" | "9-12y" | "12-18y";
+export const ageGroups = [
+  "0-18m",
+  "18m-3y",
+  "3-6y",
+  "6-9y",
+  "9-12y",
+  "12-18y",
+] as const;
+export type AgeGroupId = (typeof ageGroups)[number];
+
+export function isAgeGroup(age: string | null): age is AgeGroupId {
+  return ageGroups.some((id) => age === id);
+}
+
 export type RoomSceneRendererId =
   | "childrens-house-overview"
   | "toddler-community-overview"

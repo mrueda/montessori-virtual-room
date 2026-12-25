@@ -1,0 +1,135 @@
+import { rooms, type AvailableAgeGroup } from "../../src/content/materials";
+
+import { isAgeGroup } from "../../src/domain/material";
+
+export type Place = "room" | "hallway" | "yard";
+export type Destination = { age: AvailableAgeGroup; place: Place };
+export type Portal =
+  "exit-left" | "exit-right" | "yard" | "hallway" | AvailableAgeGroup;
+export type Pose = { x: number; z: number; yaw: number; pitch: number };
+export type Region = { minX: number; maxX: number; minZ: number; maxZ: number };
+
+// Looking down the hallway toward the garden, the younger rooms are nearer.
+export const pairs = [
+  ["0-18m", "18m-3y"],
+  ["3-6y", "6-9y"],
+  ["9-12y", "12-18y"],
+] as const satisfies readonly (readonly [
+  AvailableAgeGroup,
+  AvailableAgeGroup,
+])[];
+export const hallWidth = 2.55; // Centre line to wall
+export const threshold = -8.5;
+export const exitDoors = [
+  { id: "exit-left", x: -2.34 },
+  { id: "exit-right", x: 2.42 },
+] as const;
+export const doors = pairs.flatMap((pair, row) =>
+  pair.map((age, column) => ({
+    age,
+    x: (column ? 1 : -1) * (hallWidth - 0.1),
+    z: 4.65 - row * 5.1,
+    name: rooms[age].name.replace(/^The /, ""),
+    ages: rooms[age].ageLabel,
+  })),
+);
+export function zone(z: number): "hallway" | "yard" {
+  return z < threshold ? "yard" : "hallway";
+}
+export function schoolPlace(search: string): Destination {
+  const params = new URLSearchParams(search);
+  const age = params.get("age");
+  const place = params.get("place");
+  return {
+    age: isAgeGroup(age) ? age : "3-6y",
+    place: place === "hallway" || place === "yard" ? place : "room",
+  };
+}
+export function schoolUrl({ age, place }: Destination) {
+  return "?age=" + age + (place === "room" ? "" : "&place=" + place);
+}
+
+export function canStand(
+  outsideClass: boolean,
+  obstacles: Region[],
+  x: number,
+  z: number,
+) {
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
+  if (outsideClass) {
+    // The building fills the south side of the garden. There is one opening
+    // through the facade, connecting the hallway to the patio.
+    if (z <= -33.2 || z >= 8.1 || Math.abs(x) >= 16.3) return false;
+    if (z > threshold - 0.4 && Math.abs(x) >= hallWidth - 0.36) return false;
+  } else if (Math.abs(x) >= 3.86 || z <= -2.302 || z >= 4.4) return false;
+  return !obstacles.some(
+    (b) => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ,
+  );
+}
+
+export function doorAhead(
+  campus: boolean,
+  x: number,
+  z: number,
+  dx: number,
+  dz: number,
+): Portal | undefined {
+  if (!campus) {
+    if (dz > 0 && z + dz >= 4.37)
+      return exitDoors.find((door) => Math.abs(x - door.x) < 0.51)?.id;
+  } else if (
+    z > threshold &&
+    Math.abs(x + dx) >= hallWidth - 0.39 &&
+    x * dx > 0
+  ) {
+    return doors.find((door) => door.x * x > 0 && Math.abs(z - door.z) < 0.53)
+      ?.age;
+  }
+}
+
+// A return from the catalogue remembers only this tab's most recent viewpoint.
+const returnKey = "montessori:camera:v1";
+export function saveReturn(destination: Destination, pose: Pose) {
+  try {
+    sessionStorage.setItem(
+      returnKey,
+      JSON.stringify({ ...destination, ...pose }),
+    );
+  } catch {
+    /* The age in the link still works without storage. */
+  }
+}
+export function readReturn(
+  age: AvailableAgeGroup,
+): (Destination & Pose) | undefined {
+  try {
+    const data = JSON.parse(sessionStorage.getItem(returnKey) ?? "null");
+    if (
+      data?.age === age &&
+      ["room", "hallway", "yard"].includes(data.place) &&
+      [data.x, data.z, data.pitch, data.yaw].every(Number.isFinite) &&
+      (data.place === "room" || zone(data.z) === data.place) &&
+      canStand(data.place !== "room", [], data.x, data.z) &&
+      data.pitch >= -1.13 &&
+      data.pitch <= 0.77
+    )
+      return data;
+  } catch {
+    /* A missing or invalid position starts at the entrance. */
+  }
+}
+
+// Looking north through the doors, the first few metres of paving stay
+// clear. These two arrival points are also the recenter positions.
+export function arrival(place: "hallway" | "yard"): Pose {
+  return { x: 0, z: place === "yard" ? -10.45 : 7.65, yaw: 0, pitch: -0.095 };
+}
+export function leavingRoom(age: AvailableAgeGroup): Pose {
+  const door = doors.find((item) => item.age === age)!;
+  return {
+    x: Math.sign(door.x) * 0.57,
+    z: door.z + 2.63,
+    yaw: -Math.sign(door.x) * 0.125,
+    pitch: -0.1,
+  };
+}

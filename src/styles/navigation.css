@@ -211,10 +211,6 @@ h2[tabindex="-1"]:focus {
 .intro .age-control {
   padding-top: 0;
 }
-.intro .room-modes button {
-  max-width: none;
-  flex: 1;
-}
 .materials-section {
   padding-top: 28px;
 }
@@ -247,9 +243,6 @@ h2[tabindex="-1"]:focus {
   .intro .age-control {
     width: 100%;
   }
-  .room-modes .walkthrough-link {
-    font-size: 15px;
-  }
 }
 .site-header .nav-link.active:after {
   bottom: 0;
@@ -274,5 +267,136 @@ h2[tabindex="-1"]:focus {
   }
   .materials-section {
     padding-top: 4px;
+  }
+}
+
+/* A single return route remains in reach even at the end of a long shelf. */
+.site-header {
+  gap: 12px 30px;
+  background: #f8f7f2;
+}
+.site-header.browsing {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+.site-header .brand {
+  margin-right: auto;
+}
+.site-header nav {
+  flex-shrink: 0;
+}
+.site-header .nav-link {
+  min-height: 44px;
+}
+.walkthrough-link,
+.room-preview-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 600;
+}
+.walkthrough-link {
+  flex: none;
+  padding: 8px 20px;
+  border-radius: 100px;
+  color: #fff;
+  background: #2c523e;
+}
+.walkthrough-link:hover {
+  background: #426852;
+}
+.room-preview-toggle {
+  background: none;
+  min-height: 44px;
+  padding: 0 6px;
+  color: #36543e;
+  font-weight: 500;
+  border-radius: 8px;
+}
+.room-preview-toggle:hover {
+  background: #e8eddf;
+}
+.intro .age-control {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.intro .eyebrow {
+  margin-bottom: 5px;
+}
+html:has(.site-header.browsing) {
+  scroll-padding-top: 89px;
+}
+@media (max-width: 1050px) {
+  .site-header {
+    gap: 10px 16px;
+  }
+  .site-header .brand {
+    font-size: 23px;
+  }
+  .site-header nav {
+    gap: 12px;
+  }
+}
+@media (max-width: 880px) {
+  .site-header {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    min-height: 0;
+    padding-block: 9px;
+  }
+  .site-header nav {
+    order: 1;
+    width: 100%;
+    justify-content: space-between;
+    height: auto;
+  }
+  html:has(.site-header.browsing) {
+    scroll-padding-top: 126px;
+  }
+}
+@media (max-width: 760px) {
+  .intro {
+    padding: 18px 0 6px;
+  }
+  .intro .age-control {
+    width: 100%;
+  }
+}
+@media (max-width: 475px) {
+  .site-header {
+    column-gap: 8px;
+  }
+  .site-header .brand {
+    gap: 8px;
+    font-size: 19px;
+    letter-spacing: -0.5px;
+    flex: 1;
+  }
+  .brand span {
+    max-width: 8em;
+    text-wrap: balance;
+  }
+  .walkthrough-link {
+    font-size: 15px;
+    padding: 8px 14px;
+    gap: 6px;
+  }
+}
+@media (max-width: 355px) {
+  .site-header .brand {
+    font-size: 17px;
+  }
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+  }
+  .walkthrough-link {
+    padding-inline: 10px;
   }
 }

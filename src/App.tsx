@@ -1,5 +1,9 @@
 import { Community } from "./activities/community/Community";
-import { preferredView, rememberView } from "./navigation/roomView";
+import {
+  startFlat,
+  rememberView,
+  walkthroughLink,
+} from "./navigation/roomView";
 import SoilStudy from "./activities/soil-study/SoilStudy";
 import {
   Component,
@@ -17,6 +21,8 @@ import {
   BookOpen,
   ChevronDown,
   Compass,
+  DoorOpen,
+  PanelsTopLeft,
   Leaf,
   Maximize2,
   Move,
@@ -69,7 +75,7 @@ class SceneBoundary extends Component<
 }
 export default function App() {
   const [lab, setLab] = useState(false);
-  const [flat, setFlat] = useState(() => preferredView() === "flat");
+  const [flat, setFlat] = useState(startFlat);
   const [location, navigate] = useLocation();
   const [area, setArea] = useState<(typeof areas)[number]>("All materials");
   const [resetKey, setResetKey] = useState(0),
@@ -162,7 +168,9 @@ export default function App() {
       >
         Skip to content
       </a>
-      <header className="site-header">
+      <header
+        className={ActiveActivity ? "site-header" : "site-header browsing"}
+      >
         <a
           className="brand"
           href={import.meta.env.BASE_URL}
@@ -221,6 +229,14 @@ export default function App() {
             <BookOpen size={16} /> Parent guide
           </button>
         </nav>
+        <a
+          className="walkthrough-link"
+          href={walkthroughLink(age) + "&resume=1"}
+          title="Walk through the 3D classroom"
+        >
+          <DoorOpen size={20} aria-hidden="true" />
+          {ActiveActivity ? "3D classroom" : "Back to 3D"}
+        </a>
       </header>
       {about && (
         <aside className="approach-note">
@@ -264,6 +280,7 @@ export default function App() {
         <main id="main">
           <section className="intro">
             <div>
+              <p className="eyebrow">{flat ? "2D view" : "Room overview"}</p>
               <h1 tabIndex={-1}>{room.name}</h1>
             </div>
             <div className="age-control">
@@ -292,28 +309,17 @@ export default function App() {
                 </select>
                 <ChevronDown size={15} />
               </div>
-              <div className="room-modes">
-                <a
-                  className="walkthrough-link"
-                  aria-label="Walk through the 3D classroom"
-                  onClick={() => rememberView("immersive")}
-                  href={import.meta.env.BASE_URL + "walkthrough/?age=" + age}
-                >
-                  <Compass size={19} aria-hidden="true" />
-                  Enter 3D
-                  <ArrowUpRight size={17} aria-hidden="true" />
-                </a>
-                <button
-                  aria-pressed={flat}
-                  onClick={() => {
-                    setFlat(!flat);
-                    setExpanded(false);
-                    rememberView(flat ? "overview" : "flat");
-                  }}
-                >
-                  {flat ? "Overview" : "Lightweight 2D"}
-                </button>
-              </div>
+              <button
+                className="room-preview-toggle"
+                onClick={() => {
+                  setFlat(!flat);
+                  setExpanded(false);
+                  rememberView(flat ? "overview" : "flat");
+                }}
+              >
+                <PanelsTopLeft size={17} aria-hidden="true" />
+                {flat ? "Show room overview" : "Lightweight 2D"}
+              </button>
             </div>
           </section>
           {age === "12-18y" && (

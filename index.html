@@ -22,6 +22,8 @@
         place-content: center;
         justify-items: center;
         gap: 14px;
+        padding: 20px;
+        text-align: center;
         color: #2c4035;
         background: #f8f6e9;
         font:
@@ -30,6 +32,9 @@
       }
       #opening a {
         color: #2c523e;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
         font:
           15px/1.5 system-ui,
           sans-serif;
@@ -41,7 +46,6 @@
     <div id="opening">
       <img src="%BASE_URL%brand/mark.svg" width="56" height="56" alt="" />
       <div role="status">Opening the classroom…</div>
-      <a href="#/room/3-6y">Open overview</a>
     </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>

@@ -42,9 +42,7 @@ test("compare two soil samples and switch to the lightweight classroom", async (
   await click("Close science lab");
   await page.locator("#age-group").selectOption("6-9y");
   await expect(page.locator(".material-card")).toHaveCount(6);
-  await page
-    .getByRole("link", { name: "Walk through the 3D classroom" })
-    .click();
+  await page.getByRole("link", { name: "Back to 3D" }).click();
   await expect(page.getByLabel("Change classroom")).toHaveValue("6-9y");
   await page.getByLabel("Change classroom").selectOption("0-18m");
   await expect(page.locator(".guide-marker:visible").first()).toBeVisible();
@@ -66,9 +64,7 @@ test("home remembers 2D and keeps guide and activity links accessible", async ({
   await page.goto(".");
   await expect(page.locator(".material-card")).toHaveCount(14);
   await expect(page.locator("canvas")).toHaveCount(0);
-  await page
-    .getByRole("link", { name: "Walk through the 3D classroom" })
-    .click();
+  await page.getByRole("link", { name: "Back to 3D" }).click();
   await page.getByRole("link", { name: "Parent guide" }).click();
   await expect(page.locator(".parent-guide")).toBeVisible();
   await page.goto("#/activity/pink-tower?age=3-6y");

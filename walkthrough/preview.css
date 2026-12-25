@@ -869,3 +869,113 @@ dialog.observation::backdrop {
     bottom: var(--pad);
   }
 }
+
+/* Doors and the school map share the same layout as the model. */
+.changing .overlays {
+  visibility: hidden;
+}
+.changing::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  background: #f7f3e7;
+  opacity: 0.8;
+}
+.doorway small {
+  color: #f3eddb;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 450;
+  letter-spacing: 0;
+  margin-top: 3px;
+}
+.doorway .label {
+  padding: 9px 14px;
+  max-width: min(185px, 44vw);
+  white-space: normal;
+  text-align: center;
+  line-height: 1.21;
+  border-radius: 17px;
+  translate: var(--label-shift, 0) 0;
+}
+.school-map {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr);
+  gap: 7px;
+}
+.school-map button {
+  flex-direction: column;
+  text-align: center;
+  font-weight: 600;
+  gap: 4px;
+  min-height: 79px;
+  border-radius: 13px;
+  background: #f0e5cf;
+  padding: 7px;
+}
+.school-map button span + span {
+  font-size: 14px;
+  font-weight: 450;
+}
+.school-map .map-yard {
+  grid-column: 1 / -1;
+  background: #d7e4c9;
+  min-height: 57px;
+  flex-direction: row;
+}
+.school-map .map-hall {
+  grid-column: 2;
+  grid-row: 2 / span 3;
+  writing-mode: vertical-rl;
+  background: #e4e6d9;
+}
+.school-map button[aria-current] {
+  background: #2c523e;
+  color: white;
+}
+.school-map button:hover:not(:disabled) {
+  background: #45664e;
+  color: white;
+}
+.turn-controls button {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+@media (max-width: 680px) {
+  .walk {
+    gap: 0;
+    padding: 4px;
+  }
+  .walk a,
+  .walk .passage-link {
+    padding: 0 7px;
+    min-width: 40px;
+  }
+  .walk .primary {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .walk .passage-link svg,
+  .walk .primary svg,
+  .walk .parents-link span {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .walk a,
+  .walk .passage-link {
+    padding: 0 4px;
+  }
+  .walk .primary {
+    padding: 0 7px;
+  }
+  .school-map {
+    gap: 4px;
+    font-size: 14px;
+  }
+  dialog:has(.school-map) {
+    padding: 18px 12px;
+  }
+}

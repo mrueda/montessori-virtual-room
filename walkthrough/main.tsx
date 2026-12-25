@@ -1,8 +1,19 @@
 import { isProject, projectIds, projects } from "../src/content/en/community";
-import { rememberView } from "../src/navigation/roomView";
+import { roomLink, rememberView } from "../src/navigation/roomView";
 import { rooms, materialsForRoom } from "../src/content/materials";
-import type { AvailableAgeGroup } from "../src/content/materials";
-import type { PointId } from "./room";
+import { isAgeGroup } from "../src/domain/material";
+import { createSchool, type SchoolRenderer } from "./school/renderer";
+import {
+  schoolUrl,
+  schoolPlace,
+  saveReturn,
+  readReturn,
+  leavingRoom,
+  type Pose,
+  type Destination,
+} from "./school/layout";
+import { SchoolMap, DoorMarkers, WalkButton } from "./school/Navigation";
+import type { PointId } from "./architecture";
 import {
   observations,
   samples,
@@ -21,7 +32,10 @@ import {
   ChevronUp,
   CircleHelp,
   Compass,
+  DoorOpen,
   Headphones,
+  Map,
+  Trees,
   Library,
   PanelsTopLeft,
   ChevronDown,
@@ -43,17 +57,6 @@ import type { Snapshot } from "./explore";
 import "./preview.css";
 
 const featured = "pink-tower";
-const requested = new URLSearchParams(location.search).get("age");
-const age: AvailableAgeGroup =
-  requested && Object.hasOwn(rooms, requested)
-    ? (requested as AvailableAgeGroup)
-    : "3-6y";
-const environment = rooms[age];
-const selection = materialsForRoom(environment).map((m) => m.id);
-const places = environment.guide?.points ?? [];
-const adolescent = age === "12-18y";
-const name = environment.name.replace(/^The /, "");
-document.title = name + " · Montessori Virtual Room";
 const start: Snapshot = {
   bench: null,
   table: null,
@@ -65,18 +68,17 @@ const start: Snapshot = {
   sound: false,
 };
 const base = import.meta.env.BASE_URL;
-const back = base + "#/room/" + age;
-const opening = document.getElementById("opening");
-if (opening) {
-  opening.querySelector("[role=status]")!.textContent =
-    "Opening " + environment.name + "…";
-  const link = opening.querySelector("a")!;
-  link.href = back;
-  link.textContent = "Open 2D view";
-  link.onclick = () => rememberView("flat");
-}
-function finishOpening() {
-  document.getElementById("opening")?.remove();
+function initialEntry(): { destination: Destination; pose?: Pose } {
+  const requested = schoolPlace(location.search);
+  if (new URLSearchParams(location.search).get("resume") === "1") {
+    const saved = readReturn(requested.age);
+    const destination = saved
+      ? { age: saved.age, place: saved.place }
+      : requested;
+    history.replaceState(null, "", schoolUrl(destination));
+    return { destination, pose: saved };
+  }
+  return { destination: requested };
 }
 
 // Keep optional web fonts off the path to the first interactive frame.
@@ -88,13 +90,69 @@ if (location.protocol !== "file:") {
   document.head.append(fonts);
 }
 
-function Classroom() {
+function Classroom({ finishOpening }: { finishOpening: () => void }) {
+  const [entry, setEntry] = useState(initialEntry);
+  const { age } = entry.destination;
+  const [place, setPlace] = useState(entry.destination.place);
+  const campus = entry.destination.place !== "room";
+  const environment = rooms[age];
+  const selection = campus
+    ? []
+    : materialsForRoom(environment).map((m) => m.id);
+  const places = campus ? [] : (environment.guide?.points ?? []);
+  const adolescent = !campus && age === "12-18y";
+  const name =
+    place === "yard"
+      ? "Schoolyard"
+      : place === "hallway"
+        ? "School hallway"
+        : environment.name.replace(/^The /, "");
+  const school = useRef<SchoolRenderer | null>(null);
+  const [changing, setChanging] = useState(false);
+  useEffect(() => {
+    document.title = name + " · Montessori Virtual Room";
+  }, [name]);
   const surface = useRef<HTMLCanvasElement>(null),
     overlay = useRef<HTMLDivElement>(null);
   const api = useRef<ReturnType<typeof enterRoom> | null>(null);
   const [point, setPoint] = useState<number | null>(null);
+  function depart(view?: "flat" | "overview") {
+    const pose = api.current?.viewpoint();
+    if (pose) saveReturn({ age, place }, pose);
+    if (view) rememberView(view);
+  }
+  function navigate(
+    destination: Destination,
+    pose?: Pose,
+    fromHistory = false,
+  ) {
+    close();
+    if (!fromHistory) {
+      if (
+        destination.age === age &&
+        schoolPlace(location.search).place === destination.place
+      ) {
+        api.current?.home();
+        return;
+      }
+      history.replaceState({ pose: api.current?.viewpoint() }, "");
+      history.pushState(null, "", schoolUrl(destination));
+    }
+    if (campus && destination.place !== "room" && age === destination.age) {
+      api.current?.travelTo(destination.place, pose);
+      return;
+    }
+    setChanging(true);
+    update({ ...start, sound: school.current?.sound ?? false });
+    setEntry({ destination, pose });
+    setPlace(destination.place);
+  }
   function visit(id: PointId) {
-    if (id === "science-lab" || isProject(id)) api.current?.beginBench(id);
+    if (isAgeGroup(id)) navigate({ age: id, place: "room" });
+    else if (id === "exit-left" || id === "exit-right")
+      navigate({ age, place: "hallway" }, leavingRoom(age));
+    else if (id === "yard" || id === "hallway") navigate({ age, place: id });
+    else if (id === "science-lab" || isProject(id)) api.current?.beginBench(id);
     else if (id.startsWith("guide-")) {
       const index = Number(id.slice(6));
       api.current?.lookAtPoint(index);
@@ -180,23 +238,47 @@ function Classroom() {
     return () => bar.removeEventListener("touchend", activate);
   }, [view]);
   useEffect(() => {
+    function restore(e: PopStateEvent) {
+      if (!location.hash)
+        navigate(schoolPlace(location.search), e.state?.pose, true);
+    }
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  });
+  useEffect(() => {
+    return () => school.current?.dispose();
+  }, []);
+  useEffect(() => {
     try {
+      school.current ??= createSchool(surface.current!);
       api.current = enterRoom(
-        surface.current!,
+        school.current,
         overlay.current!,
         update,
-        finishOpening,
-        age,
+        () => {
+          finishOpening();
+          rememberView("immersive");
+          setChanging(false);
+        },
+        entry.destination,
+        entry.pose,
         visit,
+        (next) => {
+          if (schoolPlace(location.search).place !== next)
+            history.pushState(null, "", schoolUrl({ age, place: next }));
+          setPlace(next);
+        },
       );
     } catch (e) {
       console.error(e);
       finishOpening();
-      rememberView("flat");
-      location.replace(back);
+      location.replace(roomLink(age, "flat"));
     }
-    return () => api.current?.dispose();
-  }, []);
+    return () => {
+      api.current?.dispose();
+      api.current = null;
+    };
+  }, [entry, finishOpening]);
   useEffect(() => {
     api.current?.pause(help || notes || library || point !== null);
     if (help || notes || library || point !== null) dialog.current?.showModal();
@@ -220,14 +302,19 @@ function Classroom() {
     setNotes(false);
   }
   return (
-    <main className={"experience " + view}>
+    <main
+      className={"experience " + view + (changing ? " changing" : "")}
+      data-place={place}
+      aria-busy={changing}
+    >
       <audio ref={garden} preload="none" loop src={base + "audio/garden.mp3"} />
       <canvas
         ref={surface}
         aria-label={name + " 3D walkthrough"}
         tabIndex={0}
       />
-      <div className="overlays" ref={overlay}>
+      <div className="overlays" ref={overlay} key={campus ? "campus" : age}>
+        <DoorMarkers campus={campus} visit={visit} />
         <div className="pieces" aria-label="Loose cubes">
           {Array.from({ length: 10 }, (_, i) => (
             <button
@@ -332,7 +419,9 @@ function Classroom() {
           <div>
             <small>
               {room
-                ? "MONTESSORI  ·  " + environment.ageLabel.toUpperCase()
+                ? campus
+                  ? "MONTESSORI"
+                  : "MONTESSORI  ·  " + environment.ageLabel.toUpperCase()
                 : bench
                   ? project
                     ? project.area.toUpperCase()
@@ -351,11 +440,16 @@ function Classroom() {
                   {name} <ChevronDown aria-hidden="true" />
                   <select
                     aria-label="Change classroom"
-                    value={age}
-                    onChange={(event) =>
-                      location.assign("?age=" + event.target.value)
-                    }
+                    value={campus ? place : age}
+                    onChange={(event) => {
+                      const id = event.target.value;
+                      event.target.blur();
+                      if (isAgeGroup(id) || id === "yard" || id === "hallway")
+                        visit(id);
+                    }}
                   >
+                    <option value="hallway">School hallway</option>
+                    <option value="yard">Schoolyard</option>
                     {Object.entries(rooms).map(([id, r]) => (
                       <option key={id} value={id}>
                         {r.name} · {r.ageLabel}
@@ -422,8 +516,8 @@ function Classroom() {
           </button>
           <a
             className="exit"
-            href={back}
-            onClick={() => rememberView("overview")}
+            href={roomLink(age, "overview")}
+            onClick={() => depart("overview")}
             title="Classroom overview"
             aria-label="Classroom overview"
           >
@@ -439,14 +533,13 @@ function Classroom() {
             role="group"
             aria-label="Move around the room"
           >
-            <button
-              className="glass"
-              aria-label="Walk forward"
-              title="Walk forward (↑)"
-              onClick={() => api.current?.step(1)}
+            <WalkButton
+              direction={1}
+              hold={(d) => api.current?.hold(d)}
+              step={() => api.current?.step(1)}
             >
               <ChevronUp />
-            </button>
+            </WalkButton>
             <button
               className="glass"
               aria-label="Turn left"
@@ -463,14 +556,13 @@ function Classroom() {
             >
               <ChevronRight />
             </button>
-            <button
-              className="glass"
-              aria-label="Walk backward"
-              title="Walk backward (↓)"
-              onClick={() => api.current?.step(-1)}
+            <WalkButton
+              direction={-1}
+              hold={(d) => api.current?.hold(d)}
+              step={() => api.current?.step(-1)}
             >
               <ChevronDown />
-            </button>
+            </WalkButton>
           </div>
           <div className="walk glass">
             <button
@@ -480,10 +572,26 @@ function Classroom() {
             >
               <CircleHelp />
             </button>
+            <button
+              className="passage-link"
+              onClick={() => visit(place === "hallway" ? "yard" : "hallway")}
+            >
+              {place === "hallway" ? (
+                <>
+                  <Trees />
+                  Schoolyard
+                </>
+              ) : (
+                <>
+                  <DoorOpen />
+                  Hallway
+                </>
+              )}
+            </button>
             <a
               className="flat-link"
-              href={back}
-              onClick={() => rememberView("flat")}
+              href={roomLink(age, "flat")}
+              onClick={() => depart("flat")}
               aria-label="Lightweight 2D"
             >
               2D view
@@ -491,18 +599,21 @@ function Classroom() {
             <a
               className="parents-link"
               href={base + "#/parents?age=" + age}
+              onClick={() => depart()}
               aria-label="Parent guide"
             >
               <BookOpen />
               <span>Parent guide</span>
             </a>
             <button className="primary" onClick={() => setLibrary(true)}>
-              <Library size={18} />{" "}
-              {adolescent
-                ? "Projects"
-                : selection.length
-                  ? "Materials"
-                  : "Room guide"}
+              {campus ? <Map /> : <Library size={18} />}
+              {campus
+                ? "School map"
+                : adolescent
+                  ? "Projects"
+                  : selection.length
+                    ? "Materials"
+                    : "Room guide"}
             </button>
           </div>
         </>
@@ -797,13 +908,17 @@ function Classroom() {
           {point !== null
             ? places[point].title
             : library
-              ? name
+              ? campus
+                ? "School map"
+                : name
               : notes
                 ? (project?.title ?? info.name)
-                : "Exploring the room"}
+                : "Exploring the school"}
         </h2>
         {point !== null ? (
           <p>{places[point].description}</p>
+        ) : library && campus ? (
+          <SchoolMap current={{ age, place }} visit={visit} />
         ) : library ? (
           <div className="catalog">
             {adolescent && (
@@ -888,7 +1003,12 @@ function Classroom() {
               the arrow buttons to walk and turn. Tap the floor to walk or a
               marker to explore.
             </p>
-            <p>Choose the room name to change age groups.</p>
+            <p>
+              {campus
+                ? "Go through a classroom door or walk outside to the schoolyard. The school map takes you straight to a room."
+                : "Use the doors behind you or choose Hallway to visit another room or the schoolyard."}
+            </p>
+            <p>Hold a walking arrow to keep moving.</p>
             <p>
               Use the bird for garden sounds and the speaker for movement
               sounds.
@@ -918,4 +1038,12 @@ function Classroom() {
     </main>
   );
 }
-createRoot(document.getElementById("root")!).render(<Classroom />);
+export function openSchool(ready: () => void) {
+  const root = document.getElementById("root")!;
+  root.inert = true;
+  const finishOpening = () => {
+    root.inert = false;
+    ready();
+  };
+  createRoot(root).render(<Classroom finishOpening={finishOpening} />);
+}

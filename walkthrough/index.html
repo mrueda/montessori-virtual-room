@@ -18,6 +18,8 @@
         place-content: center;
         justify-items: center;
         gap: 14px;
+        padding: 20px;
+        text-align: center;
         color: #2c4035;
         background: #f8f6e9;
         font:
@@ -26,6 +28,9 @@
       }
       #opening a {
         color: #2c523e;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
         font:
           15px/1.5 system-ui,
           sans-serif;
@@ -33,13 +38,12 @@
       }
     </style>
   </head>
-  <body style="margin: 0; background: #eee7d7">
+  <body data-walkthrough style="margin: 0; background: #eee7d7">
     <div id="opening">
       <img src="/brand/mark.svg" width="56" height="56" alt="" />
       <div role="status">Opening the classroom…</div>
-      <a href="../#/room/3-6y">Return to the overview</a>
     </div>
     <div id="root"></div>
-    <script type="module" src="./main.tsx"></script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
