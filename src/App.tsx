@@ -36,6 +36,7 @@ import type { AvailableAgeGroup } from "./content/materials";
 import type { Area, MaterialId } from "./domain/material";
 import type { ProgressEvent } from "./domain/activity";
 import MaterialArt from "./components/MaterialArt";
+import ProjectLink from "./components/ProjectLink";
 import ParentGuide from "./components/ParentGuide";
 import ActivityBoundary from "./components/ActivityBoundary";
 import { useLocation } from "./navigation/useLocation";
@@ -584,6 +585,7 @@ export default function App() {
         >
           Parent guide
         </button>
+        {!ActiveActivity && <ProjectLink />}
       </footer>
       {material && (
         <MaterialPanel

@@ -1,4 +1,5 @@
 import { isProject, projectIds, projects } from "../src/content/en/community";
+import ProjectLink from "../src/components/ProjectLink";
 import { roomLink, rememberView } from "../src/navigation/roomView";
 import { rooms, materialsForRoom } from "../src/content/materials";
 import { isAgeGroup } from "../src/domain/material";
@@ -1237,6 +1238,7 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
                 select. Escape returns to the room.
               </p>
             </details>
+            {room && !inspecting && <ProjectLink />}
           </>
         )}
         {!library && (

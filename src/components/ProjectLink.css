@@ -1,0 +1,36 @@
+.project-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 10px;
+  color: #355747;
+  font-size: 16px;
+  font-weight: 500;
+  border-radius: 22px;
+  text-decoration: none;
+}
+.project-link:hover {
+  background: #e6ecdf;
+}
+.project-link:focus-visible {
+  outline: 3px solid #295d92;
+  outline-offset: 3px;
+}
+footer:has(.project-link) {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+footer .project-link {
+  margin-left: auto;
+}
+dialog .project-link {
+  display: flex;
+  width: fit-content;
+  margin: 14px 0 0 -10px;
+}
+@media (max-width: 700px) {
+  footer .project-link {
+    margin-left: -10px;
+  }
+}
