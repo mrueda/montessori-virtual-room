@@ -1,4 +1,14 @@
-import type { PresentationId } from "../src/content/en/presentations";
+import { isProject } from "../src/content/en/community";
+import { workHand, type Touch } from "./people/workHand";
+import { guideSpot, mountGuide, type StaffId } from "./school/guide";
+import { entranceLeg, escort, welcomeWalk } from "./tour/escort";
+import type { Leg } from "./tour/route";
+import { speechCues } from "./people/speech";
+import {
+  presentations,
+  roomLessons,
+  type PresentationId,
+} from "../src/content/en/presentations";
 import type { PresentationScene } from "./people/presentationScene";
 import { createBench, type BenchStatus } from "./bench";
 import {
@@ -127,12 +137,135 @@ export function enterRoom(
   const scene = new T.Scene();
   const classroom = campus ? null : prepareRoom(scene, age, redraw, finishes);
   const environment =
-    classroom ?? prepareCampus(scene, finishes, redraw, approach);
-  const guide = "guide" in environment ? environment.guide : null;
+    classroom ??
+    prepareCampus(scene, finishes, redraw, approach, school.olivia);
+  function footfall() {
+    if (school.sound) school.audio?.step();
+  }
+  let welcome = welcomeWalk(footfall);
+  if (approach) {
+    school.attachHost(scene, redraw);
+    if (school.olivia.ready)
+      school.olivia.lead(
+        guideSpot.x,
+        guideSpot.y,
+        guideSpot.z,
+        guideSpot.yaw,
+        0,
+        0,
+      );
+  }
+  const staff =
+    "staff" in environment
+      ? environment.staff
+      : [
+          mountGuide(
+            scene,
+            redraw,
+            true,
+            environment.host.id,
+            environment.host,
+          ),
+        ];
+  const hand = workHand(
+    scene,
+    redraw,
+    age === "12-18y"
+      ? "clara"
+      : age === "6-9y" || age === "9-12y"
+        ? "ella"
+        : "teacher",
+  );
+  let meeting: StaffId | null = null;
+  let greeting: HTMLAudioElement | null = null;
   let guideTimer = 0;
+  let tourGuide: ReturnType<typeof escort> | undefined;
+  let awayFromWalk = false;
+  let presenter: PresentationScene | undefined;
+  let preparing: Promise<PresentationScene | undefined> | undefined;
+  let hostRequest: AbortController | undefined;
+
+  async function loadLesson(id: PresentationId, signal: AbortSignal) {
+    const { presentationScene } = await import("./people/presentationScene");
+    if (disposed || signal.aborted) return;
+    return presentationScene(id, scene, desk, wood, redraw, signal);
+  }
+  // The host and the materials stay mounted through arrival, close-up
+  // and departure. Hiding them for practice keeps the visitor's work separate.
+  function preparePresenter() {
+    if (preparing) return preparing;
+    const request = new AbortController();
+    hostRequest = request;
+    preparing = loadLesson(roomLessons[age], request.signal)
+      .then((lesson) => {
+        if (request.signal.aborted || !lesson) return;
+        presenter = lesson;
+        lesson.setVisible(!awayFromWalk);
+        cubes.forEach(({ m }) => (m.visible = awayFromWalk));
+        redraw();
+        return lesson;
+      })
+      .catch(() => {
+        // The captioned tour still works if the guide model is unavailable.
+        // Opening the lesson offers a fresh attempt.
+        if (!request.signal.aborted) preparing = undefined;
+        return undefined;
+      });
+    return preparing;
+  }
+  function releasePresenter() {
+    hostRequest?.abort();
+    hostRequest = undefined;
+    presenter = undefined;
+    preparing = undefined;
+    awayFromWalk = false;
+    cubes.forEach(({ m }) => (m.visible = true));
+  }
+  function pauseWalk(away: boolean) {
+    if (!tourGuide || away === awayFromWalk) return;
+    awayFromWalk = away;
+    school.olivia.visible(!away);
+    presenter?.setVisible(!away);
+    cubes.forEach(({ m }) => (m.visible = away));
+    if (!away) flight = null;
+    redraw();
+  }
+  function endWalk() {
+    if (!tourGuide) return;
+    releasePresenter();
+    tourGuide.dispose();
+    tourGuide = undefined;
+    if (approach) {
+      if (player.eye.z < 8.5) return "hallway";
+      welcome = welcomeWalk(footfall);
+      school.olivia.lead(
+        guideSpot.x,
+        guideSpot.y,
+        guideSpot.z,
+        guideSpot.yaw,
+        0,
+        0,
+      );
+      environment.locateHost(guideSpot);
+    } else {
+      school.olivia.visible(false);
+    }
+    // The tour camera can stand in a place that a classroom host occupies.
+    if (!canStand(entry, obstacles, player.eye.x, player.eye.z, age))
+      player = starting();
+    player.eye.y = starting().eye.y;
+    if (campus && !approach) location = zone(player.eye.z);
+    savedRoom = copy(player);
+    redraw();
+    return location;
+  }
   let presentation: PresentationScene | undefined;
   function stopLesson() {
-    presentation?.dispose();
+    if (presentation) {
+      if (presentation === presenter) presentation.setVisible(!awayFromWalk);
+      else presentation.dispose();
+      cubes.forEach(({ m }) => (m.visible = !presenter || awayFromWalk));
+    }
     presentation = undefined;
     camera.clearViewOffset();
     camera.aspect = w / h;
@@ -181,7 +314,9 @@ export function enterRoom(
   };
   let work = snapshot.state;
   let player =
-    pose && canStand(entry, obstacles, pose.x, pose.z) ? at(pose) : starting();
+    pose && canStand(entry, obstacles, pose.x, pose.z, age)
+      ? at(pose)
+      : starting();
   let savedRoom = copy(player);
   let w = 1,
     h = 1,
@@ -328,7 +463,7 @@ export function enterRoom(
     const steps = Math.ceil(from.distanceTo(to.eye) / 0.15);
     for (let i = 1; i < steps; i++) {
       const p = from.clone().lerp(to.eye, i / steps);
-      if (!canStand(entry, obstacles, p.x, p.z)) return false;
+      if (!canStand(entry, obstacles, p.x, p.z, age)) return false;
     }
     return true;
   }
@@ -499,7 +634,10 @@ export function enterRoom(
       fly(to, player.eye.distanceTo(to.eye) > 11 || !clearPath(to) ? 0 : 900);
     }
     if (view === "table") fly(tablePose());
-    if (view === "bench") fly(benchPose());
+    if (view === "bench") {
+      const target = benchPose();
+      fly(target, age === "12-18y" && !clearPath(target) ? 0 : 900);
+    }
     set({
       view,
       cycle: null,
@@ -511,7 +649,7 @@ export function enterRoom(
     if (view === "room")
       fly(
         copy(savedRoom),
-        campus &&
+        (campus || age === "12-18y") &&
           (!clearPath(savedRoom) || player.eye.distanceTo(savedRoom.eye) > 11)
           ? 0
           : 900,
@@ -554,7 +692,7 @@ export function enterRoom(
       work = initialState();
       set({ demo: true, checking: false });
       demoStep = 0;
-      demoAt = performance.now() + 760;
+      demoAt = performance.now() + (flight ? 1850 : 1000);
     }
     animate();
   }
@@ -565,7 +703,7 @@ export function enterRoom(
       work = reduce(work, { type: "remove" });
       animate();
       demoStep++;
-      demoAt = t + 810;
+      demoAt = t + 1400;
       return;
     }
     if (demoStep === 30) {
@@ -579,8 +717,47 @@ export function enterRoom(
       sound(size);
     }
     demoStep++;
-    demoAt = t + (demoStep === 20 ? 2300 : demoStep % 2 ? 625 : 1010);
+    demoAt = t + (demoStep === 20 ? 2300 : demoStep % 2 ? 735 : 1440);
     animate();
+  }
+  function towerTouch(t: number): Touch | undefined {
+    if (!cubes.length) return;
+    const lifting = demoStep > 0 && demoStep <= 20 && demoStep % 2 === 1;
+    const size =
+      demoStep === 0
+        ? 10
+        : demoStep <= 20
+          ? 10 - Math.floor((demoStep - 1) / 2)
+          : demoStep - 20;
+    const next = demoStep < 20 ? size - 1 : demoStep === 20 ? 1 : size + 1;
+    const top = (n: number) =>
+      cubes[n - 1].m.position.clone().add(new V(0, side(n) / 2 - 0.005, 0));
+    const at = top(size);
+    const reach =
+      demoStep === 0 || lifting
+        ? 0
+        : reduced.matches
+          ? 1
+          : T.MathUtils.smoothstep(t, demoAt - 800, demoAt - 75);
+    if (next <= 10 && reach > 0) {
+      const end = top(next);
+      const high = Math.max(at.y, end.y) + 0.085;
+      const before = at.y;
+      at.lerp(end, reach);
+      at.y =
+        reach < 0.44
+          ? T.MathUtils.lerp(before, high, reach / 0.44)
+          : T.MathUtils.lerp(high, end.y, (reach - 0.44) / 0.56);
+    } else if (next > 10 && reach > 0) {
+      if (reach >= 1) return;
+      at.add(new V(reach * 0.57, reach * 0.21, reach * 0.48));
+    }
+    return {
+      at,
+      kind: (reach < 0.5 ? size : next) > 3 ? "hold" : "pinch",
+      grip: 1 - Math.sin(Math.PI * reach),
+      yaw: azimuth + 0.6,
+    };
   }
   function positionMarker(id: Marker, point: T.Vector3, show: boolean) {
     const el = els.get(id);
@@ -596,8 +773,13 @@ export function enterRoom(
       p.z > -1 && p.z < 1 && x > 5 && x < w - 5 && y > 5 && y < h - 5;
     if (el.hidden === visible) el.hidden = !visible;
     if (!visible) return;
-    if (el.classList.contains("featured"))
-      el.style.setProperty("--label-shift", clamp(x, 78, w - 78) - x + "px");
+    if (el.classList.contains("featured")) {
+      const inset = id === "front-door" ? 97 : 78;
+      el.style.setProperty(
+        "--label-shift",
+        clamp(x, inset, w - inset) - x + "px",
+      );
+    }
     el.style.transform =
       "translate3d(" +
       x.toFixed(2) +
@@ -607,9 +789,19 @@ export function enterRoom(
   }
   let lastView: View | undefined;
   function reachable(id: PointId) {
-    if (!campus) return true;
-    if (approach)
-      return id === "front-door" || (id === "guide" && !!guide?.ready);
+    if (!campus) {
+      if (id === "class-guide" && !staff[0]?.ready) return false;
+      // The sound-treated room is separated from the other work areas.
+      if (age !== "12-18y") return true;
+      const music = player.eye.x > 3.25 && player.eye.z < -2.05;
+      return music === (id === "guide-4" || id === "piano");
+    }
+    if (id === "guide" || id === "ella" || id === "clara")
+      return staff.some(
+        (member) =>
+          member.id === id && member.place === location && member.ready,
+      );
+    if (approach) return id === "front-door";
     if (id === "rainwater") return location === "yard";
     return location === "yard" ? id === "hallway" : id !== "hallway";
   }
@@ -625,9 +817,14 @@ export function enterRoom(
     for (const hit of hits) {
       const id = hit.userData.id as PointId;
       const p = hit.position.clone();
+      if (id === "class-guide") continue;
       if (campus) {
         if (id === "rainwater" && !hit.userData.marker) continue;
-        if (id === "guide") p.y = 2.03;
+        if (id === "guide" || id === "ella" || id === "clara") {
+          p.y = 1.96;
+          positionMarker(id, p, room && !meeting && reachable(id));
+          continue;
+        }
         const distance = p.distanceTo(player.eye);
         const passage =
           approach ||
@@ -643,6 +840,25 @@ export function enterRoom(
           p,
           room && reachable(id) && (passage || distance < 13),
         );
+        continue;
+      }
+      if (age === "12-18y") {
+        const d = p.distanceTo(player.eye);
+        const lab = id === "science-lab";
+        const door = id === "exit-left" || id === "exit-right";
+        const bookcase = id === "bookshelf";
+        const show = reachable(id) && (lab || door || d < (bookcase ? 9.5 : 8));
+        if (bookcase)
+          els.get(id)?.classList.toggle("featured", player.eye.x < -3);
+        if (id === "guide-2") p.x -= 0.13;
+        if (isProject(id)) {
+          const close = d < (w < h ? 4.9 : 5.7);
+          const feature =
+            id === "piano" ||
+            (close && (w > 720 || Math.abs(p.x - player.eye.x) < 1.25));
+          els.get(id)?.classList.toggle("featured", feature);
+        }
+        positionMarker(id, p, room && show);
         continue;
       }
       if (id === "pink-tower") p.y = 1.285;
@@ -715,7 +931,8 @@ export function enterRoom(
     redraw();
   }
   function roomMove(dx: number, dz: number) {
-    const clear = (x: number, z: number) => canStand(entry, obstacles, x, z);
+    const clear = (x: number, z: number) =>
+      canStand(entry, obstacles, x, z, age);
     const pos = player.eye;
     const portal = doorAhead(entry, pos.x, pos.z, dx, dz);
     // Only enter when facing the doorway. Backing up against it is harmless.
@@ -737,7 +954,7 @@ export function enterRoom(
     const distance = before.distanceTo(pos);
     stepDistance += distance;
     if (stepDistance > 0.56) {
-      if (snapshot.sound) school.audio?.step();
+      footfall();
       stepDistance = 0;
     }
     return distance;
@@ -791,7 +1008,9 @@ export function enterRoom(
     slowFrames = 0,
     settle = 0;
   function motionResolution(ms: number) {
+    const following = tourGuide?.moving || welcome.moving;
     const moving = !!(
+      following ||
       flight ||
       walkTarget ||
       keys.size ||
@@ -799,7 +1018,7 @@ export function enterRoom(
       drag?.moved ||
       appearance
     );
-    if (!moving || !previous || ms > 250) slowFrames = 0;
+    if (!moving || !previous) slowFrames = 0;
     else if (ms > 23) slowFrames += ms > 40 ? 2 : 1;
     else slowFrames = Math.max(0, slowFrames - 1);
     if (!lowDetail && slowFrames >= 5) {
@@ -810,9 +1029,15 @@ export function enterRoom(
       );
       renderer.setDrawingBufferSize(w, h, movingScale);
     }
-    if (lowDetail && moving) {
+    // Keep a single buffer throughout a walk. A late frame must not
+    // allocate a new full-size buffer just as her next step is rendered.
+    if (following) {
+      clearTimeout(settle);
+      settle = 0;
+    } else if (lowDetail && (moving || !settle)) {
       clearTimeout(settle);
       settle = window.setTimeout(() => {
+        settle = 0;
         if (keys.size || taps.size || flight || walkTarget || appearance)
           return;
         lowDetail = false;
@@ -827,28 +1052,103 @@ export function enterRoom(
     const elapsed = previous ? clamp((t - previous) / 1000, 0, 0.25) : 0.017;
     // An idle first frame should not jump, but sustained slow frames must
     // still advance the camera while a key is held.
-    const delta = Math.min(elapsed, 0.09);
+    const delta = Math.min(elapsed, campus ? 0.24 : 0.09);
     motionResolution(t - previous);
     previous = t;
-    advance(t, delta);
+    // Slow renderers still cover the same distance. Small movement steps
+    // preserve the collision checks at doors, planters and furniture.
+    const steps = Math.max(1, Math.ceil(delta / 0.06));
+    for (let i = 0; i < steps; i++) advance(t, delta / steps);
     if (passage.draw(t)) redraw();
-    if (campus && !approach && zone(player.eye.z) !== location) {
+    if (campus && !approach && !tourGuide && zone(player.eye.z) !== location) {
       location = zone(player.eye.z);
       onCrossing(location);
     }
     demonstration(t);
     const moving = updateWork(t) || updateCubes(t);
+    if (tourGuide && !awayFromWalk) {
+      const pose = tourGuide.draw(t, reduced.matches, presenter);
+      player.eye.set(pose.x, 1.54, pose.z);
+      player.pitch = pose.pitch;
+      player.yaw = pose.yaw;
+    }
+    // At a classroom stop both people and the material need to fit even
+    // on a portrait phone. Leave the walk, work and lesson lenses alone.
+    const zoom =
+      tourGuide && !awayFromWalk
+        ? T.MathUtils.lerp(1, clamp(w / h / 0.62, 0.62, 1), tourGuide.together)
+        : 1;
+    if (camera.zoom !== zoom) {
+      camera.zoom = zoom;
+      camera.updateProjectionMatrix();
+    }
     camera.position.copy(player.eye);
     camera.rotation.set(player.pitch, -player.yaw, 0, "YXZ");
     camera.updateMatrixWorld();
+    if (approach && !tourGuide && welcome.moving) {
+      welcome.draw(school.olivia, t, reduced.matches);
+      if (school.olivia.position)
+        environment.locateHost(school.olivia.position);
+    }
     if (
-      snapshot.view === "room" ||
-      snapshot.view === "mat" ||
-      snapshot.view === "prepare" ||
-      lastView !== snapshot.view
+      (!tourGuide || awayFromWalk) &&
+      (snapshot.view === "room" ||
+        snapshot.view === "mat" ||
+        snapshot.view === "prepare" ||
+        lastView !== snapshot.view)
     )
       markers();
     lastView = snapshot.view;
+    if (staff.length) {
+      clearTimeout(guideTimer);
+      for (const member of staff) {
+        if (tourGuide) {
+          if (member !== school.olivia) member.visible(false);
+          continue;
+        }
+        if (member.place !== location) continue;
+        const inRoom = member.place === "room";
+        const visible =
+          !inRoom ||
+          (snapshot.view === "room" && !presentation && !snapshot.inspecting);
+        member.visible(visible);
+        if (!visible) {
+          if (inRoom) positionMarker("class-guide", player.eye, false);
+          continue;
+        }
+        const speaking = meeting === member.id;
+        const active =
+          (!parked || speaking || welcome.moving) &&
+          !document.hidden &&
+          !reduced.matches &&
+          !passage.active &&
+          (speaking ||
+            welcome.moving ||
+            (inRoom ? reachable("class-guide") : !els.get(member.id)?.hidden));
+        member.draw(t / 1000, player.eye, active);
+        if (classroom && member.position) {
+          classroom.locateHost(member.position);
+          const point = member.position.clone().setY(1.94);
+          // Keep the play button out of the header in the low infant view.
+          if (point.clone().project(camera).y > 1 - 194 / h) point.y = 1.06;
+          positionMarker(
+            "class-guide",
+            point,
+            reachable("class-guide") &&
+              !passage.active &&
+              !flight?.door &&
+              point.distanceTo(player.eye) < 8,
+          );
+        }
+        member.speak(speechCues(speaking ? greeting : null));
+        if (
+          member.ready &&
+          (active ||
+            (speaking && greeting && !greeting.paused && !document.hidden))
+        )
+          guideTimer = window.setTimeout(redraw, 34);
+      }
+    }
     const tableMoving = table.draw(
       t,
       elapsed,
@@ -878,17 +1178,16 @@ export function enterRoom(
       renderer.shadowMap.needsUpdate = true;
       pendingShadows = false;
     }
-    if (guide) {
-      clearTimeout(guideTimer);
-      const active =
-        !parked &&
-        !document.hidden &&
-        !reduced.matches &&
-        !passage.active &&
-        !els.get("guide")?.hidden;
-      guide.draw(t / 1000, player.eye, active);
-      if (active && guide.ready) guideTimer = window.setTimeout(redraw, 30);
-    }
+    const contact = flight
+      ? undefined
+      : snapshot.bench?.demo
+        ? bench.demonstration(t)
+        : snapshot.table?.demo
+          ? table.demonstration(t)
+          : snapshot.demo
+            ? towerTouch(t)
+            : undefined;
+    hand.show(t, contact, reduced.matches);
     if (atmosphere) {
       clearTimeout(breezeTimer);
       const outdoors =
@@ -910,6 +1209,10 @@ export function enterRoom(
     }
     if (
       moving ||
+      (!tourGuide &&
+        welcome.moving &&
+        school.olivia.ready &&
+        !document.hidden) ||
       flight ||
       keys.size ||
       taps.size ||
@@ -986,12 +1289,7 @@ export function enterRoom(
       go("mat");
       return;
     }
-    if (
-      campus
-        ? !canStand(entry, [], point.x, point.z)
-        : point.z < -3.2 || point.z > 4.8 || Math.abs(point.x) > 4.2
-    )
-      return;
+    if (!canStand(entry, [], point.x, point.z, age)) return;
     if (reduced.matches) {
       const steps = Math.ceil(point.distanceTo(player.eye) / 0.036);
       for (let i = 0; i < steps; i++) {
@@ -1363,16 +1661,49 @@ export function enterRoom(
     carry,
     turn,
     interact,
+    lead(
+      leg: Leg,
+      track: HTMLAudioElement,
+      arrive: (metres: number) => void,
+      animate: boolean,
+    ) {
+      clearMovement();
+      flight = null;
+      meeting = null;
+      greeting = null;
+      tourGuide?.dispose();
+      school.attachHost(scene, redraw);
+      if (classroom && leg.replyAt !== undefined) void preparePresenter();
+      const path = leg.door === "front-door" ? entranceLeg(leg, welcome) : leg;
+      tourGuide = escort(
+        school.olivia,
+        hits,
+        redraw,
+        path,
+        track,
+        arrive,
+        animate && reduced.matches,
+        footfall,
+      );
+      if (!animate) tourGuide.skip();
+      redraw();
+    },
+    endWalk,
+    pauseWalk,
+    skipWalk() {
+      tourGuide?.skip();
+    },
     async present(id: PresentationId, signal: AbortSignal) {
-      if (campus || age !== "3-6y" || disposed || signal.aborted) return;
-      const { presentationScene } = await import("./people/presentationScene");
-      if (disposed || signal.aborted) return;
-      const lesson = await presentationScene(id, scene, wood, redraw, signal);
-      if (!lesson || disposed || signal.aborted) {
-        lesson?.dispose();
+      if (campus || age !== presentations[id].age || disposed || signal.aborted)
         return;
-      }
+      const shared = !!tourGuide && id === roomLessons[age];
+      const lesson = await (shared
+        ? preparePresenter()
+        : loadLesson(id, signal));
+      if (!lesson || disposed || signal.aborted) return;
+      if (shared) lesson.setVisible(true);
       presentation = lesson;
+      if (id === "pink-tower") cubes.forEach(({ m }) => (m.visible = false));
       signal.addEventListener("abort", stopLesson, { once: true });
       redraw();
       return lesson;
@@ -1393,7 +1724,7 @@ export function enterRoom(
       };
     },
     focus(pose: Pose) {
-      if (canStand(entry, obstacles, pose.x, pose.z)) {
+      if (canStand(entry, obstacles, pose.x, pose.z, age)) {
         const to = at(pose);
         fly(to, clearPath(to) ? 680 : 0);
       }
@@ -1402,7 +1733,7 @@ export function enterRoom(
       if (!campus) return;
       if (snapshot.view !== "room") go("room");
       const to = at(
-        pose && canStand(entry, obstacles, pose.x, pose.z)
+        pose && canStand(entry, obstacles, pose.x, pose.z, age)
           ? pose
           : place === "hallway"
             ? { x: 0, z: -5.2, yaw: Math.PI, pitch: -0.095 }
@@ -1443,6 +1774,21 @@ export function enterRoom(
       taps.set(code, Math.min(0.96, remaining + 0.32));
       redraw();
     },
+    watch(id: string, variant?: number) {
+      if (id === "pink-tower") {
+        go("mat");
+        demo();
+      } else if (isTableId(id)) {
+        inspect(id);
+        go("table");
+        table.enter(id);
+        table.demo();
+      } else {
+        go("bench");
+        bench.enter(id, variant);
+        bench.demo();
+      }
+    },
     beginBench(id: string) {
       go("bench");
       bench.enter(id);
@@ -1453,10 +1799,34 @@ export function enterRoom(
       )?.position;
       if (!target) return;
       savedRoom = copy(player);
-      fly(facing(target.clone().add(new V(0, 0.56, 1.44)), target));
+      const to = facing(target.clone().add(new V(0, 0.56, 1.44)), target);
+      fly(to, age === "12-18y" && !clearPath(to) ? 0 : 900);
+    },
+    meet(id: StaffId, track: HTMLAudioElement) {
+      savedRoom = copy(player);
+      meeting = id;
+      greeting = track;
+      const narrow = w < 590 || (w < 830 && w < h);
+      if (id === "guide") welcome.invite(true);
+      const to = at(
+        id === "guide"
+          ? {
+              x: -0.42,
+              z: 16.38,
+              yaw: narrow ? -0.26 : 0.15,
+              pitch: narrow ? -0.36 : -0.23,
+            }
+          : id === "ella"
+            ? { x: 0.634, z: 3.475, yaw: 0.48, pitch: -0.17 }
+            : { x: 0.602, z: -12.678, yaw: 0.41, pitch: -0.17 },
+      );
+      fly(to, clearPath(to) ? 900 : 0);
     },
     endLook() {
-      fly(copy(savedRoom));
+      if (meeting === "guide") welcome.invite(false);
+      meeting = null;
+      greeting = null;
+      fly(copy(savedRoom), !clearPath(savedRoom) ? 0 : 900);
     },
     beginTable() {
       const id = snapshot.inspecting;
@@ -1509,7 +1879,11 @@ export function enterRoom(
       clearTimeout(settle);
       clearTimeout(guideTimer);
       stopLesson();
-      guide?.dispose();
+      releasePresenter();
+      tourGuide?.dispose();
+      for (const member of staff)
+        if (member !== school.olivia) member.dispose();
+      hand.dispose();
       school.release(scene);
     },
   };

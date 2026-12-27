@@ -1,13 +1,19 @@
-// Parent presentations, pending educator review. The captions are the full
-// English recording scripts. Olivia narrates while Aisha demonstrates.
-export type PresentationId = "cylinder-blocks" | "color-tablets";
+import type { AgeGroupId } from "../../domain/material";
 
-export const presentations: Record<
-  PresentationId,
-  { title: string; steps: { title: string; caption: string; audio: string }[] }
-> = {
+// Spoken lessons for families. The captions are also the recording scripts.
+// Keep the interaction and room separate so a visitor can try a lesson
+// without losing their current work on the classroom table.
+type Presentation = {
+  title: string;
+  age: AgeGroupId;
+  presenter: "Aisha" | "Ella" | "Clara";
+  steps: { title: string; caption: string; audio: string }[];
+};
+export const presentations = {
   "cylinder-blocks": {
     title: "Cylinder Blocks",
+    age: "3-6y",
+    presenter: "Aisha",
     steps: [
       {
         title: "A place to choose",
@@ -37,6 +43,8 @@ export const presentations: Record<
   },
   "color-tablets": {
     title: "Color Tablets",
+    age: "3-6y",
+    presenter: "Aisha",
     steps: [
       {
         title: "An invitation to look",
@@ -64,4 +72,203 @@ export const presentations: Record<
       },
     ],
   },
-};
+  nido: {
+    title: "A place to move",
+    age: "0-18m",
+    presenter: "Aisha",
+    steps: [
+      {
+        title: "Room for movement",
+        caption:
+          "Welcome to the Nido. I’m Aisha. I’ll show you how an adult can prepare an open space, then leave time for a baby to respond.",
+        audio: "audio/presentations/nido-choice.mp3",
+      },
+      {
+        title: "One object",
+        caption:
+          "I set down one soft ball where it can be seen. Notice how much space I leave around it.",
+        audio: "audio/presentations/nido-first.mp3",
+      },
+      {
+        title: "A quiet pause",
+        caption:
+          "Now I move my hand away. I watch for a glance, a reach, or a pause, without moving the baby’s hand.",
+        audio: "audio/presentations/nido-second.mp3",
+      },
+      {
+        title: "Follow the child",
+        caption:
+          "During time together at home, notice what holds your baby’s attention. A small movement might be the start of a conversation.",
+        audio: "audio/presentations/nido-home.mp3",
+      },
+    ],
+  },
+  "shape-puzzle": {
+    title: "Shape puzzle",
+    age: "18m-3y",
+    presenter: "Aisha",
+    steps: [
+      {
+        title: "An invitation to look",
+        caption:
+          "I’m Aisha. Here are three wooden shapes. Before naming them, I’ll show how each one fits its own opening.",
+        audio: "audio/presentations/shapes-choice.mp3",
+      },
+      {
+        title: "Lift by the knob",
+        caption:
+          "I lift the circle by its knob and place it beside the board. Watch where I leave the square and triangle.",
+        audio: "audio/presentations/shapes-first.mp3",
+      },
+      {
+        title: "Look at the edges",
+        caption:
+          "I compare the edges with the empty spaces. When a piece fits, it settles flat without any force.",
+        audio: "audio/presentations/shapes-second.mp3",
+      },
+      {
+        title: "Give time to turn",
+        caption:
+          "If a child turns the same piece several times, wait. They may be finding out which way the corners need to go.",
+        audio: "audio/presentations/shapes-home.mp3",
+      },
+    ],
+  },
+  "pink-tower": {
+    title: "Pink Tower",
+    age: "3-6y",
+    presenter: "Aisha",
+    steps: [
+      {
+        title: "Ten cubes on a mat",
+        caption:
+          "I’m Aisha. All ten cubes are the same colour. Look at what changes as your eyes move from one cube to another.",
+        audio: "audio/presentations/tower-choice.mp3",
+      },
+      {
+        title: "A broad base",
+        caption:
+          "I look across the mat for the largest cube. Each time I choose the largest one left and centre it on the one below.",
+        audio: "audio/presentations/tower-first.mp3",
+      },
+      {
+        title: "Look along the edges",
+        caption:
+          "Notice the ledge around each new cube. I slow down as the tower grows and use my fingertips for the smallest cubes.",
+        audio: "audio/presentations/tower-second.mp3",
+      },
+      {
+        title: "Step back and look",
+        caption:
+          "Let the child look at the tower from several sides. A surprising edge can invite another look and another attempt.",
+        audio: "audio/presentations/tower-home.mp3",
+      },
+    ],
+  },
+  "world-puzzle-map": {
+    title: "World Puzzle Map",
+    age: "6-9y",
+    presenter: "Ella",
+    steps: [
+      {
+        title: "Two coastlines",
+        caption:
+          "I’m Ella, the elementary guide. Let’s find two continents on opposite sides of the Atlantic Ocean. First, look for the pink piece.",
+        audio: "audio/presentations/map-choice.mp3",
+      },
+      {
+        title: "South America",
+        caption:
+          "I lift South America by its knob. Follow the curve of its eastern coast with your eyes. Can you see that curve in the opening?",
+        audio: "audio/presentations/map-first.mp3",
+      },
+      {
+        title: "Across the Atlantic",
+        caption:
+          "Now I lift Africa. Look at the bend in its western coast. Compare it with the eastern coast of South America.",
+        audio: "audio/presentations/map-second.mp3",
+      },
+      {
+        title: "Follow a question",
+        caption:
+          "Try finding the same two coasts in an atlas. What questions would you ask about the ocean between them?",
+        audio: "audio/presentations/map-home.mp3",
+      },
+    ],
+  },
+  "fraction-insets": {
+    title: "Fraction insets",
+    age: "9-12y",
+    presenter: "Ella",
+    steps: [
+      {
+        title: "Different names, equal area",
+        caption:
+          "I’m Ella. These two circles are the same size, but one is divided into halves and the other into quarters.",
+        audio: "audio/presentations/fractions-choice.mp3",
+      },
+      {
+        title: "Fill the space",
+        caption:
+          "I lift one half. Watch as I move two quarters into the opening. Look for an uncovered space or an overlap.",
+        audio: "audio/presentations/fractions-first.mp3",
+      },
+      {
+        title: "Compare and restore",
+        caption:
+          "Two quarters cover exactly the same area as one half. I return each piece to its own frame.",
+        audio: "audio/presentations/fractions-second.mp3",
+      },
+      {
+        title: "From pieces to symbols",
+        caption:
+          "After comparing the pieces, invite the child to write the two fractions. Which other fractions might cover the same area?",
+        audio: "audio/presentations/fractions-home.mp3",
+      },
+    ],
+  },
+  "cell-model": {
+    title: "Inside a plant cell",
+    age: "12-18y",
+    presenter: "Clara",
+    steps: [
+      {
+        title: "A leaf cell in relief",
+        caption:
+          "I’m Clara, the assistant. This enlarged model shows details of a leaf cell. The colours help us tell the structures apart.",
+        audio: "audio/presentations/cell-choice.mp3",
+      },
+      {
+        title: "Find the nucleus",
+        caption:
+          "I’m pointing to the purple nucleus. It holds most of this cell’s DNA. Look at its size and its position beside the large vacuole.",
+        audio: "audio/presentations/cell-first.mp3",
+      },
+      {
+        title: "Find the chloroplasts",
+        caption:
+          "Follow the pointer to the smaller green chloroplasts. These capture energy from light. How many can you find around the edge?",
+        audio: "audio/presentations/cell-second.mp3",
+      },
+      {
+        title: "Change the scale",
+        caption:
+          "Open the model and look inside the nucleus. Explore the chromatin, then zoom in again to see the two strands of DNA.",
+        audio: "audio/presentations/cell-home.mp3",
+      },
+    ],
+  },
+} satisfies Record<string, Presentation>;
+export type PresentationId = keyof typeof presentations;
+export const presentationIds = Object.keys(presentations) as PresentationId[];
+export const roomLessons = {
+  "0-18m": "nido",
+  "18m-3y": "shape-puzzle",
+  "3-6y": "pink-tower",
+  "6-9y": "world-puzzle-map",
+  "9-12y": "fraction-insets",
+  "12-18y": "cell-model",
+} as const satisfies Record<AgeGroupId, PresentationId>;
+export function isPresentation(id: string): id is PresentationId {
+  return Object.hasOwn(presentations, id);
+}

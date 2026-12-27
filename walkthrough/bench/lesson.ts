@@ -1,6 +1,7 @@
 import type { Surface } from "./surface";
 type Model<S, A> = {
-  initialState: () => S;
+  initialState: (order?: number) => S;
+  restart?: (s: S) => S;
   reduce: (s: S, a: A) => S;
   isComplete: (s: S) => boolean;
   checkWork: (s: S) => string;
@@ -9,14 +10,17 @@ type Model<S, A> = {
 export function lesson<S, A>(
   model: Model<S, A>,
   draw: (p: Surface, state: S, act: (...actions: A[]) => void) => void,
-  example: A[][],
+  steps: A[][] | ((s: S) => A[][]),
 ) {
-  return (surface: Surface, refresh: () => void) => {
+  return (surface: Surface, refresh: () => void, order?: number) => {
     // A demonstration starts fresh and must never overwrite shared work.
-    let state = model.session?.read() ?? model.initialState(),
+    let state = model.session?.read() ?? model.initialState(order),
       step = -1,
       saved = state,
       at = 0;
+    let example: A[][] = [];
+    let lastStep = 0;
+    const startOver = () => model.restart?.(state) ?? model.initialState();
     function act(...actions: A[]) {
       if (step !== -1) return;
       state = actions.reduce(model.reduce, state);
@@ -26,9 +30,11 @@ export function lesson<S, A>(
     function demo() {
       if (step === -1) {
         saved = state;
-        state = model.initialState();
+        state = startOver();
+        example = typeof steps === "function" ? steps(state) : steps;
         step = 0;
-        at = performance.now() + 450;
+        lastStep = performance.now();
+        at = lastStep + 1150;
       } else {
         step = -1;
         state = saved;
@@ -39,7 +45,7 @@ export function lesson<S, A>(
       demo,
       reset() {
         step = -1;
-        state = model.initialState();
+        state = startOver();
         model.session?.write(state);
         refresh();
       },
@@ -50,8 +56,13 @@ export function lesson<S, A>(
           return;
         }
         state = example[step++].reduce(model.reduce, state);
-        at = t + (step === example.length ? 1750 : 800);
+        lastStep = t;
+        at = t + (step === example.length ? 2350 : 1490);
         refresh();
+      },
+      get motion() {
+        if (step < 0) return;
+        return { step, count: example.length, start: lastStep, end: at };
       },
       get nextStep() {
         return at;

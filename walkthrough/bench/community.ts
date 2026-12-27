@@ -14,11 +14,11 @@ import {
   isComplete,
   message,
   money,
-  examples,
+  demoSteps,
+  restart,
   type State,
   type Action,
 } from "../../src/activities/community/model";
-import type { ProjectId } from "../../src/content/en/community";
 
 type Move = (a: Action) => void;
 function garden(p: Surface, s: State, act: Move) {
@@ -174,25 +174,31 @@ function shop(p: Surface, s: State, act: Move) {
       y + 80,
     );
     button.setAttribute("aria-description", grams);
+    button.disabled = !r.zeroed;
   });
 }
-function project(id: ProjectId) {
+function project(id: State["id"]) {
   return lesson<State, Action>(
     {
-      initialState: () => initialState(id),
+      initialState: (order) => ({
+        ...initialState(id),
+        order: id === "market" && order === 600 ? 600 : 500,
+      }),
+      restart,
       session: id === "rainwater" ? irrigationSession : undefined,
       reduce,
       isComplete,
       checkWork: (s) => message(s, true),
     },
     (p, s, act) => {
+      if (s.id === "market") p.order = s.order;
       p.message = message(s);
       for (const [a, label] of tools(s)) p.tool(label, () => act(a));
       if (id === "light" || id === "gravity") seedlings(p, { ...s, id });
       else if (id === "rainwater") garden(p, s, act);
       else shop(p, s, act);
     },
-    examples[id].map((a) => [a]),
+    (s) => demoSteps(s).map((a) => [a]),
   );
 }
 export const light = project("light"),

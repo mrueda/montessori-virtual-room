@@ -15,8 +15,20 @@ dialog.presentation::backdrop {
   backdrop-filter: none;
 }
 .presentation small {
-  text-transform: uppercase;
-  font-size: 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-right: 36px;
+  font-size: 14px;
+  color: #506356;
+}
+.presentation #presentation-speaker {
+  padding: 2px 10px;
+  border-radius: 20px;
+  background: #e5eee2;
+  font-weight: 650;
+  color: #305741;
 }
 .presentation .dismiss {
   top: 6px;
@@ -31,17 +43,25 @@ dialog.presentation::backdrop {
   margin: 4px 0 8px;
   line-height: 1.41;
 }
+.presentation [role="status"] {
+  color: #536454;
+  font-size: 14px;
+}
 .lesson-controls,
 .lesson-playback {
   display: flex;
   align-items: center;
   gap: 6px;
 }
+.lesson-controls {
+  flex-wrap: wrap;
+}
 .lesson-playback input {
   min-width: 0;
   flex: 1;
   accent-color: #345d46;
   height: 42px;
+  touch-action: none;
 }
 .lesson-controls button:not(.primary),
 .lesson-playback button {
@@ -56,6 +76,7 @@ dialog.presentation::backdrop {
   margin-left: auto;
   padding: 0 18px;
   font-weight: 600;
+  white-space: nowrap;
 }
 .lesson-controls .lesson-try {
   padding: 0 15px !important;
@@ -77,6 +98,23 @@ dialog.presentation::backdrop {
     padding: 0 12px;
   }
 }
+@media (max-width: 390px), (max-height: 540px) and (orientation: landscape) {
+  .lesson-controls .primary svg {
+    display: none;
+  }
+  .lesson-controls .lesson-try,
+  .lesson-controls .primary {
+    font-size: 14px;
+    padding: 0 8px !important;
+  }
+  .lesson-controls {
+    gap: 4px;
+  }
+  .presentation small {
+    font-size: 13px;
+    gap: 3px 6px;
+  }
+}
 @media (max-height: 540px) and (orientation: landscape) {
   dialog.presentation {
     inset: 0 0 0 auto;
@@ -90,8 +128,5 @@ dialog.presentation::backdrop {
     display: flex;
     flex-direction: column;
     justify-content: safe center;
-  }
-  .lesson-controls .primary svg {
-    display: none;
   }
 }

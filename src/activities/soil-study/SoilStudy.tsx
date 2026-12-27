@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect } from "react";
+import { GuideLink } from "../../components/GuideLink";
 import { observations, samples, boundary, proportion } from "./model";
 import "./soil.css";
 export default function SoilStudy({ onClose }: { onClose: () => void }) {
@@ -200,6 +201,7 @@ export default function SoilStudy({ onClose }: { onClose: () => void }) {
             </>
           )}
           <button onClick={() => start(sample)}>Reset sample</button>
+          <GuideLink id="science-lab" />
         </section>
       </div>
       <details>

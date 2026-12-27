@@ -2,18 +2,19 @@ import { preferredView, rememberView, roomLink } from "./navigation/roomView";
 import { isAgeGroup } from "./domain/material";
 
 // Both entrances share the same quiet opening screen, including direct room links.
+const params = new URLSearchParams(location.search);
+const deepLink =
+  params.has("place") || params.has("demo") || params.has("section");
 const immersive =
   document.body.hasAttribute("data-walkthrough") ||
-  (!location.hash &&
-    (preferredView() === "immersive" ||
-      new URLSearchParams(location.search).has("place")));
+  (!location.hash && (preferredView() === "immersive" || deepLink));
 const opening = document.getElementById("opening")!;
 const status = opening.querySelector('[role="status"]')!;
 if (immersive) {
   window.addEventListener("hashchange", () => {
     if (location.hash) location.reload();
   });
-  const requested = new URLSearchParams(location.search).get("age");
+  const requested = params.get("age");
   const age = isAgeGroup(requested) ? requested : "3-6y";
   function offerAlternative(message: string) {
     status.textContent = message;
@@ -40,11 +41,7 @@ if (immersive) {
     });
 } else {
   window.addEventListener("hashchange", () => {
-    if (
-      !location.hash &&
-      (preferredView() === "immersive" ||
-        new URLSearchParams(location.search).has("place"))
-    )
+    if (!location.hash && (preferredView() === "immersive" || deepLink))
       location.reload();
   });
   import("./overview")

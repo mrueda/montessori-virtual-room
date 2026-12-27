@@ -9,6 +9,8 @@ export type Portal =
   | "front-door"
   | "front-exit"
   | "guide"
+  | "ella"
+  | "clara"
   | "exit-left"
   | "exit-right"
   | "yard"
@@ -67,6 +69,7 @@ export function canStand(
   obstacles: Region[],
   x: number,
   z: number,
+  age?: AvailableAgeGroup,
 ) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
   if (place === "entrance") {
@@ -77,6 +80,8 @@ export function canStand(
     // through the facade, connecting the hallway to the patio.
     if (z <= -33.2 || z >= 8.1 || Math.abs(x) >= 16.3) return false;
     if (z > threshold - 0.4 && Math.abs(x) >= hallWidth - 0.36) return false;
+  } else if (age === "12-18y") {
+    if (Math.abs(x) >= 8.67 || z <= -7.65 || z >= 4.4) return false;
   } else if (Math.abs(x) >= 3.86 || z <= -2.302 || z >= 4.4) return false;
   return !obstacles.some(
     (b) => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ,
@@ -131,7 +136,7 @@ export function readReturn(
       (data.place === "room" ||
         data.place === "entrance" ||
         zone(data.z) === data.place) &&
-      canStand(data.place, [], data.x, data.z) &&
+      canStand(data.place, [], data.x, data.z, age) &&
       data.pitch >= -1.13 &&
       data.pitch <= 0.77
     )
@@ -156,3 +161,26 @@ export function leavingRoom(age: AvailableAgeGroup): Pose {
     pitch: -0.1,
   };
 }
+
+export const upperRooms = [
+  {
+    id: "study",
+    name: "Study",
+    pose: { x: -4.75, z: 0.38, yaw: -0.32, pitch: -0.145 },
+  },
+  {
+    id: "lab",
+    name: "Science lab",
+    pose: { x: 0, z: -1.07, yaw: 0, pitch: -0.135 },
+  },
+  {
+    id: "computers",
+    name: "Computers",
+    pose: { x: 5.8, z: 3.45, yaw: 0.055, pitch: -0.16 },
+  },
+  {
+    id: "music",
+    name: "Music",
+    pose: { x: 5.82, z: -2.65, yaw: 0.08, pitch: -0.14 },
+  },
+] as const;

@@ -1,0 +1,11 @@
+dialog button.caption-toggle {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+dialog[open] button.caption-toggle[aria-pressed="true"] {
+  color: #fffdf6;
+  background: #355f49;
+}
+dialog button.caption-toggle:disabled {
+  opacity: 0.78;
+}

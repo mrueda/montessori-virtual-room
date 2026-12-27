@@ -1,8 +1,18 @@
+import { DataPlots } from "../data-plots/DataPlots";
+import { Library } from "../library/Library";
+import { CellModel } from "../cell-model/CellModel";
+import { Studio } from "../studio/Studio";
+import { Piano } from "../piano/Piano";
 import { Seedlings } from "./Seedlings";
+import { GuideLink } from "../../components/GuideLink";
+import { BiologyLab } from "./labs/BiologyLab";
 import { useEffect, useReducer, useRef, useState } from "react";
 import {
   projects,
   projectIds,
+  isLab,
+  inScienceLab,
+  type CommunityProject,
   type ProjectId,
 } from "../../content/en/community";
 import {
@@ -17,23 +27,31 @@ import {
   isComplete,
   message,
   money,
-  examples,
+  demoSteps,
+  restart,
 } from "./model";
 import "./community.css";
 
 export function Community({ lab = false }: { lab?: boolean }) {
   const [id, open] = useState<ProjectId>();
+  const [reading, setReading] = useState(false);
+  const close = () => open(undefined);
   return (
     <>
       <div className={lab ? "project-row" : "lab-entry"}>
         {!lab && (
           <div>
             <p className="eyebrow">COMMUNITY PROJECTS</p>
-            <h2>Garden and farm shop</h2>
+            <h2>Study, music and enterprise</h2>
           </div>
         )}
+        {!lab && (
+          <button className="primary-button" onClick={() => setReading(true)}>
+            Study library
+          </button>
+        )}
         {projectIds
-          .filter((k) => (k === "light" || k === "gravity") === lab)
+          .filter((k) => inScienceLab(k) === lab)
           .map((key) => (
             <button
               key={key}
@@ -44,19 +62,43 @@ export function Community({ lab = false }: { lab?: boolean }) {
             </button>
           ))}
       </div>
-      {id && <Project id={id} close={() => open(undefined)} />}
+      {reading && <Library close={() => setReading(false)} />}
+      {id && <ProjectDialog id={id} open={open} close={close} />}
     </>
   );
 }
-function Project({ id, close }: { id: ProjectId; close: () => void }) {
+export function ProjectDialog({
+  id,
+  open,
+  close,
+}: {
+  id: ProjectId;
+  open: (id: ProjectId) => void;
+  close: () => void;
+}) {
+  if (id === "data-plots") return <DataPlots close={close} />;
+  if (id === "cell-model") return <CellModel close={close} />;
+  if (id === "piano") return <Piano close={close} />;
+  if (id === "field-notes" || id === "spreadsheet")
+    return <Studio id={id} close={close} />;
+  if (isLab(id))
+    return (
+      <BiologyLab
+        id={id}
+        close={close}
+        exploreCell={() => open("cell-model")}
+      />
+    );
+  return <Project id={id} close={close} />;
+}
+function Project({ id, close }: { id: CommunityProject; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [work, act] = useReducer(reduce, id, initialState);
   const [step, show] = useState(-1);
   const [check, setCheck] = useState(false);
   const demo = step >= 0;
-  const s = demo
-    ? examples[id].slice(0, step).reduce(reduce, initialState(id))
-    : work;
+  const example = demoSteps(work);
+  const s = demo ? example.slice(0, step).reduce(reduce, restart(work)) : work;
   const r = reading(s);
   useEffect(() => {
     const dialog = ref.current!;
@@ -65,13 +107,13 @@ function Project({ id, close }: { id: ProjectId; close: () => void }) {
   }, []);
   useEffect(() => {
     if (step < 0) return;
-    const done = step === examples[id].length;
+    const done = step === example.length;
     const timer = setTimeout(
       () => show(done ? -1 : step + 1),
       done ? 2400 : 1200,
     );
     return () => clearTimeout(timer);
-  }, [step, id]);
+  }, [step, example]);
   return (
     <dialog
       className="soil community"
@@ -147,7 +189,9 @@ function Project({ id, close }: { id: ProjectId; close: () => void }) {
           <>
             <div className="project-row">
               <strong>€4.50/kg</strong>
-              <output>{r.net} g</output>
+              <output aria-label={r.zeroed ? "Weight of apples" : "Empty bowl"}>
+                {r.net} g
+              </output>
             </div>
             {["Crate", "On the scale"].map((title, j) => (
               <div key={title}>
@@ -162,6 +206,7 @@ function Project({ id, close }: { id: ProjectId; close: () => void }) {
                             (j ? "Remove" : "Weigh") + " apple " + (i + 1)
                           }
                           aria-description={weight + " g"}
+                          disabled={!r.zeroed}
                           onClick={() => act(`apple-${i}`)}
                         >
                           {weight} g
@@ -188,6 +233,7 @@ function Project({ id, close }: { id: ProjectId; close: () => void }) {
         </button>
         {!demo && (
           <>
+            <GuideLink id={id} order={s.order} />
             <button
               disabled={isComplete(s)}
               onClick={() => setCheck(!check)}

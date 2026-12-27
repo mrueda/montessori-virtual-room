@@ -1,3 +1,4 @@
+import { upperFloor } from "./interior/upperFloor";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { AgeGroupId, MaterialId } from "../src/domain/material";
@@ -12,6 +13,52 @@ import {
   shelfBacking,
   frostedMirror,
 } from "./interior/finishes";
+
+// Each person walks along an open aisle, away from the work rugs.
+export const hosts = {
+  "0-18m": {
+    id: "guide",
+    x: 0.91,
+    z: -0.6,
+    yaw: -0.16,
+    destination: [1.04, 1.08, -0.75],
+  },
+  "18m-3y": {
+    id: "guide",
+    x: -0.64,
+    z: -0.82,
+    yaw: 0.12,
+    destination: [-0.47, 1.02, 0.84],
+  },
+  "3-6y": {
+    id: "guide",
+    x: 1.04,
+    z: -1.04,
+    yaw: -0.25,
+    destination: [1.03, 0.87, -0.91],
+  },
+  "6-9y": {
+    id: "ella",
+    x: -0.152,
+    z: -1.72,
+    yaw: 0.14,
+    destination: [-0.108, 0.68, -0.94],
+  },
+  "9-12y": {
+    id: "ella",
+    x: -0.81,
+    z: -0.78,
+    yaw: 0.25,
+    destination: [-0.68, 1.2, 0.82],
+  },
+  "12-18y": {
+    id: "clara",
+    x: -0.87,
+    z: 0.16,
+    yaw: 0.22,
+    destination: [-0.9, -1.85, 0.81],
+  },
+} as const;
 
 export const MAT = new T.Vector3(-0.54, 0.022, -0.36);
 export const STAND = new T.Vector3(-0.72, 0.35, -2.58);
@@ -72,6 +119,87 @@ export function prepareRoom(
     edge = "#d4a36a",
     cream = "#faf0db",
     sage = roomTints[age];
+  const baseRing = mesh(
+    new T.RingGeometry(0.105, 0.11, 64),
+    new T.MeshBasicMaterial({
+      color: "#738d73",
+      side: T.DoubleSide,
+      transparent: true,
+      opacity: 0.83,
+    }),
+    LANDING.x,
+    0.024,
+    LANDING.z,
+    scene,
+  );
+  baseRing.rotation.x = -Math.PI / 2;
+  baseRing.castShadow = false;
+  baseRing.visible = false;
+  const cubes = Array.from({ length: primary ? 10 : 0 }, (_, i) => {
+    const s = side(i + 1);
+    const m = mesh(
+      new RoundedBoxGeometry(s, s, s, 2, 0.0014),
+      new T.MeshStandardMaterial({ color: "#f081a5", roughness: 0.61 }),
+      0,
+      0,
+      0,
+      scene,
+    );
+    m.position.copy(shelfSpot(i + 1));
+    m.userData.size = i + 1;
+    const drop = mesh(
+      new T.PlaneGeometry(s * 2.45, s * 2.45),
+      shadeMat.clone(),
+      0,
+      0,
+      0,
+      scene,
+    );
+    drop.visible = false;
+    drop.rotation.x = -Math.PI / 2;
+    drop.castShadow = false;
+    drop.receiveShadow = false;
+    return { m, drop };
+  });
+
+  const rug = primary ? workRug(space, finishes, MAT) : new T.Group();
+  const host = hosts[age];
+  const hostTarget = target(
+    "class-guide",
+    host.x,
+    0.88,
+    host.z,
+    0.54,
+    1.76,
+    0.39,
+  );
+  const hostBounds = { minX: 0, maxX: 0, minZ: 0, maxZ: 0 };
+  function locateHost({ x, z }: { x: number; z: number }) {
+    hostTarget.position.set(x, 0.88, z);
+    hostBounds.minX = x - 0.39;
+    hostBounds.maxX = x + 0.39;
+    hostBounds.minZ = z - 0.34;
+    hostBounds.maxZ = z + 0.34;
+  }
+  locateHost(host);
+  obstacles.push(hostBounds);
+  const room = {
+    cubes,
+    baseRing,
+    obstacles,
+    hits,
+    wood,
+    cloth,
+    rug,
+    host,
+    locateHost,
+  };
+  if (age === "12-18y") {
+    upperFloor(space, finishes, redraw);
+    finish(5);
+    lightRoom(scene, true);
+    return room;
+  }
   // The windows are openings in the wall. Their mullions cast the sun pattern across the floor.
   const back = -3.2,
     front = 4.8;
@@ -238,49 +366,6 @@ export function prepareRoom(
       }
     }
   }
-  const baseRing = mesh(
-    new T.RingGeometry(0.105, 0.11, 64),
-    new T.MeshBasicMaterial({
-      color: "#738d73",
-      side: T.DoubleSide,
-      transparent: true,
-      opacity: 0.83,
-    }),
-    LANDING.x,
-    0.024,
-    LANDING.z,
-    scene,
-  );
-  baseRing.rotation.x = -Math.PI / 2;
-  baseRing.castShadow = false;
-  baseRing.visible = false;
-  const cubes = Array.from({ length: primary ? 10 : 0 }, (_, i) => {
-    const s = side(i + 1);
-    const m = mesh(
-      new RoundedBoxGeometry(s, s, s, 2, 0.0014),
-      new T.MeshStandardMaterial({ color: "#f081a5", roughness: 0.61 }),
-      0,
-      0,
-      0,
-      scene,
-    );
-    m.position.copy(shelfSpot(i + 1));
-    m.userData.size = i + 1;
-    const drop = mesh(
-      new T.PlaneGeometry(s * 2.45, s * 2.45),
-      shadeMat.clone(),
-      0,
-      0,
-      0,
-      scene,
-    );
-    drop.visible = false;
-    drop.rotation.x = -Math.PI / 2;
-    drop.castShadow = false;
-    drop.receiveShadow = false;
-    return { m, drop };
-  });
-
   function tray(x: number, y: number, z: number, w: number, d: number) {
     board(x, y + 0.012, z, w, 0.024, d, "#e5b678", 0.004);
     for (const s of [-1, 1]) {
@@ -446,7 +531,6 @@ export function prepareRoom(
         vertical ? 0.08 : d,
       );
   }
-  const rug = primary ? workRug(space, finishes, MAT) : new T.Group();
   if (primary) {
     // Language, maths and geography on the shelves between the doors.
     for (const y of [0.42, 1.04]) board(0, y, 4.52, 3.04, 0.05, 0.4);
@@ -921,105 +1005,6 @@ export function prepareRoom(
       oval(1.28, 0.515, -0.86, 0.027, 0.009, 0.038, edge);
       target("table-setting", 1.58, 0.67, -0.76, 0.84, 0.29, 0.45);
       table(-2.753, 1.619);
-    } else if (age === "12-18y") {
-      panel(
-        -0.02,
-        1.98,
-        -3.12,
-        2.68,
-        1.15,
-        "Soil science",
-        "SAND    /    SILT    /    CLAY",
-      );
-      station(2, 1.65, 1.48, 1, 0.92);
-      station(-0.07, -1.78, 2.87, 1.19, 0.97, "#53635b");
-      for (const side of [-1, 1])
-        board(-0.07 + side * 1, 0.46, -1.8, 0.68, 0.89, 1, "#b78657");
-      for (const x of [-1.07, -0.76, -0.45, 0.65, 0.95]) {
-        contact(x, 0.97, -1.76, 0.46, 0.43);
-        cyl(x, 1.17, -1.76, 0.121, 0.121, 0.4, "#c7ddda");
-        let y = 0.97;
-        for (const [h, color] of [
-          [0.095 + rand() * 0.05, "#d6a667"],
-          [0.072, "#a16a42"],
-          [0.052, "#754933"],
-        ] as const) {
-          cyl(x, y + h / 2, -1.76, 0.123, 0.123, h, color);
-          y += h;
-        }
-        cyl(x, 1.379, -1.76, 0.13, 0.13, 0.045, "#405e55");
-      }
-      notebook(0.1, 0.97, -1.61);
-      target("science-lab", -0.03, 1.02, -1.78, 2.7, 0.73, 1.17);
-      station(-2.54, -2.17, 1.6, 0.89, 0.94);
-      for (let i = 0; i < 4; i++)
-        board(
-          -2.55,
-          0.97 + i * 0.063,
-          -2.2,
-          1.03,
-          0.06,
-          0.34,
-          i % 2 ? edge : birch,
-        );
-      board(-2.54, 1.84, -3.1, 1.46, 1.05, 0.055, "#ae784b");
-      for (let i = 0; i < 7; i++)
-        for (let j = 0; j < 4; j++)
-          cyl(
-            -3.11 + i * 0.19,
-            1.52 + j * 0.2,
-            -3.06,
-            0.02,
-            0.02,
-            0.026,
-            "#71492c",
-            undefined,
-            10,
-          ).rotation.x = Math.PI / 2;
-      for (const x of [2.26, 3.04]) {
-        station(x, -1.73, 0.72, 2.13, 0.69);
-        box(x, 0.71, -1.73, 0.65, 0.04, 2.04, "#65442c");
-        for (let j = 0; j < 4; j++)
-          plant(x, 0.73, -2.44 + j * 0.47, 0.49 + rand() * 0.42);
-      }
-      station(-1.69, 1.13, 2.35, 0.99, 0.82);
-      for (const x of [-2.31, -1.12]) {
-        chair(x, 1.88, 1);
-        chair(x, 0.38, -1);
-        notebook(x, 0.82, 1.13);
-      }
-      block(1.48, -1.14, 0.7, 0.36);
-      for (const x of [1.31, 1.66]) {
-        contact(x, 0, -1.14, 0.633, 0.67);
-        cyl(x, 0.42, -1.14, 0.16, 0.15, 0.84, "#39655e");
-        for (const y of [0.09, 0.69, 0.84])
-          cyl(x, y, -1.14, 0.17, 0.17, 0.034, "#25463f");
-      }
-      target("rainwater", 1.48, 0.66, -1.14, 0.66, 0.75, 0.46);
-      board(-1.72, 0.86, 1.12, 0.65, 0.08, 0.42, "#b8814d");
-      for (let i = 0; i < 6; i++) {
-        const x = -1.92 + (i % 3) * 0.19,
-          z = 1.03 + Math.floor(i / 3) * 0.18;
-        mesh(
-          new T.SphereGeometry(0.073, 16, 12),
-          surface(i % 2 ? "#b84229" : "#91a449"),
-          x,
-          0.971,
-          z,
-        );
-        cyl(x, 1.05, z, 0.006, 0.007, 0.036, "#603620");
-        mesh(
-          new T.SphereGeometry(0.018, 10, 6),
-          surface("#44582d"),
-          x + 0.02,
-          1.052,
-          z,
-        ).scale.set(1.5, 0.25, 0.66);
-      }
-      target("market", -1.56, 1.06, 1.12, 0.87, 0.42, 0.48);
-      target("guide-0", 2.6, 1.45, -1.7, 1.4, 0.69, 2);
-      target("guide-1", -2.5, 1.58, -2.29, 1.49, 0.73, 0.92);
-      target("guide-2", -1.12, 0.94, 1.13, 2.34, 0.4, 1);
     } else {
       station(-2.44, 2.1, 1.48, 1, 0.8);
       const lower = age === "6-9y";
@@ -1135,6 +1120,11 @@ export function prepareRoom(
   }
 
   finish();
+  lightRoom(scene, false);
+  return room;
+}
+
+function lightRoom(scene: T.Scene, upstairs: boolean) {
   scene.background = new T.Color("#cae2ea");
   const sky = new T.HemisphereLight("#f1f8ff", "#e7d2c2", 2.24);
   const sun = new T.DirectionalLight("#fff6e2", 1.75);
@@ -1153,8 +1143,20 @@ export function prepareRoom(
   sun.shadow.normalBias = 0.002;
   sun.shadow.bias = -0.00015;
   sun.shadow.radius = 2;
+  if (upstairs) {
+    sun.position.set(-14, 11, 6);
+    sun.target.position.set(0, 0, -1.6);
+    Object.assign(sun.shadow.camera, {
+      top: 10,
+      bottom: -10,
+      left: -12,
+      right: 12,
+      far: 36,
+    });
+    sun.shadow.normalBias = 0.006;
+    sky.intensity = 2.45;
+  }
   const bounce = new T.DirectionalLight("#f7f3ed", 0.54);
   bounce.position.set(1, 3, 4);
   scene.add(sky, sun, sun.target, bounce);
-  return { cubes, baseRing, obstacles, hits, wood, cloth, rug };
 }

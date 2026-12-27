@@ -1,42 +1,58 @@
 .ask-assistant {
-  border-top: 1px solid #d5dacd;
+  border-block: 1px solid #d5dacd;
+  margin: 0 0 16px;
 }
 .ask-assistant summary {
   padding: 12px 0;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
+  color: #2c523e;
+  cursor: pointer;
 }
-.tour-menu .ask-assistant p {
-  display: block;
-  margin: 0 0 10px;
-}
-.ask-options,
-.ask-assistant form {
-  display: flex;
-  flex-wrap: wrap;
+.ask-options {
+  display: grid;
   gap: 5px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 .ask-options button {
   text-align: left;
-  font-size: 15px;
-  padding: 6px 12px;
-  border-radius: 14px;
+  justify-content: flex-start;
+  font-size: 16px;
+  padding: 8px 13px;
+  border-radius: 12px;
   background: #f0eee3;
 }
-.ask-assistant input {
-  flex: 1;
-  min-width: 0;
-  border-radius: 14px;
-  border: 1px solid #859984;
-  font: inherit;
-  color: inherit;
-  padding: 8px 10px;
+.ask-options button[aria-pressed="true"]:not(.piece) {
+  box-shadow: inset 3px 0 #567851;
+  background: #e0ead7;
 }
-.ask-assistant input:focus-visible {
-  outline: 3px solid #295d92;
-}
-.ask-assistant strong {
+.tour-menu .ask-result p {
   display: block;
+  margin: 0 0 12px;
+  font-size: 16px;
+  color: #394b3c;
+}
+.ask-result strong {
+  display: block;
+  margin-bottom: 4px;
   color: #2c4035;
+}
+.ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.ask-actions button {
+  font-size: 15px;
+  font-weight: 600;
+  padding: 8px 12px;
+  white-space: normal;
+  text-wrap: balance;
+}
+.ask-actions button:not(.primary) {
+  background: #edf0e3;
+}
+.ask-actions svg {
+  width: 17px;
 }

@@ -4,16 +4,73 @@ import type { ProjectId } from "./community";
 type Stop = {
   title: string;
   caption: string;
+  // Seconds into the same recording, measured at the pause between voices.
+  reply?: { at: number; caption: string };
   activity?: { id: MaterialId | ProjectId; label: string };
 };
 
 // Editorial drafts for families. The captions are also the full recording scripts.
-// public/audio/tours/<stop>.mp3 • Kokoro 1.0, af_heart, en-US, 0.98×, -18 LUFS.
+// Kokoro 1.0, en-US, 0.98×, -18 LUFS. Olivia uses af_heart. The replies use
+// the same voices as the lessons (Aisha af_sarah, Ella af_bella, Clara af_kore).
 export const stops = {
   welcome: {
     title: "One school, six rooms",
     caption:
       "As we walk through the school, look for one thing in each room that a child can do independently.",
+  },
+  nido: {
+    title: "Room to move",
+    caption: "Aisha, why leave so much space on the mat?",
+    reply: {
+      at: 2.669,
+      caption:
+        "A baby needs room to turn. I’ll put down one soft ball, then wait and watch.",
+    },
+  },
+  shapes: {
+    title: "The shape puzzle",
+    caption: "Aisha, how does a toddler know a piece fits?",
+    reply: {
+      at: 2.732,
+      caption:
+        "It settles flat. I’ll show you how the edges of these three shapes help the child decide.",
+    },
+  },
+  cubes: {
+    title: "The Pink Tower",
+    caption: "Aisha, why are all ten cubes pink?",
+    reply: {
+      at: 2.445,
+      caption:
+        "Keeping the colour the same draws attention to size. Watch how I choose the first cube.",
+    },
+  },
+  coasts: {
+    title: "The World Puzzle Map",
+    caption: "Ella, what do children notice as they lift a continent?",
+    reply: {
+      at: 3.319,
+      caption:
+        "Often it’s the shape of the coast. Let’s compare South America and Africa across the Atlantic.",
+    },
+  },
+  halves: {
+    title: "Fraction insets",
+    caption: "Ella, can we see why two quarters make a half?",
+    reply: {
+      at: 2.837,
+      caption:
+        "Yes. Both circles are the same size. I’ll lift out one half so we can test the quarters.",
+    },
+  },
+  leaf: {
+    title: "Inside a plant cell",
+    caption: "Clara, what are the students studying from the garden?",
+    reply: {
+      at: 3.001,
+      caption:
+        "A leaf. This model of a single cell helps us find details we look for under a microscope.",
+    },
   },
   movement: {
     title: "Room to move",
@@ -104,15 +161,15 @@ export type Tour = { title: string; route: StopId[] };
 
 export const tours: Tour[] = [
   {
-    title: "A walk through the school",
+    title: "Virtual tour",
     route: [
       "welcome",
-      "movement",
-      "table",
-      "tower",
-      "map",
-      "research",
-      "rain",
+      "nido",
+      "shapes",
+      "cubes",
+      "coasts",
+      "halves",
+      "leaf",
       "garden",
     ],
   },
@@ -124,6 +181,10 @@ export const tours: Tour[] = [
   {
     title: "How does Montessori teach math?",
     route: ["rods", "pairs", "fractions"],
+  },
+  {
+    title: "How does independent work change with age?",
+    route: ["movement", "table", "tower", "map", "research", "rain"],
   },
 ];
 

@@ -10,10 +10,10 @@ import { buildIrrigation } from "./irrigation";
 import { campusLighting } from "./atmosphere";
 import { housePlants } from "../interior/plant";
 import { porch } from "./porch";
-import { frontDoor } from "./frontDoor";
+import { classroomHandles, frontDoor } from "./frontDoor";
 import { entrance } from "./entrance";
 import { skyDome } from "./grounds";
-import { mountGuide, guideSpot } from "./guide";
+import { mountGuide, staffSpots, type StaffId } from "./guide";
 import { loadPanorama } from "../interior/finishes";
 import { buildYard } from "./yard";
 
@@ -137,6 +137,7 @@ function hallway(space: Space, finishes: Finishes, approach = false) {
       block(x, z + 1.31, 0.45, 0.45);
     }
   }
+  const handle = classroomHandles(space);
   for (const { age, x, z, name, ages } of doors) {
     const s = Math.sign(x);
     const hinge = new T.Group();
@@ -184,19 +185,7 @@ function hallway(space: Space, finishes: Finishes, approach = false) {
     );
     sign.castShadow = false;
     sign.rotation.y = (-s * Math.PI) / 2;
-    panel(0.1, 1.024, 0.5, 0.12, 0.19, 0.09, "#be954d");
-    box(
-      -s * 0.19,
-      1.035,
-      1.138,
-      0.08,
-      0.056,
-      0.28,
-      "#ddb95c",
-      undefined,
-      0.02,
-      hinge,
-    ).castShadow = false;
+    handle(hinge, s);
   }
   for (let z = -8.35; z < 8.5; z += 2.8) {
     box(0, 3.36, z, 5.1, 0.19, 0.18, oak, wood);
@@ -224,16 +213,15 @@ function hallway(space: Space, finishes: Finishes, approach = false) {
 export function prepareCampus(
   scene: T.Scene,
   finishes: Finishes,
-  redraw: () => void = () => {},
-  approach = false,
+  redraw: () => void,
+  approach: boolean,
+  olivia: ReturnType<typeof mountGuide>,
 ) {
   const space = buildSpace(scene, finishes);
   hallway(space, finishes, approach);
   if (approach) {
     entrance(space, finishes);
     skyDome(space, finishes, 15);
-    space.block(guideSpot.x, guideSpot.z, 0.6, 0.5);
-    space.target("guide", guideSpot.x, 0.91, guideSpot.z, 0.64, 1.82, 0.48);
     // Glimpse the garden through the hallway as the doors swing in.
     void loadPanorama(finishes).then(redraw);
     const garden = new T.PlaneGeometry(6.6, 3.8);
@@ -256,12 +244,34 @@ export function prepareCampus(
     porch(space, finishes, redraw);
   }
   const irrigation = approach ? null : buildIrrigation(space, finishes);
+  const people: StaffId[] = approach ? ["guide"] : ["clara"];
+  let visitorSpot: (typeof space.obstacles)[number] | undefined;
+  let visitorTarget: T.Mesh | undefined;
+  const staff = people.map((id) => {
+    const { x, z } = staffSpots[id];
+    space.block(x, z, 0.6, 0.5);
+    const target = space.target(id, x, 0.91, z, 0.64, 1.82, 0.48);
+    if (id === "guide") {
+      visitorSpot = space.obstacles.at(-1);
+      visitorTarget = target;
+      return olivia;
+    }
+    return mountGuide(scene, redraw, false, id);
+  });
   space.finish(7);
   const atmosphere = campusLighting(scene, approach);
   return {
     hits: space.hits,
     obstacles: space.obstacles,
-    guide: approach ? mountGuide(scene, redraw) : null,
+    staff,
+    locateHost({ x, z }: { x: number; z: number }) {
+      if (!visitorSpot || !visitorTarget) return;
+      visitorTarget.position.set(x, 0.91, z);
+      visitorSpot.minX = x - 0.48;
+      visitorSpot.maxX = x + 0.48;
+      visitorSpot.minZ = z - 0.43;
+      visitorSpot.maxZ = z + 0.43;
+    },
     irrigation,
     atmosphere,
   };

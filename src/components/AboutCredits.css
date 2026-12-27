@@ -1,0 +1,76 @@
+.about-credits {
+  max-width: 64ch;
+  margin: 12px 0 0;
+  color: #415344;
+  font-size: 16px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  scroll-margin-block: 18px;
+  user-select: text;
+}
+.about-credits summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding: 8px 14px;
+  background: #3557470d;
+  color: #2b4939;
+  border-radius: 12px;
+  cursor: pointer;
+  list-style: none;
+  font-size: inherit;
+  font-weight: 600;
+}
+.about-credits summary::-webkit-details-marker {
+  display: none;
+}
+.about-credits summary:hover {
+  background: #35574718;
+}
+.about-credits[open] summary svg {
+  transform: rotate(180deg);
+}
+.about-credits dl {
+  margin: 0;
+}
+.about-credits dl > div {
+  padding: 12px 0;
+  border-bottom: 1px solid #35574726;
+}
+.about-credits dt {
+  color: #2b4939;
+  font-weight: 650;
+}
+.about-credits dd {
+  margin: 2px 0 0;
+}
+.about-credits a {
+  display: inline;
+  padding: 0;
+  border-radius: 3px;
+  color: #25553e;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: #698673;
+  line-height: inherit;
+}
+.about-credits a:hover {
+  background: #35574712;
+  text-decoration-color: currentColor;
+}
+.about-credits :is(summary, a):focus-visible {
+  outline: 3px solid #295d92;
+  outline-offset: 3px;
+}
+.about-credits .model-notices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+.about-credits .model-notices a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

@@ -750,7 +750,7 @@ footer > span:last-child {
 }
 .approach-note p:not(.eyebrow) {
   max-width: 850px;
-  font-size: 14px;
+  font-size: 16px;
   color: #59654f;
 }
 .approach-note .icon-button {
@@ -1204,10 +1204,17 @@ footer > span:last-child {
     margin-bottom: 16px;
   }
   .approach-note {
+    position: relative;
     padding: 20px;
   }
   .approach-note h2 {
+    padding-right: 44px;
     font-size: 28px;
+  }
+  .approach-note .icon-button {
+    position: absolute;
+    top: 16px;
+    right: 16px;
   }
   .panel-inner {
     padding: 22px;

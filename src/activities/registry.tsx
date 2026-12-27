@@ -2,8 +2,9 @@ import { isAvailableMaterial } from "../content/authenticity";
 import { lazy } from "react";
 import ActivityHost from "./ActivityHost";
 import type { ActivityDefinition, ProgressEvent } from "../domain/activity";
-import type { MaterialId } from "../domain/material";
+import type { AgeGroupId, MaterialId } from "../domain/material";
 export interface ActivityLauncherProps {
+  age: AgeGroupId;
   onExit: () => void;
   onProgress: (event: ProgressEvent) => void;
 }

@@ -211,5 +211,5 @@ export function cylinders(gltf: GLTF, origin: T.Vector3, wood: T.Texture) {
     reach(t, hand, grip, 0, focus);
   }
   pose(0);
-  return { root, duration, pose };
+  return { root, duration, pose, split: 30 };
 }

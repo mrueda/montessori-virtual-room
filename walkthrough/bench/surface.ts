@@ -1,7 +1,14 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 export type Point = [number, number];
-export type Tool = { label: string; run: () => void };
+export type Tool =
+  | { label: string; run: () => void }
+  | {
+      label: string;
+      options: string[];
+      selected: number;
+      choose: (index: number) => void;
+    };
 type Drag = (phase: "start" | "move" | "end", x: number, z: number) => void;
 export const wood = "#e9bd86",
   ivory = "#fff8e4",
@@ -39,6 +46,9 @@ export class Surface {
   tools: Tool[] = [];
   answer?: { value: string; set: (value: string) => void };
   message = "";
+  order?: number;
+  demonstrating = false;
+  private carry?: { object: T.Object3D; key: string };
   constructor(
     private host: HTMLElement,
     private reduced: MediaQueryList,
@@ -46,7 +56,7 @@ export class Surface {
   ) {
     this.root.scale.setScalar(0.001);
   }
-  private get<G extends T.BufferGeometry | T.Material | T.Texture>(
+  get<G extends T.BufferGeometry | T.Material | T.Texture>(
     key: string,
     create: () => G,
   ) {
@@ -55,6 +65,7 @@ export class Surface {
   }
   start() {
     this.root.clear();
+    this.carry = undefined;
     this.keys.clear();
     this.motions.clear();
     this.tools = [];
@@ -75,6 +86,7 @@ export class Surface {
   }
   dispose() {
     this.root.clear();
+    this.carry = undefined;
     this.keys.clear();
     this.finish();
     this.motions.clear();
@@ -91,6 +103,8 @@ export class Surface {
       !this.reduced.matches &&
       last.position.distanceTo(group.position) > 1
     ) {
+      if (this.demonstrating && !this.carry)
+        this.carry = { object: group, key };
       this.motions.set(group, {
         from: last.position.clone(),
         to: group.position.clone(),
@@ -380,6 +394,9 @@ export class Surface {
     this.hits.set(key, { button, x, z, w, d, y });
     return button;
   }
+  get carried() {
+    return this.carry;
+  }
   draw(
     t: number,
     camera: T.PerspectiveCamera,
@@ -389,7 +406,11 @@ export class Surface {
   ) {
     this.camera = camera;
     for (const [object, { from, to, start }] of this.motions) {
-      const p = T.MathUtils.clamp((t - start) / 340, 0, 1);
+      const p = T.MathUtils.clamp(
+        (t - start) / (this.demonstrating ? 720 : 340),
+        0,
+        1,
+      );
       const travel = T.MathUtils.smoothstep(p, 0.1, 0.9);
       object.position.lerpVectors(from, to, travel);
       const lift = Math.min(

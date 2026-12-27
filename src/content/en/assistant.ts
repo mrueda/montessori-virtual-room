@@ -31,3 +31,22 @@ export const topics = {
     action: "Walk through the school",
   },
 };
+
+export const welcome =
+  "I’m Olivia, the school assistant. Come inside, or choose a lesson to watch a guide at work.";
+export const staff = {
+  ella: {
+    title: "Ella",
+    role: "Elementary guide",
+    invitation:
+      "Follow a coastline with your finger. Can you find where that shape fits on the world map?",
+    action: "Watch the map demonstration",
+  },
+  clara: {
+    title: "Clara",
+    role: "Garden assistant",
+    invitation:
+      "Our beds need water. Watch how the students collect rain from the roof and share it between the beds.",
+    action: "Watch the rain harvest",
+  },
+};

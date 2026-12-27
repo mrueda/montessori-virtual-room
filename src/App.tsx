@@ -1,3 +1,4 @@
+import { DataPlots } from "./activities/data-plots/DataPlots";
 import { Community } from "./activities/community/Community";
 import {
   startFlat,
@@ -37,6 +38,7 @@ import type { Area, MaterialId } from "./domain/material";
 import type { ProgressEvent } from "./domain/activity";
 import MaterialArt from "./components/MaterialArt";
 import ProjectLink from "./components/ProjectLink";
+import AboutCredits from "./components/AboutCredits";
 import ParentGuide from "./components/ParentGuide";
 import ActivityBoundary from "./components/ActivityBoundary";
 import { useLocation } from "./navigation/useLocation";
@@ -75,6 +77,7 @@ class SceneBoundary extends Component<
   }
 }
 export default function App() {
+  const [plotting, setPlotting] = useState(false);
   const [lab, setLab] = useState(false);
   const [flat, setFlat] = useState(startFlat);
   const [location, navigate] = useLocation();
@@ -98,6 +101,7 @@ export default function App() {
       ? navigate(materialLocation(id, "material", age, scene.id))
       : returnToRoom(true);
   const previous = useRef(location);
+  const aboutButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const before = previous.current;
     previous.current = location;
@@ -213,13 +217,22 @@ export default function App() {
           >
             Classroom
           </button>
-          <button className="nav-link" onClick={() => setAbout(!about)}>
+          <button
+            className={about ? "nav-link active" : "nav-link"}
+            ref={aboutButton}
+            aria-expanded={about}
+            aria-controls={about ? "about-panel" : undefined}
+            onClick={() => {
+              if (!about) window.scrollTo(0, 0);
+              setAbout(!about);
+            }}
+          >
             About
           </button>
           <span className="nav-divider" />
           <button
             className={
-              location.kind === "parents"
+              location.kind === "parents" && !about
                 ? "nav-link guide-link active"
                 : "nav-link guide-link"
             }
@@ -240,7 +253,7 @@ export default function App() {
         </a>
       </header>
       {about && (
-        <aside className="approach-note">
+        <aside className="approach-note" id="about-panel" aria-label="About">
           <div>
             <h2>Our approach</h2>
             <p>
@@ -251,11 +264,15 @@ export default function App() {
               These activities are free and await educator review. A screen
               can’t convey the weight or texture of real materials.
             </p>
+            <AboutCredits />
           </div>
           <button
             className="icon-button"
             aria-label="Close approach"
-            onClick={() => setAbout(false)}
+            onClick={() => {
+              setAbout(false);
+              aboutButton.current?.focus();
+            }}
           >
             <X size={20} />
           </button>
@@ -271,6 +288,7 @@ export default function App() {
           <ActivityBoundary key={activity} onExit={() => returnToRoom()}>
             <Suspense fallback={<p className="loading">Preparing your mat…</p>}>
               <ActiveActivity
+                age={age}
                 onExit={() => returnToRoom()}
                 onProgress={onProgress}
               />
@@ -327,7 +345,7 @@ export default function App() {
             <div className="lab-entry">
               <div>
                 <p className="eyebrow">SCIENCE LAB</p>
-                <h2>Soil and plant biology</h2>
+                <h2>Soil, plants and human biology</h2>
               </div>
               <button className="primary-button" onClick={() => setLab(true)}>
                 Start soil study <ArrowUpRight size={17} />
@@ -337,6 +355,9 @@ export default function App() {
             </div>
           )}
           {age === "12-18y" && <Community />}
+          {age === "12-18y" && plotting && (
+            <DataPlots close={() => setPlotting(false)} />
+          )}
           {!flat && (
             <section
               className={`room-section ${expanded ? "expanded" : ""}`}
@@ -447,6 +468,14 @@ export default function App() {
                       {point.title}
                     </summary>
                     <p>{point.description}</p>
+                    {point.id === "computers" && (
+                      <button
+                        className="primary-button"
+                        onClick={() => setPlotting(true)}
+                      >
+                        Compare plots <ArrowUpRight size={16} />
+                      </button>
+                    )}
                   </details>
                 ))}
               </div>

@@ -8,6 +8,7 @@ export function passages(
   canvas: HTMLCanvasElement,
   onEnter: (id: PointId) => void,
 ) {
+  const handle = new T.Vector3();
   let opening: {
     hinge: T.Group;
     opposite?: T.Group;
@@ -18,6 +19,7 @@ export function passages(
   function cancel() {
     if (!opening) return;
     opening.hinge.rotation.y = 0;
+    opening.hinge.userData.grip?.(handle, 0);
     if (opening.opposite) opening.opposite.rotation.y = 0;
     opening = null;
     canvas.style.opacity = "";
@@ -43,8 +45,12 @@ export function passages(
     },
     draw(t: number) {
       if (!opening) return false;
-      const progress = T.MathUtils.clamp((t - opening.start) / 740, 0, 1);
-      const swing = T.MathUtils.smoothstep(progress, 0, 0.91);
+      const progress = T.MathUtils.clamp((t - opening.start) / 970, 0, 1);
+      const swing = T.MathUtils.smoothstep(progress, 0.21, 0.95);
+      const press =
+        T.MathUtils.smoothstep(progress, 0, 0.21) *
+        (1 - T.MathUtils.smoothstep(progress, 0.38, 0.68));
+      opening.hinge.userData.grip?.(handle, press);
       opening.hinge.rotation.y = opening.direction * 1.41 * swing;
       if (opening.opposite)
         opening.opposite.rotation.y = -opening.hinge.rotation.y;

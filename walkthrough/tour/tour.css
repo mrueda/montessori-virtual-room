@@ -18,11 +18,47 @@
   top: 8px;
   right: 8px;
 }
+.tour-menu.tour-welcome {
+  position: fixed;
+  inset: 0 var(--pad, 18px) 0 auto;
+  width: min(490px, 45vw);
+  max-height: 92dvh;
+  margin: auto 0;
+  padding: clamp(17px, 2vw, 25px);
+  backdrop-filter: none;
+  box-shadow: 0 8px 34px #2c40353b;
+}
+.tour-welcome::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.tour-welcome #tour-welcome-caption {
+  display: block;
+  font-size: 16px;
+  margin: 10px 0 0;
+  color: #2c4035;
+}
+.tour-audio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 8px 0 14px;
+}
+.tour-audio button {
+  background: #2c523e;
+  color: white;
+  font-weight: 600;
+}
+.tour-audio button:not(:disabled):hover {
+  background: #426852;
+}
 .tour-sound {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 8px 0;
+  flex: 1;
   min-height: 44px;
   color: #32533f;
   cursor: pointer;
@@ -32,6 +68,12 @@
   margin-left: auto;
   width: 21px;
   height: 21px;
+}
+.tour-welcome .tour-sound {
+  flex: none;
+}
+.tour-welcome .tour-sound svg {
+  display: none;
 }
 .tour-options {
   display: grid;
@@ -89,6 +131,33 @@
   margin: 7px 0 11px;
   line-height: 1.41;
 }
+#tour-script > span {
+  display: block;
+  text-wrap: pretty;
+}
+#tour-script > span + span {
+  margin-top: 5px;
+}
+#tour-script strong {
+  font-weight: 650;
+  color: #355f49;
+  margin-right: 0.3em;
+}
+#tour-script .speaking strong {
+  background: #e5eee2;
+  border-radius: 6px;
+  box-shadow: 0 0 0 3px #e5eee2;
+}
+.identity .back:has(span) {
+  padding: 0 12px;
+}
+.experience .identity:has(.back span) {
+  max-width: 100%;
+}
+.tour-actions .tour-watch {
+  font-weight: 600;
+  color: #234a34;
+}
 .tour-actions {
   display: flex;
   align-items: center;
@@ -103,6 +172,11 @@
 .tour-actions button:last-child,
 .tour-actions .tour-try {
   padding: 0 14px;
+}
+.tour-actions .tour-try {
+  min-width: 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .tour-actions button:last-child {
   margin-left: auto;
@@ -125,13 +199,20 @@
     padding: 0 9px;
     font-size: 14px;
   }
-  .tour-actions .tour-try {
-    text-wrap: balance;
-  }
 }
-@media (max-width: 365px) {
+@media (max-width: 400px) {
   .tour-actions button:last-child svg {
     display: none;
+  }
+}
+@media (max-width: 375px),
+  (max-height: 520px) and (max-width: 715px) and (orientation: landscape) {
+  .tour-actions {
+    flex-wrap: wrap;
+  }
+  .tour-actions .tour-try {
+    flex: 1 0 100%;
+    order: 1;
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {
@@ -180,7 +261,6 @@
     font-size: 15px;
   }
   .tour-actions .tour-try {
-    min-width: 0;
     padding: 0 5px;
   }
   .tour-actions button:last-child svg {
@@ -207,6 +287,22 @@
   font-size: 15px;
   font-weight: 600;
 }
+.tour-lessons button {
+  justify-content: space-between;
+  text-align: left;
+  font-size: 16px;
+  min-width: 0;
+  border-radius: 12px;
+}
+.tour-lessons small {
+  margin-top: 3px;
+  letter-spacing: 0;
+  color: #48604a;
+  font:
+    500 14px/1.26 "DM Sans",
+    system-ui,
+    sans-serif;
+}
 .tour-lessons svg,
 .watch-guide svg {
   width: 16px;
@@ -214,6 +310,36 @@
 }
 .tour-menu .tour-options {
   margin-top: 6px;
+}
+@media (max-width: 830px) and (orientation: portrait), (max-width: 590px) {
+  .tour-menu.tour-welcome {
+    inset: auto 0 max(10px, env(safe-area-inset-bottom));
+    width: min(540px, calc(100vw - 20px));
+    max-height: 52dvh;
+    margin: 0 auto;
+    padding: 18px;
+  }
+  .tour-welcome h2 {
+    font-size: 30px;
+  }
+}
+@media (max-width: 440px), (max-width: 930px) and (orientation: landscape) {
+  .tour-lessons button {
+    padding: 9px;
+  }
+  .tour-lessons svg {
+    display: none;
+  }
+  .tour-welcome .tour-audio {
+    gap: 4px;
+    font-size: 15px;
+  }
+  .tour-welcome .tour-sound {
+    gap: 5px;
+  }
+  .tour-welcome .tour-options {
+    grid-template-columns: 1fr;
+  }
 }
 @media (max-width: 370px) {
   .tour-lessons button {
@@ -223,5 +349,79 @@
 @media (max-height: 485px) {
   .visit-tools .watch-guide {
     display: none;
+  }
+}
+
+.tour-menu .tour-walk-option {
+  margin: 3px 4px 8px;
+  font-size: 15px;
+}
+.tour-walk-option svg {
+  display: block;
+}
+.tour-stop.tour-moving[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 44px;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 12px;
+  width: fit-content;
+  max-width: calc(100vw - 24px);
+  height: auto;
+  inset: auto 0 max(12px, env(safe-area-inset-bottom));
+  padding: 8px 8px 8px 20px;
+  margin: 0 auto;
+  border-radius: 24px;
+}
+.tour-moving > small,
+.tour-moving > h2 {
+  grid-column: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.tour-moving > h2 {
+  grid-row: 2;
+  font-size: 22px;
+  margin: 0;
+  padding: 0;
+}
+.tour-moving .tour-actions {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+.tour-moving .dismiss {
+  grid-row: 1 / 3;
+  grid-column: 3;
+  position: static;
+  margin: 0;
+}
+.experience:has(.tour-moving[open]) > canvas {
+  transform: none;
+}
+@media (max-width: 470px) {
+  .tour-stop.tour-moving[open] {
+    column-gap: 4px;
+    width: calc(100vw - 20px);
+    padding-left: 14px;
+  }
+  .tour-moving > small {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .tour-moving > h2 {
+    font-size: 20px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .tour-stop.tour-moving[open] {
+    inset: auto 10px 10px auto;
+    width: auto;
+    padding: 5px;
+  }
+  .tour-moving > h2,
+  .tour-moving > small {
+    position: absolute;
+    clip-path: inset(50%);
   }
 }

@@ -34,15 +34,23 @@ for (const mode of ["3D", "2D"])
         exact: true,
       });
     const weights = [180, 125, 210, 145, 195, 225];
+    await expect(status).toContainText(
+      "Order 500 g · The empty bowl weighs 120 g",
+    );
     for (const [i, weight] of weights.entries()) {
+      await expect(apple(i + 1)).toBeDisabled();
       await expect(apple(i + 1)).toHaveAccessibleDescription(weight + " g");
       if (!three) await expect(apple(i + 1)).toHaveText(weight + " g");
     }
-    await press("Zero scale", "Weigh apple 1", "Show me", "Return to my work");
-    await expect(status).toContainText("Scale 180 g. 320 g short.");
+    await press("Zero scale");
+    await expect(status).toContainText("Scale 0 g");
+    await press("Weigh apple 1", "Show me", "Return to my work");
+    await expect(status).toContainText("Apples 180 g · 320 g short.");
     await expect(apple(1, true)).toHaveAccessibleDescription("180 g");
     await press("Weigh apple 2", "Weigh apple 5");
-    await expect(status).toContainText("Order 500 g · Scale 500 g.");
+    await expect(status).toContainText(
+      "Order 500 g · 180 + 125 + 195 = 500 g.",
+    );
     await press("Weigh apple 4");
     await expect(status).toContainText("145 g over.");
     await expect(apple(4, true)).toHaveAccessibleDescription("145 g");
@@ -50,8 +58,26 @@ for (const mode of ["3D", "2D"])
     for (const coin of ["2.00", "0.50", "0.20", "0.05"])
       await press((three ? "Give " : "") + "€" + coin);
     await expect(status).toContainText("Change returned €2.75");
-    await press("Next customer", "Zero scale");
-    await expect(status).toContainText("600 g");
+    await press("Next customer");
+    await expect(apple(1)).toBeDisabled();
+    if (!three)
+      await expect(
+        page.getByRole("link", { name: "Watch the guide in 3D" }),
+      ).toHaveAttribute("href", /\?age=12-18y&demo=market&order=600$/);
+    await expect(status).toContainText(
+      "Order 600 g · The empty bowl weighs 120 g",
+    );
+    await press("Zero scale", "Weigh apple 6", "Show me");
+    await expect(status).toContainText("Order 600 g");
+    await expect(status).toContainText("180 + 195 + 225 = 600 g");
+    await press("Return to my work");
+    await expect(status).toContainText("Apples 225 g · 375 g short.");
+    await press("Weigh apple 1", "Weigh apple 5");
+    await expect(status).toContainText("225 + 180 + 195 = 600 g.");
+    await press("Price order");
+    for (const coin of ["2.00", "0.20", "0.10"])
+      await press((three ? "Give " : "") + "€" + coin);
+    await expect(status).toContainText("Change returned €2.30");
   });
 for (const mode of ["3D", "2D"])
   test("science lab plant experiments in " + mode, async ({ page }, info) => {

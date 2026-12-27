@@ -102,5 +102,5 @@ export function colorPairs(gltf: GLTF, origin: T.Vector3, wood: T.Texture) {
     reach(t, hand, close, yaw, focus);
   }
   pose(0);
-  return { root, duration, pose };
+  return { root, duration, pose, split: 9.8 };
 }

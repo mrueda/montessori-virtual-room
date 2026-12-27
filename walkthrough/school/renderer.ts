@@ -1,6 +1,7 @@
 import * as T from "three";
 import { createFinishes } from "../architecture";
 import { roomSound } from "../sound";
+import { mountGuide } from "./guide";
 
 // One renderer, set of common textures and optional audio context per visit.
 // Individual rooms own only the resources added to their scene.
@@ -15,24 +16,54 @@ export function createSchool(canvas: HTMLCanvasElement) {
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const finishes = createFinishes();
+  // Keep the same rig, textures and animation mixer through the school doors.
+  // The host is detached before releasing each room's scene.
+  const host = new T.Group();
+  let wake: (() => void) | undefined;
+  const olivia = mountGuide(
+    host,
+    () => wake?.(),
+    false,
+    "guide",
+    undefined,
+    true,
+  );
   let audio: ReturnType<typeof roomSound> | undefined;
-  let sound = false;
+  let sound = true;
+  // Browsers require a gesture for Web Audio. Keep the entrance quiet
+  // until the visitor first interacts, including by touch or keyboard.
+  function unlockSound() {
+    if (!sound || typeof AudioContext === "undefined") return;
+    audio ??= roomSound();
+    audio.enable(true);
+  }
   return {
     renderer,
     finishes,
+    olivia,
+    attachHost(scene: T.Scene, redraw: () => void) {
+      wake = redraw;
+      scene.add(host);
+      olivia.visible(true);
+    },
     get audio() {
       return audio;
     },
     get sound() {
       return sound;
     },
+    unlockSound,
     toggleSound() {
-      audio ??= roomSound();
       sound = !sound;
-      audio.enable(sound);
+      if (sound) unlockSound();
+      else audio?.enable(false);
       return sound;
     },
     release(scene: T.Scene) {
+      if (host.parent === scene) {
+        host.removeFromParent();
+        wake = undefined;
+      }
       audio?.flow(0);
       const materials = new Set<T.Material>();
       const textures = new Set<T.Texture>();
@@ -54,6 +85,7 @@ export function createSchool(canvas: HTMLCanvasElement) {
       renderer.renderLists.dispose();
     },
     dispose() {
+      olivia.dispose();
       finishes.dispose();
       renderer.dispose();
       audio?.dispose();

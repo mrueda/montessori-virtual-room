@@ -1,13 +1,14 @@
 import { observation, type Direction } from "./botany";
-import type { ProjectId } from "../../content/en/community";
+import type { CommunityProject } from "../../content/en/community";
 
 export const apples = [180, 125, 210, 145, 195, 225];
+const bowl = 120;
 export const coins = [200, 100, 50, 20, 10, 5];
 export const money = (cents: number) => "€" + (cents / 100).toFixed(2);
 export const beds = [30, 50];
 export const tanks = [60, 40];
 export const harvest = 10 * 10 * 0.8;
-export function initialState(id: ProjectId) {
+export function initialState(id: CommunityProject) {
   return {
     id,
     direction: 0 as Direction,
@@ -23,8 +24,12 @@ export function initialState(id: ProjectId) {
   };
 }
 export type State = ReturnType<typeof initialState>;
+export function restart(s: State) {
+  return { ...initialState(s.id), order: s.order };
+}
 export function reading(s: State) {
-  const gross = 120 + s.picked.reduce((n, i) => n + apples[i], 0);
+  const weights = s.picked.map((i) => apples[i]);
+  const gross = bowl + weights.reduce((n, grams) => n + grams, 0);
   const captured = s.rained
     ? Math.min(harvest, tanks[0] + (s.connected ? tanks[1] : 0))
     : 0;
@@ -32,6 +37,8 @@ export function reading(s: State) {
   const price = Math.round((s.order * 450) / 1000);
   const returned = s.change.reduce((a, b) => a + b, 0);
   return {
+    weights,
+    zeroed: s.tare === bowl,
     gross,
     net: gross - s.tare,
     price,
@@ -64,17 +71,24 @@ export function message(s: State, check = false) {
             ? `Still due ${money(r.balance)}.`
             : "Choose coins.")
       );
-    if (s.tare !== 120)
-      return s.picked.length
-        ? "Remove the apples before zeroing the bowl."
-        : "Zero the scale with the empty bowl on it.";
+    const target = `Order ${s.order} g · `;
+    if (!r.zeroed)
+      return target + `The empty bowl weighs ${bowl} g. Tap Zero scale first.`;
+    if (!r.weights.length)
+      return target + "Scale 0 g. Tap apples to weigh them.";
+    const total =
+      r.weights.length > 1
+        ? `${r.weights.join(" + ")} = ${r.net} g`
+        : `Apples ${r.net} g`;
     const diff = s.order - r.net;
+    if (!diff) return target + total + ". Ready to price at €4.50/kg.";
+    const difference = `${Math.abs(diff)} g ${diff > 0 ? "short" : "over"}.`;
     return (
-      `Order ${s.order} g · Scale ${r.net} g. ` +
-      (!diff
-        ? "Ready to price at €4.50/kg."
-        : `${Math.abs(diff)} g ${diff > 0 ? "short" : "over"}.` +
-          (check ? " Tap an apple to add or remove it." : ""))
+      target +
+      total +
+      " · " +
+      difference +
+      (check ? " Tap an apple to add or remove it." : "")
     );
   }
   if (isComplete(s))
@@ -112,7 +126,7 @@ export type Action =
   | `coin-${number}`;
 export function reduce(s: State, a: Action): State {
   const r = reading(s);
-  if (a === "reset") return initialState(s.id);
+  if (a === "reset") return restart(s);
   const i = Number(a.split("-")[1]);
   if (s.id === "light" || s.id === "gravity") {
     if (isComplete(s)) return s;
@@ -137,7 +151,7 @@ export function reduce(s: State, a: Action): State {
         delivered: s.delivered.map((n, j) => (i === j ? n + 10 : n)),
       };
   } else if (!s.sale) {
-    if (a === "tare" && !s.picked.length) return { ...s, tare: r.gross };
+    if (!r.zeroed) return a === "tare" ? { ...s, tare: bowl } : s;
     if (a.startsWith("apple-") && apples[i])
       return {
         ...s,
@@ -145,8 +159,7 @@ export function reduce(s: State, a: Action): State {
           ? s.picked.filter((j) => i !== j)
           : [...s.picked, i],
       };
-    if (a === "price" && s.tare === 120 && r.net === s.order)
-      return { ...s, sale: true };
+    if (a === "price" && r.net === s.order) return { ...s, sale: true };
   } else {
     if (a === "another" && isComplete(s))
       return { ...initialState(s.id), order: s.order === 500 ? 600 : 500 };
@@ -177,10 +190,11 @@ export function tools(s: State): [Action, string][] {
   }
   if (isComplete(s)) return [["another", "Next customer"]];
   if (s.sale) return s.change.length ? [["undo", "Take back coin"]] : [];
-  if (!s.picked.length && !s.tare) return [["tare", "Zero scale"]];
-  return s.tare && reading(s).net === s.order ? [["price", "Price order"]] : [];
+  const r = reading(s);
+  if (!r.zeroed) return [["tare", "Zero scale"]];
+  return r.net === s.order ? [["price", "Price order"]] : [];
 }
-export const examples: Record<ProjectId, Action[]> = {
+export const examples: Record<CommunityProject, Action[]> = {
   light: ["right", "day", "day", "left", "day", "day"],
   gravity: ["left", "day", "day", "day", "day"],
   rainwater: [
@@ -207,3 +221,16 @@ export const examples: Record<ProjectId, Action[]> = {
     "coin-5",
   ],
 };
+const secondOrder: Action[] = [
+  "tare",
+  "apple-0",
+  "apple-4",
+  "apple-5",
+  "price",
+  "coin-200",
+  "coin-20",
+  "coin-10",
+];
+export function demoSteps(s: State) {
+  return s.id === "market" && s.order === 600 ? secondOrder : examples[s.id];
+}

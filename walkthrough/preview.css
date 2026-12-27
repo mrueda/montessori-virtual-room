@@ -784,6 +784,19 @@ dialog p {
   max-width: 96vw;
   border-radius: 24px;
 }
+.bench-tools select {
+  max-width: 100%;
+  min-height: 42px;
+  padding: 6px 12px;
+  background: #e6ecdf;
+  border: 1px solid #879887;
+  border-radius: 20px;
+  color: #284431;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
 .bench-tools input:not([type="range"]) {
   font: inherit;
   width: 105px;
@@ -882,6 +895,9 @@ dialog.observation::backdrop {
   background: #f7f3e7;
   opacity: 0.8;
 }
+.changing:has(.tour-stop[open])::after {
+  opacity: 0;
+}
 .doorway small {
   color: #f3eddb;
   font: inherit;
@@ -899,7 +915,29 @@ dialog.observation::backdrop {
   border-radius: 17px;
   translate: var(--label-shift, 0) 0;
 }
-.doorway:is([data-anchor="front-door"], [data-anchor="front-exit"]) .label {
+.front-actions {
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: var(--label-shift, 0) 0;
+  width: 172px;
+  padding: 5px;
+  border-radius: 27px;
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: 0 4px 18px #241c1233;
+}
+.front-actions .marker {
+  position: static;
+  width: 100%;
+}
+.front-actions .primary:not(:disabled):hover {
+  background: #426852;
+}
+.front-actions .marker:not(.primary):hover {
+  background: #e9ebdf;
+}
+.doorway[data-anchor="front-exit"] .label {
   width: max-content;
   white-space: nowrap;
   max-width: none;
@@ -1077,4 +1115,47 @@ dialog.observation::backdrop {
     background: rgba(255, 253, 245, 0.94);
     box-shadow: 0 3px 14px #493b2921;
   }
+}
+
+.floor-picker {
+  display: flex;
+  align-items: center;
+  font: inherit;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 22px;
+}
+.floor-picker:hover {
+  background: #e7e9dc;
+}
+.floor-picker svg {
+  width: 18px;
+  height: 18px;
+}
+.demonstrator {
+  display: block;
+  color: #32523e;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  margin-bottom: 3px;
+}
+.staff-marker .dot {
+  width: 10px;
+  height: 10px;
+  box-shadow:
+    0 0 0 4px #fff4,
+    0 1px 5px #412a0f75;
+}
+.class-guide .number {
+  background: #e4f1de;
+  color: #234537;
+}
+.observation .staff-voice {
+  padding: 8px 14px;
+  min-height: 44px;
+  border-radius: 22px;
+  background: #e5eddc;
+  color: #264331;
+  margin: 0 8px 8px 0;
 }

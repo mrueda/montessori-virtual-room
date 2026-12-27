@@ -1,3 +1,4 @@
+import type { Touch } from "./people/workHand";
 import type { AgeGroupId } from "../src/domain/material";
 import * as dressingModel from "../src/activities/dressing-frame/model";
 import * as pourModel from "../src/activities/pouring/model";
@@ -151,6 +152,27 @@ export function createTable(
     }
     const api = {
       root,
+      // Sample actual animated controls so the grip follows a tilted
+      // pitcher or turning button even at low frame rates.
+      contact: (_index: number): Touch | undefined => undefined,
+      touch(t: number): Touch | undefined {
+        if (!saved) return;
+        const i = Math.max(0, index - 1);
+        const here = api.contact(i);
+        if (!here) return;
+        const p =
+          !index || reduced.matches || id === "pouring"
+            ? 0
+            : T.MathUtils.smoothstep(t, next - 640, next - 90);
+        const there = index < steps.length ? api.contact(index) : undefined;
+        if (there && p > 0 && here.at.distanceTo(there.at) > 0.025) {
+          here.at.lerp(there.at, p);
+          here.at.y += Math.sin(Math.PI * p) * 0.092;
+          here.grip -= Math.sin(Math.PI * p);
+        }
+        if (index === steps.length && t > next) return;
+        return here;
+      },
       act,
       get state() {
         return state;
@@ -190,7 +212,7 @@ export function createTable(
           saved = state;
           state = model.initialState();
           index = 0;
-          next = performance.now() + 800;
+          next = performance.now() + 1520;
         }
         publish();
       },
@@ -215,7 +237,7 @@ export function createTable(
         if (!saved || index >= steps.length) return moving;
         if (t >= next) {
           state = model.reduce(state, steps[index++]);
-          next = t + 850;
+          next = t + 1260;
           if (id !== "pouring") sound(5);
           publish();
         }
@@ -255,6 +277,7 @@ export function createTable(
     shape.lineTo(0.52, -0.082);
     shape.closePath();
     const order = [5, 1, 7, 3, 9, 0, 6, 2, 8, 4];
+    const knobs: T.Group[] = [];
     const pieces = sizes.map((size) => {
       const x = (size - 5.5) * 0.1,
         r = 0.009 + size * 0.00335;
@@ -269,6 +292,7 @@ export function createTable(
       base.position.set(x, 0.003, 0);
       const piece = new T.Group();
       api.root.add(piece);
+      knobs.push(piece);
       mesh(
         piece,
         new T.CylinderGeometry(r, r, 0.091, 40),
@@ -322,6 +346,16 @@ export function createTable(
       "#c78e4b",
     );
     body.rotation.x = -Math.PI / 2;
+    api.contact = (i) => {
+      const step = steps[i];
+      if (!("size" in step || "socket" in step)) return;
+      const index = "size" in step ? step.size : step.socket;
+      return {
+        at: knobs[index - 1].localToWorld(new V(0, 0.12, 0)),
+        grip: 1,
+        kind: "pinch",
+      };
+    };
     api.layout = (s) => pieces.forEach((update) => update(s));
     return api;
   }
@@ -338,9 +372,11 @@ export function createTable(
             : "Find two tablets of the same color.",
       [0, 3, 2, 5, 1, 4].map((id) => ({ type: "choose" as const, id })),
     );
+    const tiles: T.Group[] = [];
     const pieces = colors.tablets.map(({ id, color, hex }) => {
       const obj = new T.Group();
       api.root.add(obj);
+      tiles[id] = obj;
       mesh(obj, new T.BoxGeometry(0.14, 0.02, 0.1), hex, null);
       for (const sign of [-1, 1])
         mesh(
@@ -389,6 +425,12 @@ export function createTable(
         move(obj, active === api ? pos : home, 0.052);
       };
     });
+    api.contact = (i) => ({
+      at: tiles[[0, 3, 2, 5, 1, 4][i]].localToWorld(new V(0, 0.012, 0)),
+      kind: "hold",
+      grip: 1,
+      yaw: 0.11,
+    });
     api.layout = (s) => pieces.forEach((update) => update(s));
     return api;
   }
@@ -420,6 +462,15 @@ export function createTable(
       ],
     );
     const frame = dressingFrame(api.root, wood, cloth);
+    api.contact = (i) => {
+      const button = frame.buttons[i < 4 ? i : i > 5 ? i - 6 : 1];
+      return {
+        at: button.localToWorld(new V(0, 0.009, 0)),
+        grip: 1,
+        kind: "pinch",
+        yaw: 0.36,
+      };
+    };
     const controls = frame.buttons.map((b, i) =>
       target(
         "dressing-frame",
@@ -477,6 +528,13 @@ export function createTable(
       ],
     );
     const tray = pouringTray(api.root, wood);
+    api.contact = () => ({
+      at: tray.jug.localToWorld(new V(-0.125, 0.102, 0)),
+      kind: "pinch",
+      grip: 1,
+      yaw: -1.22,
+      roll: -0.08,
+    });
     const jug = target(
       "pouring",
       tray.jug,
@@ -539,6 +597,7 @@ export function createTable(
     fabric: (a: dressingModel.DressingAction) =>
       lessons["dressing-frame"]?.act(a),
     check: () => active?.check(),
+    demonstration: (t: number) => active?.touch(t),
     demo: () => active?.demo(),
     draw(
       t: number,

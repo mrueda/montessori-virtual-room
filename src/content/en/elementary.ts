@@ -1,4 +1,4 @@
-import narration from "./narration.json";
+import narration from "./narration.json" with { type: "json" };
 import type { MaterialContent } from "../../domain/material";
 export const elementarySources = {
   counters:

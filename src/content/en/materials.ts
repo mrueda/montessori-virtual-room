@@ -3,7 +3,7 @@ import { expansionContent } from "./expansion";
 import { elementaryContent } from "./elementary";
 import type { MaterialContent, MaterialId } from "../../domain/material";
 import { studyMaterialContent } from "./studies";
-import narration from "./narration.json";
+import narration from "./narration.json" with { type: "json" };
 // Editorial drafts: review with a qualified Montessori educator before publishing as guidance.
 const coreContent: Partial<Record<MaterialId, MaterialContent>> = {
   "pink-tower": {

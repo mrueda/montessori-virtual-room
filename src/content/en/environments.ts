@@ -212,7 +212,7 @@ export const environmentRooms = {
     ageLabel: "12–18 years",
     ageGroup: "12-18y",
     introduction:
-      "Study and real work, with responsibility for a shared community.",
+      "Upstairs, a shared study connects the science lab, computer workspace and music room.",
     defaultSceneId: "adolescent",
     scenes: [
       {
@@ -227,7 +227,7 @@ export const environmentRooms = {
     guide: {
       audience: "Understanding adolescent Montessori",
       introduction:
-        "This illustrative land-based study and workshop space introduces adolescent Montessori. Study connects with real work and community life. Programs vary; the room is not a model of every school or a complete residential environment.",
+        "On this upper floor, projects give students reasons to move between disciplines. A question in the garden can become an experiment, a budget or a presentation. Each Montessori community organizes its spaces differently.",
       sources: [
         adolescentSource,
         {
@@ -256,6 +256,20 @@ export const environmentRooms = {
           description:
             "Shared work and study bring individual contributions into a social setting. Adults provide expertise and model responsible participation.",
           position: [-0.3, 1.55, 1.4],
+        },
+        {
+          id: "computers",
+          title: "Working with data",
+          description:
+            "Students can compare garden records in a bar chart, a line chart and a scatter plot. Which graph makes a recording error easiest to spot?",
+          position: [5.8, 1.1, -1.6],
+        },
+        {
+          id: "music",
+          title: "Making music together",
+          description:
+            "A small ensemble needs time to listen, rehearse and make decisions together. Students might arrange a piece for a gathering and take responsibility for the performance.",
+          position: [5.8, 1.2, -6.8],
         },
       ],
     },

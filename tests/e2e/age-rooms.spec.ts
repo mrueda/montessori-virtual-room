@@ -109,7 +109,7 @@ test("garden birds are optional and pause during narration", async ({
   await expect
     .poll(() => track.evaluate((a: HTMLAudioElement) => a.currentTime))
     .toBeGreaterThan(0.1);
-  await expect(button("Room sounds")).toHaveAttribute("aria-pressed", "false");
+  await expect(button("Room sounds")).toHaveAttribute("aria-pressed", "true");
   await button("Explore Pink Tower").click();
   await button("Listen").click();
   await expect(track).toHaveJSProperty("paused", true);

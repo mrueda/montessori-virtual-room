@@ -1,6 +1,6 @@
 import type { MaterialContent } from "../../domain/material";
 import type { StudyMaterialId } from "../../activities/studies/config";
-import narration from "./narration.json";
+import narration from "./narration.json" with { type: "json" };
 
 export interface StudyCopy {
   material: MaterialContent;

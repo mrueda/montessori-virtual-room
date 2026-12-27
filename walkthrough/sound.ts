@@ -1,5 +1,5 @@
 // Filter the noise source only during footsteps, fabric movements and pouring.
-// Create it only after the visitor explicitly turns on sound.
+// The first visitor interaction unlocks audio.
 export function roomSound() {
   const ctx = new AudioContext();
   const noise = ctx.createBufferSource();
@@ -21,26 +21,39 @@ export function roomSound() {
   }
   const water = filter(1900, 1.8),
     feet = filter(165, 1.2),
+    sole = filter(690, 0.8),
     cloth = filter(3100, 0.7);
-  function rustle(level: AudioParam, peak: number, duration: number) {
-    const t = ctx.currentTime;
+  function rustle(
+    level: AudioParam,
+    peak: number,
+    duration: number,
+    delay = 0,
+  ) {
+    const t = ctx.currentTime + delay;
     level.cancelScheduledValues(t);
     level.setValueAtTime(0.0001, t);
     level.exponentialRampToValueAtTime(peak, t + 0.025);
     level.exponentialRampToValueAtTime(0.0001, t + duration);
+    level.setValueAtTime(0, t + duration + 0.005);
   }
   let flow = 0;
   return {
     enable(on: boolean) {
-      if (on) void ctx.resume();
-      else void ctx.suspend();
+      if (on && ctx.state !== "running") void ctx.resume().catch(() => {});
+      if (!on && ctx.state === "running") void ctx.suspend();
     },
     flow(rate: number) {
       if (rate === flow) return;
       flow = rate;
       water.setTargetAtTime(rate * 0.068, ctx.currentTime, 0.065);
     },
-    step: () => rustle(feet, 0.095, 0.23),
+    step() {
+      // Soft heel contact followed by the sole, with a little variation.
+      if (ctx.state !== "running") return;
+      const force = 0.9 + Math.random() * 0.2;
+      rustle(feet, 0.105 * force, 0.16);
+      rustle(sole, 0.016 * force, 0.115, 0.063);
+    },
     fabric: () => rustle(cloth, 0.03, 0.19),
     wood(size: number) {
       const time = ctx.currentTime;

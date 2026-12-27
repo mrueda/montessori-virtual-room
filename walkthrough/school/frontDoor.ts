@@ -4,6 +4,146 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Finishes, Space } from "../architecture";
 import { paint, randomSequence } from "../textures";
 
+// Turned brass trim, darker where the spindle meets the rose. Bake the
+// colours into each assembly so screws, collars and shadows can batch.
+function brass() {
+  return new T.MeshStandardMaterial({
+    vertexColors: true,
+    metalness: 0.32,
+    roughness: 0.27,
+  });
+}
+
+function tint(g: T.BufferGeometry, hex = "#f6c773") {
+  const count = g.attributes.position.count;
+  const color = new T.Color(hex);
+  const values = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) color.toArray(values, i * 3);
+  return g.setAttribute("color", new T.BufferAttribute(values, 3));
+}
+
+// Local +Z points out of the door. The spindle fits through the collar.
+function rose() {
+  const pieces = [
+    tint(
+      new T.LatheGeometry(
+        [
+          [0.049, -0.001],
+          [0.049, 0.003],
+          [0.046, 0.006],
+          [0.043, 0.006],
+          [0.041, 0.004],
+          [0.039, 0.006],
+          [0.027, 0.007],
+          [0.024, 0.011],
+          [0.024, 0.022],
+          [0.022, 0.024],
+          [0.018, 0.024],
+        ].map(([radius, z]) => new T.Vector2(radius, z)),
+        24,
+      ).rotateX(Math.PI / 2),
+      "#e6b365",
+    ),
+    tint(
+      new T.CylinderGeometry(0.021, 0.021, 0.004, 20)
+        .rotateX(Math.PI / 2)
+        .translate(0, 0, 0.023),
+      "#6d4624",
+    ),
+  ];
+  for (const x of [-0.033, 0.033]) {
+    pieces.push(
+      tint(
+        new T.CylinderGeometry(0.0035, 0.0045, 0.002, 10)
+          .rotateX(Math.PI / 2)
+          .translate(x, 0, 0.007),
+        "#ffd995",
+      ),
+      tint(
+        new T.BoxGeometry(0.0068, 0.001, 0.0007)
+          .rotateZ(x > 0 ? 0.28 : -0.46)
+          .translate(x, 0, 0.008),
+        "#614129",
+      ),
+    );
+  }
+  return mergeGeometries(pieces);
+}
+
+function pushBar() {
+  // Keep the entire middle section straight so the hand can meet it
+  // anywhere from the low to the high part of a visitor's reach.
+  const pieces = [tint(new T.CylinderGeometry(0.019, 0.019, 0.342, 20))];
+  for (const end of [-1, 1]) {
+    pieces.push(
+      tint(
+        new T.TorusGeometry(0.046, 0.019, 20, 8, Math.PI / 2)
+          .rotateZ(end < 0 ? -Math.PI / 2 : 0)
+          .rotateY(-Math.PI / 2)
+          .translate(0, end * 0.171, -0.046),
+      ),
+      tint(
+        new T.CylinderGeometry(0.019, 0.019, 0.042, 20)
+          .rotateX(Math.PI / 2)
+          .translate(0, end * 0.217, -0.067),
+      ),
+      tint(
+        new T.TorusGeometry(0.019, 0.002, 6, 20)
+          .rotateX(Math.PI / 2)
+          .translate(0, end * 0.158, 0),
+        "#cd924b",
+      ),
+    );
+  }
+  return mergeGeometries(pieces);
+}
+
+// Share the small moving assemblies between classroom doors. The lever
+// turns around the spindle, so the grip follows the same arc as the hand.
+export function classroomHandles({ mesh }: Space) {
+  const metal = brass();
+  const plate = rose().rotateY(Math.PI / 2);
+  const lever = mergeGeometries([
+    tint(
+      new T.CylinderGeometry(0.019, 0.019, 0.077, 16)
+        .rotateZ(Math.PI / 2)
+        .translate(0.116, 0, 0),
+      "#e2af62",
+    ),
+    tint(
+      new T.TorusGeometry(0.036, 0.016, 16, 8, Math.PI / 2)
+        .rotateX(Math.PI / 2)
+        .translate(0.154, 0, -0.036),
+    ),
+    tint(
+      new T.CylinderGeometry(0.016, 0.016, 0.144, 16)
+        .rotateX(Math.PI / 2)
+        .translate(0.19, 0, -0.108),
+    ),
+    tint(
+      new T.TorusGeometry(0.027, 0.016, 16, 6, Math.PI / 2)
+        .rotateX(-Math.PI / 2)
+        .translate(0.163, 0, -0.18),
+    ),
+    tint(
+      new T.SphereGeometry(0.016, 16, 5, 0, Math.PI * 2, 0, Math.PI / 2)
+        .rotateZ(Math.PI / 2)
+        .translate(0.163, 0, -0.207),
+    ),
+  ]);
+  return (hinge: T.Group, side: number) => {
+    const mount = mesh(plate, metal, -side * 0.06, 1.1, 1.23, hinge);
+    const handle = mesh(lever, metal, 0, 1.1, 1.23, hinge);
+    mount.castShadow = handle.castShadow = false;
+    mount.scale.x = handle.scale.x = -side;
+    hinge.userData.grip = (out: T.Vector3, press = 0) => {
+      handle.rotation.x =
+        -Math.asin(0.05 / 0.11) * T.MathUtils.clamp(press, 0, 1);
+      return handle.localToWorld(out.set(0.19, 0, -0.11));
+    };
+  };
+}
+
 // Diffuse garden colour through the fluted panes. They stay opaque so a
 // closed door never gives a view past the edge of a loaded scene.
 function flutedGlass() {
@@ -47,11 +187,17 @@ export function frontDoor(space: Space, finishes: Finishes, approach: boolean) {
     shininess: 25,
     side: T.DoubleSide,
   });
-  const metal = new T.MeshStandardMaterial({
-    color: "#f7c369",
-    metalness: 0.34,
-    roughness: 0.31,
-  });
+  const metal = brass();
+  const bar = pushBar();
+  const plates = mergeGeometries([
+    rose().translate(0, -0.217, 0),
+    rose().translate(0, 0.217, 0),
+  ]);
+  const fixed = mergeGeometries([
+    plates.clone().translate(0, 0, 0.047),
+    plates.rotateY(Math.PI).translate(0, 0, -0.047),
+    bar.clone().rotateY(Math.PI).translate(0, 0, -0.143),
+  ]);
   const timber = new T.MeshStandardMaterial({
     map: finishes.wood,
     vertexColors: true,
@@ -79,8 +225,7 @@ export function frontDoor(space: Space, finishes: Finishes, approach: boolean) {
     const hinge = new T.Group();
     hinge.position.set(side * pivot, 0, z);
     scene.add(hinge);
-    const wood: T.BufferGeometry[] = [],
-      brass: T.BufferGeometry[] = [];
+    const wood: T.BufferGeometry[] = [];
     // Measure from the meeting edge so both sides use the same joinery.
     const localX = (distance: number) => side * (distance - pivot);
     function rail(
@@ -126,26 +271,21 @@ export function frontDoor(space: Space, finishes: Finishes, approach: boolean) {
     );
     pane.castShadow = false;
 
-    // Pulls and escutcheons on both faces are fixed to the moving stile.
-    for (const face of [-1, 1]) {
-      const x = localX(0.105);
-      for (const y of [0.956, 1.39]) {
-        const mount = new T.CylinderGeometry(0.049, 0.049, 0.018, 20);
-        brass.push(mount.rotateX(Math.PI / 2).translate(x, y, 0.054 * face));
-      }
-      const pull = new T.CatmullRomCurve3([
-        new T.Vector3(x, 0.956, 0.056 * face),
-        new T.Vector3(x, 0.971, 0.128 * face),
-        new T.Vector3(x, 1.025, 0.143 * face),
-        new T.Vector3(x, 1.321, 0.143 * face),
-        new T.Vector3(x, 1.375, 0.128 * face),
-        new T.Vector3(x, 1.39, 0.056 * face),
-      ]);
-      brass.push(new T.TubeGeometry(pull, 20, 0.019, 10));
-    }
-    // Three draw calls per leaf, even up close.
+    // Both sides use a push-to-release fitting. Only the visitor's side
+    // moves in its collars. Batch the fixed pieces into one draw call.
+    const face = approach ? 1 : -1;
+    const x = localX(0.105);
+    const mount = mesh(fixed, metal, x, 1.173, 0, hinge);
+    const handle = mesh(bar, metal, x, 1.173, 0.143 * face, hinge);
+    mount.castShadow = handle.castShadow = false;
+    mount.scale.z = handle.scale.z = face;
+    hinge.userData.grip = (out: T.Vector3, press = 0) => {
+      handle.position.z =
+        face * (0.143 - 0.008 * T.MathUtils.clamp(press, 0, 1));
+      return handle.getWorldPosition(out);
+    };
+
     mesh(mergeGeometries(wood), timber, 0, 0, 0, hinge).castShadow = false;
-    mesh(mergeGeometries(brass), metal, 0, 0, 0, hinge).castShadow = false;
     return hinge;
   }
   const hit = target(

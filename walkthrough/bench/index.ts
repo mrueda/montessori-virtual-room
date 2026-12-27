@@ -1,4 +1,10 @@
+import { directBench } from "./directBench";
+import { plots } from "./plots";
+import { cellModel } from "./cellModel";
+import { fieldNotes, spreadsheet } from "./studio";
+import { piano } from "./piano";
 import { light, gravity, market, rainwater } from "./community";
+import { anatomyLab, plantCell } from "./labs";
 import { isProject } from "../../src/content/en/community";
 import * as T from "three";
 import { activityContent } from "../../src/content/en/activities";
@@ -32,6 +38,13 @@ export const lessons = {
   "land-water-forms": water,
   "world-puzzle-map": world,
   "science-lab": soil,
+  "anatomy-lab": anatomyLab,
+  "plant-cell": plantCell,
+  "cell-model": cellModel,
+  "data-plots": plots,
+  "field-notes": fieldNotes,
+  spreadsheet,
+  piano,
   light,
   gravity,
   market,
@@ -60,13 +73,14 @@ export function createBench(
   let wake = 0;
   surface.root.position.copy(center).sub(new T.Vector3(0.5, -0.014, 0.28));
   scene.add(surface.root);
-  let active: ReturnType<typeof rods> | undefined,
+  let active: (ReturnType<typeof rods> & { dispose?: () => void }) | undefined,
     id: Id,
     checking = false,
     dirty = false,
     playing = false;
   function refresh() {
     if (!active) return;
+    surface.demonstrating = !!active.motion?.step;
     surface.start();
     const { check, demo, complete } = active.render(checking);
     surface.finish();
@@ -99,19 +113,26 @@ export function createBench(
     refresh();
   };
   return {
-    enter(key: string) {
+    enter(key: string, variant?: number) {
       if (!Object.hasOwn(lessons, key))
         throw new Error("Missing worktable lesson " + key);
+      active?.dispose?.();
       id = key as Id;
       checking = false;
-      active = lessons[id](surface, update);
+      active = lessons[id](surface, update, variant);
       update();
     },
     leave() {
       clearTimeout(wake);
+      active?.dispose?.();
       active = undefined;
       surface.dispose();
       notify(null);
+    },
+    demonstration(t: number) {
+      return active?.motion
+        ? directBench(surface, id, active.motion, t, reduced.matches)
+        : undefined;
     },
     demo: () => active?.demo(),
     reset: () => active?.reset(),
@@ -138,12 +159,14 @@ export function createBench(
       if (!dirty && !playing) return false;
       const moving = surface.draw(t, camera, w, h, flying || playing);
       dirty = moving || flying;
-      return moving;
+      return moving || (playing && !paused && !reduced.matches);
     },
     resize() {
       dirty = true;
     },
     dispose() {
+      active?.dispose?.();
+      active = undefined;
       surface.dispose();
       clearTimeout(wake);
       scene.remove(surface.root);

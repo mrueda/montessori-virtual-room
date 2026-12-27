@@ -126,6 +126,25 @@ h2[tabindex="-1"]:focus {
   background: #e5edda;
   border-color: #acbb99;
 }
+a.demo-link {
+  gap: 5px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: #9baa94;
+}
+a.demo-link:hover {
+  text-decoration-color: currentColor;
+}
+@media (max-width: 360px) {
+  .activity-actions .show-me-button {
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .soil a.demo-link {
+    padding-inline: 0;
+  }
+}
 .quantity-exploration {
   background: #fdfcf8;
   border: 1px solid var(--line);

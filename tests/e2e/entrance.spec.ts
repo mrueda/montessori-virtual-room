@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 async function arrive(page: Page, place: "entrance" | "hallway") {
   const school = page.getByRole("main");
   await expect(school).toHaveAttribute("data-place", place, {
-    timeout: 30_000,
+    timeout: 55_000,
   });
   await expect(school).toHaveAttribute("aria-busy", "false", {
     timeout: 30_000,
@@ -25,6 +25,12 @@ test("meet the assistant at the entrance and go inside through the double doors"
   await page.goto(".");
   await expect(page.locator("#opening")).toHaveCount(0, { timeout: 30_000 });
   await arrive(page, "entrance");
+  const entrance = page.getByRole("group", { name: "School entrance" });
+  for (const name of ["Virtual tour", "Enter school"]) {
+    const option = entrance.getByRole("button", { name, exact: true });
+    await expect(option).toBeInViewport({ ratio: 1 });
+    await option.click({ trial: true });
+  }
   await press("Meet the assistant");
   const tours = page.getByRole("dialog", { name: "Guided tours" });
   await expect(tours).toBeVisible();
@@ -52,7 +58,7 @@ test("walk straight up the path and through the front door with the keyboard", a
   page,
 }, info) => {
   test.skip(info.project.name !== "desktop", "Keyboard navigation");
-  test.setTimeout(75_000);
+  test.setTimeout(100_000);
   await page.goto(".");
   await expect(page.locator("#opening")).toHaveCount(0, { timeout: 30_000 });
   await arrive(page, "entrance");

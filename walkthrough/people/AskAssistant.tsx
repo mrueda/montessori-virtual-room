@@ -1,16 +1,25 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { topics } from "../../src/content/en/assistant";
-import { scriptedDirector, type TopicId } from "../../src/people/director";
+import type { TopicId } from "../../src/people/director";
 import "./AskAssistant.css";
 
+export type AnswerVoice = {
+  playing: boolean;
+  play: (topic: TopicId) => void;
+  stop: () => void;
+};
+
 export function AskAssistant({
+  narrate,
+  answers,
   onChoose,
 }: {
+  narrate: boolean;
+  answers: AnswerVoice;
   onChoose: (id: TopicId) => void;
 }) {
   const [selected, select] = useState<TopicId | null>(null);
-  const [question, setQuestion] = useState("");
   const topic = selected && topics[selected];
   const result = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -21,63 +30,34 @@ export function AskAssistant({
     <details
       className="ask-assistant"
       onToggle={(event) => {
-        if (!event.currentTarget.open) {
-          setQuestion("");
-          select(null);
-        } else {
+        if (event.currentTarget.open) {
           event.currentTarget.scrollIntoView({ block: "nearest" });
+        } else {
+          if (selected) answers.stop();
+          select(null);
         }
       }}
     >
-      <summary>Ask the assistant</summary>
-      <p>
-        For parents and educators. Choose a question or write your own to find a
-        prewritten answer. Please leave out personal details.
-      </p>
+      <summary>Questions for Olivia</summary>
       <div className="ask-options">
         {(Object.keys(topics) as TopicId[]).map((id) => (
           <button
             key={id}
             type="button"
             aria-pressed={id === selected}
+            aria-controls="olivia-answer"
             onClick={() => {
-              setQuestion("");
+              if (selected) answers.stop();
               select(id);
+              if (narrate) answers.play(id);
             }}
           >
             {topics[id].title}
           </button>
         ))}
       </div>
-      <form
-        autoComplete="off"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (!question.trim()) return;
-          const match = await scriptedDirector.choose(
-            question,
-            new AbortController().signal,
-          );
-          select(match.topic);
-        }}
-      >
-        <input
-          aria-label="Your question"
-          placeholder="Your question"
-          spellCheck={false}
-          maxLength={240}
-          value={question}
-          onChange={(event) => {
-            setQuestion(event.target.value);
-            select(null);
-          }}
-        />
-        <button type="submit" className="primary" disabled={!question.trim()}>
-          Ask
-        </button>
-      </form>
-      <div ref={result}>
-        <div role="status" aria-atomic="true">
+      <div ref={result} className="ask-result">
+        <div id="olivia-answer" role="status" aria-atomic="true">
           {topic && (
             <p>
               <strong>{topic.title}</strong> {topic.answer}
@@ -85,13 +65,33 @@ export function AskAssistant({
           )}
         </div>
         {selected && topic && (
-          <button
-            type="button"
-            className="primary"
-            onClick={() => onChoose(selected)}
-          >
-            {topic.action} <ArrowRight />
-          </button>
+          <div className="ask-actions">
+            {narrate && (
+              <button
+                type="button"
+                onClick={() =>
+                  answers.playing ? answers.stop() : answers.play(selected)
+                }
+              >
+                {answers.playing ? (
+                  <>
+                    <Pause /> Pause answer
+                  </>
+                ) : (
+                  <>
+                    <Play /> Play answer
+                  </>
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              className="primary"
+              onClick={() => onChoose(selected)}
+            >
+              {topic.action} <ArrowRight />
+            </button>
+          </div>
         )}
       </div>
     </details>

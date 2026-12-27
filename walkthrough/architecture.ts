@@ -6,7 +6,13 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { art, grain, randomSequence, shade, viewOutside } from "./textures";
 export type PointId =
-  Portal | ProjectId | MaterialId | `guide-${number}` | "science-lab";
+  | "class-guide"
+  | "bookshelf"
+  | Portal
+  | ProjectId
+  | MaterialId
+  | `guide-${number}`
+  | "science-lab";
 
 export function createFinishes() {
   const wood = grain(),

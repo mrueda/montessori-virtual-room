@@ -18,7 +18,7 @@ async function openRoom(page: Page, touch = false) {
   }
   await page.goto("walkthrough/?age=3-6y");
   await expect(page.locator("#opening")).toHaveCount(0, { timeout: 30000 });
-  await press("Room sounds");
+  await expect(button("Room sounds")).toHaveAttribute("aria-pressed", "true");
   return { press, take, errors };
 }
 

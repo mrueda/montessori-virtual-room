@@ -79,7 +79,12 @@
   width: 60px;
   height: 60px;
 }
-.community .fruit button:hover,
+.community .fruit button:disabled {
+  cursor: default;
+  opacity: 1;
+  background: #81574a;
+}
+.community .fruit button:enabled:hover,
 .community .coin:hover {
   filter: brightness(1.12);
 }

@@ -19,6 +19,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import MaterialPanel from "../components/MaterialPanel";
+import { GuideLink } from "../components/GuideLink";
 import {
   restoreActivitySession,
   saveActivitySession,
@@ -26,7 +27,7 @@ import {
 import { content } from "../content/en/materials";
 import { activityContent } from "../content/en/activities";
 import { materials } from "../content/materials";
-import type { MaterialId } from "../domain/material";
+import type { AgeGroupId, MaterialId } from "../domain/material";
 import type { ActivityDefinition, ProgressEvent } from "../domain/activity";
 const GuidedDemonstration = lazy(
   () => import("./demonstration/GuidedDemonstration"),
@@ -75,11 +76,13 @@ class ActivityViewBoundary extends Component<
 export default function ActivityHost<S, A>({
   definition,
   materialId,
+  age,
   onExit,
   onProgress,
 }: {
   definition: ActivityDefinition<S, A>;
   materialId: MaterialId;
+  age: AgeGroupId;
   onExit: () => void;
   onProgress: (event: ProgressEvent) => void;
 }) {
@@ -199,6 +202,7 @@ export default function ActivityHost<S, A>({
               <Play size={17} /> Show me
             </button>
           )}
+          <GuideLink id={materialId} age={age} />
           {definition.View3D && (
             <div
               className="dimension-switch"
