@@ -107,16 +107,17 @@ function shower() {
   return drops;
 }
 
-export function campusLighting(scene: T.Scene) {
+export function campusLighting(scene: T.Scene, approach = false) {
   const sun = new T.DirectionalLight();
-  sun.target.position.set(0, 0, -12);
+  sun.target.position.set(0, 0, approach ? 10 : -12);
+  const extent = approach ? 18 : 25;
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, {
-    top: 25,
-    bottom: -25,
-    left: -25,
-    right: 25,
+    top: extent,
+    bottom: -extent,
+    left: -extent,
+    right: extent,
     near: 1,
     far: 69,
   });
@@ -163,9 +164,10 @@ export function campusLighting(scene: T.Scene) {
   });
   let weather: Weather = "morning";
   function set(next: Weather) {
-    weather = next;
+    weather = approach ? "morning" : next;
     const light = skies[weather];
-    sun.position.set(light.x, light.y, light.z);
+    if (approach) sun.position.set(-14, 25, 29);
+    else sun.position.set(light.x, light.y, light.z);
     sun.color.set(light.sun);
     sun.intensity = light.strength;
     hemi.color.set(light.sky);
@@ -176,7 +178,7 @@ export function campusLighting(scene: T.Scene) {
     mist.density = light.density;
     vegetation.forEach((color) => color.set(light.leaves));
     sky.forEach((color) => color.set(light.dome));
-    drops.visible = next === "rain";
+    drops.visible = weather === "rain";
   }
   set(weather);
   return {

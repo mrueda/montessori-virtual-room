@@ -28,9 +28,25 @@ for (const mode of ["3D", "2D"])
     await expect(status).toContainText("80 L collected");
     await press(three ? "Put away" : "Close project");
     await open("Farm shop");
+    const apple = (n: number, picked = false) =>
+      page.getByRole("button", {
+        name: (picked ? "Remove" : "Weigh") + " apple " + n,
+        exact: true,
+      });
+    const weights = [180, 125, 210, 145, 195, 225];
+    for (const [i, weight] of weights.entries()) {
+      await expect(apple(i + 1)).toHaveAccessibleDescription(weight + " g");
+      if (!three) await expect(apple(i + 1)).toHaveText(weight + " g");
+    }
     await press("Zero scale", "Weigh apple 1", "Show me", "Return to my work");
-    await expect(status).toContainText("180 g");
-    await press("Weigh apple 2", "Weigh apple 5", "Price order");
+    await expect(status).toContainText("Scale 180 g. 320 g short.");
+    await expect(apple(1, true)).toHaveAccessibleDescription("180 g");
+    await press("Weigh apple 2", "Weigh apple 5");
+    await expect(status).toContainText("Order 500 g · Scale 500 g.");
+    await press("Weigh apple 4");
+    await expect(status).toContainText("145 g over.");
+    await expect(apple(4, true)).toHaveAccessibleDescription("145 g");
+    await press("Remove apple 4", "Price order");
     for (const coin of ["2.00", "0.50", "0.20", "0.05"])
       await press((three ? "Give " : "") + "€" + coin);
     await expect(status).toContainText("Change returned €2.75");

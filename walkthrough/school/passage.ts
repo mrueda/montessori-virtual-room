@@ -10,6 +10,7 @@ export function passages(
 ) {
   let opening: {
     hinge: T.Group;
+    opposite?: T.Group;
     start: number;
     id: PointId;
     direction: number;
@@ -17,6 +18,7 @@ export function passages(
   function cancel() {
     if (!opening) return;
     opening.hinge.rotation.y = 0;
+    if (opening.opposite) opening.opposite.rotation.y = 0;
     opening = null;
     canvas.style.opacity = "";
   }
@@ -32,6 +34,7 @@ export function passages(
       else
         opening = {
           hinge: hit.userData.hinge,
+          opposite: hit.userData.opposite,
           start: performance.now(),
           id,
           direction: hit.userData.swing ?? 1,
@@ -43,6 +46,8 @@ export function passages(
       const progress = T.MathUtils.clamp((t - opening.start) / 740, 0, 1);
       const swing = T.MathUtils.smoothstep(progress, 0, 0.91);
       opening.hinge.rotation.y = opening.direction * 1.41 * swing;
+      if (opening.opposite)
+        opening.opposite.rotation.y = -opening.hinge.rotation.y;
       canvas.style.opacity = String(
         1 - 0.8 * T.MathUtils.smoothstep(progress, 0.62, 1),
       );

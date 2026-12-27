@@ -1,0 +1,97 @@
+dialog.presentation {
+  position: fixed;
+  inset: auto 0 max(12px, env(safe-area-inset-bottom));
+  width: min(610px, calc(100vw - 24px));
+  margin: 0 auto;
+  padding: 16px 21px;
+  max-height: 56dvh;
+  background: #fffdf6fa;
+  box-shadow: 0 6px 26px #2c403527;
+  overscroll-behavior: contain;
+  user-select: text;
+}
+dialog.presentation::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.presentation small {
+  text-transform: uppercase;
+  font-size: 12px;
+}
+.presentation .dismiss {
+  top: 6px;
+  right: 8px;
+}
+.presentation h2 {
+  margin: 3px 28px 4px 0;
+  font-size: 28px;
+  outline: none;
+}
+.presentation p {
+  margin: 4px 0 8px;
+  line-height: 1.41;
+}
+.lesson-controls,
+.lesson-playback {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lesson-playback input {
+  min-width: 0;
+  flex: 1;
+  accent-color: #345d46;
+  height: 42px;
+}
+.lesson-controls button:not(.primary),
+.lesson-playback button {
+  background: #e8ecdf;
+  padding: 0;
+}
+.lesson-controls button:hover,
+.lesson-playback button:hover {
+  filter: brightness(0.93);
+}
+.lesson-controls .primary {
+  margin-left: auto;
+  padding: 0 18px;
+  font-weight: 600;
+}
+.lesson-controls .lesson-try {
+  padding: 0 15px !important;
+}
+.lesson-playback {
+  margin-bottom: 6px;
+}
+@media (max-width: 510px), (max-height: 550px) {
+  dialog.presentation {
+    padding: 12px 14px;
+  }
+  .presentation h2 {
+    font-size: 24px;
+  }
+  .presentation p {
+    font-size: 15px;
+  }
+  .lesson-controls .primary {
+    padding: 0 12px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  dialog.presentation {
+    inset: 0 0 0 auto;
+    margin: 0;
+    width: min(350px, 46vw);
+    max-height: 100dvh;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .presentation[open] {
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+  }
+  .lesson-controls .primary svg {
+    display: none;
+  }
+}

@@ -61,7 +61,9 @@ const coreContent: Partial<Record<MaterialId, MaterialContent>> = {
     adultNote:
       "Allow time for comparison and experimentation. Avoid pointing out each mismatch; the fit provides information.",
     reviewStatus: "draft",
-    sources: [],
+    sources: [
+      "https://montessoriacademy.com.au/material-spotlight-knobbed-cylinders/",
+    ],
   },
   pouring: {
     narration: narration.pouring,
@@ -137,7 +139,7 @@ const coreContent: Partial<Record<MaterialId, MaterialContent>> = {
     adultNote:
       "Start with a small set. Screens and lighting affect color appearance; adapt for differences in color vision.",
     reviewStatus: "draft",
-    sources: [],
+    sources: ["https://montessoricommons.cc/the-colour-tablets/"],
   },
   "red-rods": {
     narration: narration["red-rods"],

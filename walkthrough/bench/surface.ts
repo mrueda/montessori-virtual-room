@@ -378,6 +378,7 @@ export class Surface {
       : null;
     this.keys.add(key);
     this.hits.set(key, { button, x, z, w, d, y });
+    return button;
   }
   draw(
     t: number,

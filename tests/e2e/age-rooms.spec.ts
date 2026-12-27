@@ -58,6 +58,9 @@ test("home remembers 2D and keeps guide and activity links accessible", async ({
     "One desktop visit covers stored preferences",
   );
   await page.goto(".");
+  await expect(page.getByLabel("Change classroom")).toHaveValue("entrance", {
+    timeout: 30_000,
+  });
   await page.getByRole("link", { name: "Lightweight 2D" }).click();
   await expect(page.locator(".material-card")).toHaveCount(14);
   await expect(page.locator("canvas")).toHaveCount(0);
@@ -96,7 +99,7 @@ test("garden birds are optional and pause during narration", async ({
   page.on("request", (req) => {
     if (req.url().endsWith("garden.mp3")) requests.push(req.url());
   });
-  await page.goto(".");
+  await page.goto("walkthrough/?age=3-6y");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await expect(page.locator("#opening")).toHaveCount(0);

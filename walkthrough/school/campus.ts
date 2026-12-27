@@ -9,6 +9,12 @@ import { doors, threshold, hallWidth } from "./layout";
 import { buildIrrigation } from "./irrigation";
 import { campusLighting } from "./atmosphere";
 import { housePlants } from "../interior/plant";
+import { porch } from "./porch";
+import { frontDoor } from "./frontDoor";
+import { entrance } from "./entrance";
+import { skyDome } from "./grounds";
+import { mountGuide, guideSpot } from "./guide";
+import { loadPanorama } from "../interior/finishes";
 import { buildYard } from "./yard";
 
 function plaque(name: string, ages: string) {
@@ -30,7 +36,7 @@ function plaque(name: string, ages: string) {
   return texture;
 }
 
-function hallway(space: Space, finishes: Finishes) {
+function hallway(space: Space, finishes: Finishes, approach = false) {
   const { wood, cloth } = finishes;
   const plant = housePlants(space, finishes);
   const { box, board, mesh, target, frame, cyl, block, contact } = space;
@@ -200,14 +206,17 @@ function hallway(space: Space, finishes: Finishes) {
       cyl(0, 2.694, z, 0.319, 0.319, 0.012, "#fff9e6");
     }
   }
-  box(0, 1.81, 8.6, 5.44, 3.62, 0.2, trim);
-  box(0, 0.46, 8.46, 5.15, 0.92, 0.08, green);
-  board(0, 0.95, 8.435, 5.1, 0.095, 0.102, "#758c75");
-  frame(0, 1.95, 8.45, 1.68, 1.29, "pines", Math.PI);
-  for (const x of [-1.76, 1.76]) {
-    plant(x, 0, 7.85, 2.18);
-    block(x, 7.85, 0.56, 0.58);
+  // Keep the paired leaves and the passage clear on both sides.
+  box(0, 3.3, 8.42, 2.84, 0.64, 0.2, trim);
+  for (const s of [-1, 1]) {
+    box(2.07 * s, 1.81, 8.42, 1.3, 3.62, 0.2, trim);
+    box(1.985 * s, 0.46, 8.29, 1.13, 0.92, 0.06, green);
+    for (const y of [0.08, 0.95])
+      board(1.985 * s, y, 8.263, 1.13, 0.095, 0.102, "#758c75");
+    plant(2.03 * s, 0, 7.79, 1.72);
+    block(2.03 * s, 7.79, 0.51, 0.51);
   }
+  frontDoor(space, finishes, approach);
   for (const id of ["yard", "hallway"] as const)
     target(id, 0, 2.6, threshold, 3, 0.77, 0.15);
 }
@@ -215,17 +224,44 @@ function hallway(space: Space, finishes: Finishes) {
 export function prepareCampus(
   scene: T.Scene,
   finishes: Finishes,
-  redraw?: () => void,
+  redraw: () => void = () => {},
+  approach = false,
 ) {
   const space = buildSpace(scene, finishes);
-  hallway(space, finishes);
-  buildYard(space, finishes, redraw);
-  const irrigation = buildIrrigation(space, finishes);
+  hallway(space, finishes, approach);
+  if (approach) {
+    entrance(space, finishes);
+    skyDome(space, finishes, 15);
+    space.block(guideSpot.x, guideSpot.z, 0.6, 0.5);
+    space.target("guide", guideSpot.x, 0.91, guideSpot.z, 0.64, 1.82, 0.48);
+    // Glimpse the garden through the hallway as the doors swing in.
+    void loadPanorama(finishes).then(redraw);
+    const garden = new T.PlaneGeometry(6.6, 3.8);
+    const uv = garden.attributes.uv;
+    for (let i = 0; i < uv.count; i++)
+      uv.setXY(
+        i,
+        0.5 + (uv.getX(i) - 0.5) * 0.28,
+        0.5 + (uv.getY(i) - 0.5) * 0.24,
+      );
+    space.mesh(
+      garden,
+      new T.MeshBasicMaterial({ map: finishes.outside() }),
+      0,
+      1.68,
+      -9.5,
+    ).castShadow = false;
+  } else {
+    buildYard(space, finishes, redraw);
+    porch(space, finishes, redraw);
+  }
+  const irrigation = approach ? null : buildIrrigation(space, finishes);
   space.finish(7);
-  const atmosphere = campusLighting(scene);
+  const atmosphere = campusLighting(scene, approach);
   return {
     hits: space.hits,
     obstacles: space.obstacles,
+    guide: approach ? mountGuide(scene, redraw) : null,
     irrigation,
     atmosphere,
   };

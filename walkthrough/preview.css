@@ -899,6 +899,18 @@ dialog.observation::backdrop {
   border-radius: 17px;
   translate: var(--label-shift, 0) 0;
 }
+.doorway:is([data-anchor="front-door"], [data-anchor="front-exit"]) .label {
+  width: max-content;
+  white-space: nowrap;
+  max-width: none;
+  gap: 7px;
+  font-size: 15px;
+  padding: 11px 16px;
+  border-radius: 30px;
+}
+.marker[data-anchor="guide"]:not(:hover):not(:focus-visible) .dot {
+  opacity: 0;
+}
 .school-map {
   margin-top: 20px;
   display: grid;

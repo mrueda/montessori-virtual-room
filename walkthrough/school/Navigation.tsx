@@ -13,9 +13,11 @@ type Visit = (id: Portal) => void;
 
 export function DoorMarkers({
   campus,
+  approach,
   visit,
 }: {
   campus: boolean;
+  approach: boolean;
   visit: Visit;
 }) {
   if (!campus)
@@ -34,8 +36,47 @@ export function DoorMarkers({
         </span>
       </button>
     ));
+  if (approach)
+    return (
+      <>
+        <button
+          hidden
+          className="marker featured doorway"
+          data-anchor="front-door"
+          aria-label="Enter school"
+          onClick={() => visit("front-door")}
+        >
+          <span className="dot" />
+          <span className="label">
+            <DoorOpen /> Enter school
+          </span>
+        </button>
+        <button
+          hidden
+          className="marker doorway"
+          data-anchor="guide"
+          aria-label="Meet the assistant"
+          onClick={() => visit("guide")}
+        >
+          <span className="dot" />
+          <span className="label">Guided tours</span>
+        </button>
+      </>
+    );
   return (
     <>
+      <button
+        hidden
+        className="marker featured doorway"
+        data-anchor="front-exit"
+        aria-label="Go to the front entrance"
+        onClick={() => visit("front-exit")}
+      >
+        <span className="dot" />
+        <span className="label">
+          <DoorOpen /> Front entrance
+        </span>
+      </button>
       {doors.map(({ age, name, ages }) => (
         <button
           key={age}
@@ -123,6 +164,13 @@ export function SchoolMap({
           </button>
         )),
       )}
+      <button
+        className="map-yard"
+        aria-current={current.place === "entrance" ? "location" : undefined}
+        onClick={() => visit("entrance")}
+      >
+        <DoorOpen /> Front entrance
+      </button>
     </nav>
   );
 }

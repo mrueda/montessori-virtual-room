@@ -73,9 +73,8 @@ export function message(s: State, check = false) {
       `Order ${s.order} g · Scale ${r.net} g. ` +
       (!diff
         ? "Ready to price at €4.50/kg."
-        : check
-          ? `${Math.abs(diff)} g ${diff > 0 ? "short" : "over"}. Tap an apple to move it.`
-          : "Tap apples to add or remove them.")
+        : `${Math.abs(diff)} g ${diff > 0 ? "short" : "over"}.` +
+          (check ? " Tap an apple to add or remove it." : ""))
     );
   }
   if (isComplete(s))

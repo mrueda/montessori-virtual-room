@@ -187,3 +187,41 @@
     display: none;
   }
 }
+.tour-lessons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.tour-lessons h3 {
+  grid-column: 1/-1;
+  font-size: 17px;
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+.tour-lessons button,
+.watch-guide {
+  padding: 8px 12px;
+  border-radius: 17px;
+  background: #dce8d1;
+  color: #274332;
+  font-size: 15px;
+  font-weight: 600;
+}
+.tour-lessons svg,
+.watch-guide svg {
+  width: 16px;
+  flex-shrink: 0;
+}
+.tour-menu .tour-options {
+  margin-top: 6px;
+}
+@media (max-width: 370px) {
+  .tour-lessons button {
+    padding: 6px;
+  }
+}
+@media (max-height: 485px) {
+  .visit-tools .watch-guide {
+    display: none;
+  }
+}

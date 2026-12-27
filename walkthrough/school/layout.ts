@@ -2,10 +2,18 @@ import { rooms, type AvailableAgeGroup } from "../../src/content/materials";
 
 import { isAgeGroup } from "../../src/domain/material";
 
-export type Place = "room" | "hallway" | "yard";
+export type Place = "entrance" | "room" | "hallway" | "yard";
 export type Destination = { age: AvailableAgeGroup; place: Place };
 export type Portal =
-  "exit-left" | "exit-right" | "yard" | "hallway" | AvailableAgeGroup;
+  | "entrance"
+  | "front-door"
+  | "front-exit"
+  | "guide"
+  | "exit-left"
+  | "exit-right"
+  | "yard"
+  | "hallway"
+  | AvailableAgeGroup;
 export type Pose = { x: number; z: number; yaw: number; pitch: number };
 export type Region = { minX: number; maxX: number; minZ: number; maxZ: number };
 
@@ -42,7 +50,12 @@ export function schoolPlace(search: string): Destination {
   const place = params.get("place");
   return {
     age: isAgeGroup(age) ? age : "3-6y",
-    place: place === "hallway" || place === "yard" ? place : "room",
+    place:
+      place === "hallway" || place === "yard" || place === "entrance"
+        ? place
+        : !place && !age
+          ? "entrance"
+          : "room",
   };
 }
 export function schoolUrl({ age, place }: Destination) {
@@ -50,13 +63,16 @@ export function schoolUrl({ age, place }: Destination) {
 }
 
 export function canStand(
-  outsideClass: boolean,
+  place: Place,
   obstacles: Region[],
   x: number,
   z: number,
 ) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
-  if (outsideClass) {
+  if (place === "entrance") {
+    if (z <= 8.9 || z >= 23.45 || Math.abs(x) >= 15) return false;
+    if (z < 12.35 && Math.abs(x) >= 2.35) return false;
+  } else if (place !== "room") {
     // The building fills the south side of the garden. There is one opening
     // through the facade, connecting the hallway to the patio.
     if (z <= -33.2 || z >= 8.1 || Math.abs(x) >= 16.3) return false;
@@ -68,15 +84,19 @@ export function canStand(
 }
 
 export function doorAhead(
-  campus: boolean,
+  place: Place,
   x: number,
   z: number,
   dx: number,
   dz: number,
 ): Portal | undefined {
-  if (!campus) {
+  if (place === "entrance") {
+    if (dz < 0 && z + dz <= 8.95 && Math.abs(x) < 1.24) return "front-door";
+  } else if (place === "room") {
     if (dz > 0 && z + dz >= 4.37)
       return exitDoors.find((door) => Math.abs(x - door.x) < 0.51)?.id;
+  } else if (dz > 0 && z + dz >= 8.05 && Math.abs(x) < 1.24) {
+    return "front-exit";
   } else if (
     z > threshold &&
     Math.abs(x + dx) >= hallWidth - 0.39 &&
@@ -106,10 +126,12 @@ export function readReturn(
     const data = JSON.parse(sessionStorage.getItem(returnKey) ?? "null");
     if (
       data?.age === age &&
-      ["room", "hallway", "yard"].includes(data.place) &&
+      ["room", "hallway", "yard", "entrance"].includes(data.place) &&
       [data.x, data.z, data.pitch, data.yaw].every(Number.isFinite) &&
-      (data.place === "room" || zone(data.z) === data.place) &&
-      canStand(data.place !== "room", [], data.x, data.z) &&
+      (data.place === "room" ||
+        data.place === "entrance" ||
+        zone(data.z) === data.place) &&
+      canStand(data.place, [], data.x, data.z) &&
       data.pitch >= -1.13 &&
       data.pitch <= 0.77
     )
@@ -120,8 +142,9 @@ export function readReturn(
 }
 
 // Looking north through the doors, the first few metres of paving stay
-// clear. These two arrival points are also the recenter positions.
-export function arrival(place: "hallway" | "yard"): Pose {
+// clear. The arrival points are also the recenter positions.
+export function arrival(place: Exclude<Place, "room">): Pose {
+  if (place === "entrance") return { x: 0, z: 20.5, yaw: 0, pitch: -0.01 };
   return { x: 0, z: place === "yard" ? -10.45 : 7.65, yaw: 0, pitch: -0.095 };
 }
 export function leavingRoom(age: AvailableAgeGroup): Pose {

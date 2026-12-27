@@ -1,0 +1,42 @@
+.ask-assistant {
+  border-top: 1px solid #d5dacd;
+}
+.ask-assistant summary {
+  padding: 12px 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.tour-menu .ask-assistant p {
+  display: block;
+  margin: 0 0 10px;
+}
+.ask-options,
+.ask-assistant form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.ask-options button {
+  text-align: left;
+  font-size: 15px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: #f0eee3;
+}
+.ask-assistant input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 14px;
+  border: 1px solid #859984;
+  font: inherit;
+  color: inherit;
+  padding: 8px 10px;
+}
+.ask-assistant input:focus-visible {
+  outline: 3px solid #295d92;
+}
+.ask-assistant strong {
+  display: block;
+  color: #2c4035;
+}

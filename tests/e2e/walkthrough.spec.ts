@@ -1,8 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-test("the five in-room materials can be worked with and put away", async ({
-  page,
-}, info) => {
+async function openRoom(page: Page, touch = false) {
   test.setTimeout(180_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -10,7 +8,7 @@ test("the five in-room materials can be worked with and put away", async ({
     page.getByRole("button", { name, exact: true });
   async function press(name: string) {
     const target = button(name);
-    if (info.project.use.hasTouch) await target.tap();
+    if (touch) await target.tap();
     else await target.click();
   }
   async function take(name: string) {
@@ -18,9 +16,19 @@ test("the five in-room materials can be worked with and put away", async ({
     await press(name);
     await press(name === "Pink Tower" ? "Go to the mat" : "Take to table");
   }
-  await page.goto(".");
+  await page.goto("walkthrough/?age=3-6y");
   await expect(page.locator("#opening")).toHaveCount(0, { timeout: 30000 });
   await press("Room sounds");
+  return { press, take, errors };
+}
+
+test("work with the dressing frame and pouring exercise and put them away", async ({
+  page,
+}, info) => {
+  const { press, take, errors } = await openRoom(
+    page,
+    info.project.use.hasTouch,
+  );
   await take("Dressing Frame");
   for (let i = 1; i <= 4; i++) await press("Unfasten button " + i);
   await press("Open fabric");
@@ -47,6 +55,17 @@ test("the five in-room materials can be worked with and put away", async ({
   await press("Upright");
   await press("Return pitcher");
   await press("Put away");
+  await expect(page.getByLabel("Change classroom")).toHaveValue("3-6y");
+  expect(errors).toEqual([]);
+});
+
+test("work with the color tablets, cylinder blocks and Pink Tower and put them away", async ({
+  page,
+}, info) => {
+  const { press, take, errors } = await openRoom(
+    page,
+    info.project.use.hasTouch,
+  );
   await take("Color Tablets");
   for (const color of ["yellow", "red", "blue"]) {
     await press("Choose " + color + " tablet 1");

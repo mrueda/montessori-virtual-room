@@ -11,7 +11,7 @@ const up = new T.Vector3(0, 1, 0);
 
 // Model leaves and petals together. Even the whole strip of wildflowers
 // needs only one indexed mesh, with a different tint at each stem and tip.
-function flowers(space: Space) {
+export function flowers(space: Space) {
   const rand = randomSequence(442);
   const position: number[] = [],
     color: number[] = [],

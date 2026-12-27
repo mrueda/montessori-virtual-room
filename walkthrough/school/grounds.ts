@@ -17,11 +17,7 @@ function tiled(m: T.Mesh, metres: number) {
   m.castShadow = false;
 }
 
-export function grounds(space: Space, finishes: Finishes) {
-  const { box, cyl, mesh } = space;
-  const rand = randomSequence(742);
-  const stone = finishes.texture(limestone);
-  const grass = finishes.texture(lawnTexture);
+export function skyDome(space: Space, finishes: Finishes, z: number) {
   const sky = new T.Mesh(
     new T.SphereGeometry(66, 48, 32),
     new T.MeshBasicMaterial({
@@ -32,9 +28,17 @@ export function grounds(space: Space, finishes: Finishes) {
       depthWrite: false,
     }),
   );
-  sky.position.set(0, 0, -18);
+  sky.position.set(0, 0, z);
   sky.renderOrder = 10;
   space.scene.add(sky);
+}
+
+export function grounds(space: Space, finishes: Finishes) {
+  const { box, cyl, mesh } = space;
+  const rand = randomSequence(742);
+  const stone = finishes.texture(limestone);
+  const grass = finishes.texture(lawnTexture);
+  skyDome(space, finishes, -18);
   // A continuous surface outside the fence carries the orchard to the horizon.
   tiled(box(0, -0.17, -22, 96, 0.26, 80, "#edf7db", grass), 3.4);
   const grout = box(0, -0.04, -11.5, 34, 0.052, 6, "#957f6d");

@@ -15,6 +15,8 @@ import {
   type StopId,
   type Tour,
 } from "../../src/content/en/tours";
+import { AskAssistant } from "../people/AskAssistant";
+import type { PresentationId } from "../../src/content/en/presentations";
 import type { PointId } from "../architecture";
 import type { Destination, Pose } from "../school/layout";
 import { viewpoints } from "./viewpoints";
@@ -22,13 +24,21 @@ import "./tour.css";
 
 type Props = {
   busy: boolean;
+  onPresent: (id: PresentationId, audio: boolean) => void;
   onVisit: (destination: Destination, pose: Pose) => void;
   onSpeak: (playing: boolean) => void;
   onClose: () => void;
   onTry: (activity: PointId) => void;
 };
 
-export function GuidedTour({ busy, onVisit, onSpeak, onClose, onTry }: Props) {
+export function GuidedTour({
+  busy,
+  onVisit,
+  onSpeak,
+  onClose,
+  onTry,
+  onPresent,
+}: Props) {
   const [tour, setTour] = useState<Tour | null>(null);
   const [index, setIndex] = useState(0);
   const [narrate, setNarrate] = useState(true);
@@ -207,7 +217,7 @@ export function GuidedTour({ busy, onVisit, onSpeak, onClose, onTry }: Props) {
         </>
       ) : (
         <>
-          <small>Montessori Virtual Room</small>
+          <small>Open house for families</small>
           <h2 id="tour-heading" ref={heading} tabIndex={-1}>
             Guided tours
           </h2>
@@ -219,6 +229,28 @@ export function GuidedTour({ busy, onVisit, onSpeak, onClose, onTry }: Props) {
               onChange={(e) => setNarrate(e.target.checked)}
             />
           </label>
+          <div className="tour-lessons">
+            <h3>Watch a Montessori guide</h3>
+            <button
+              disabled={busy}
+              onClick={() => onPresent("cylinder-blocks", narrate)}
+            >
+              Cylinder Blocks <Play />
+            </button>
+            <button
+              disabled={busy}
+              onClick={() => onPresent("color-tablets", narrate)}
+            >
+              Color Tablets <Play />
+            </button>
+          </div>
+          <AskAssistant
+            onChoose={(topic) => {
+              if (topic === "intro") onPresent("cylinder-blocks", narrate);
+              else
+                go(tours[{ school: 0, three: 1, help: 2, math: 3 }[topic]], 0);
+            }}
+          />
           <div className="tour-options">
             {tours.map((route) => (
               <button
@@ -234,7 +266,10 @@ export function GuidedTour({ busy, onVisit, onSpeak, onClose, onTry }: Props) {
               </button>
             ))}
           </div>
-          <p>Move at your own pace. Each stop includes a transcript.</p>
+          <p>
+            Each stop has a transcript. Presentations are drafts for educator
+            review.
+          </p>
         </>
       )}
     </dialog>

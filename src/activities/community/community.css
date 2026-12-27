@@ -35,12 +35,14 @@
   font: bold 22px monospace;
 }
 .community .fruit {
-  min-height: 62px;
+  min-height: 74px;
   background: #eddec1;
   border-radius: 14px;
-  padding: 8px;
+  padding: 14px 8px 8px;
+  row-gap: 14px;
 }
 .community .fruit button,
+.community .fruit button:hover,
 .community .coin {
   background: #a73527;
   border-radius: 50%;
@@ -48,6 +50,28 @@
   color: white;
   font-weight: bold;
   box-shadow: inset -4px -5px 5px #34190636;
+}
+.community .fruit button,
+.community .fruit button:hover {
+  position: relative;
+  width: clamp(72px, 20vw, 92px);
+  min-height: 52px;
+  padding: 0 4px;
+  border-radius: 43% 43% 48% 48%;
+  font:
+    700 17px/1.2 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.community .fruit button::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% - 3px);
+  left: 50%;
+  width: 18px;
+  height: 10px;
+  border-radius: 95% 0;
+  background: #3d622e;
 }
 .community .coin {
   background: #f4cd76;

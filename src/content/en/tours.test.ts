@@ -25,7 +25,7 @@ describe("guided tours", () => {
         destination: { age, place },
         pose: { x, z, pitch, yaw },
       } = viewpoints[id];
-      expect(canStand(place !== "room", [], x, z), id).toBe(true);
+      expect(canStand(place, [], x, z), id).toBe(true);
       if (place !== "room") expect(zone(z), id).toBe(place);
       expect(Number.isFinite(yaw) && pitch >= -1.13 && pitch <= 0.77, id).toBe(
         true,

@@ -154,16 +154,17 @@ function Project({ id, close }: { id: ProjectId; close: () => void }) {
                 <h3>{title}</h3>
                 <div className="project-row fruit">
                   {apples.map(
-                    (_, i) =>
+                    (weight, i) =>
                       s.picked.includes(i) === !!j && (
                         <button
                           key={i}
                           aria-label={
                             (j ? "Remove" : "Weigh") + " apple " + (i + 1)
                           }
+                          aria-description={weight + " g"}
                           onClick={() => act(`apple-${i}`)}
                         >
-                          {i + 1}
+                          {weight} g
                         </button>
                       ),
                   )}

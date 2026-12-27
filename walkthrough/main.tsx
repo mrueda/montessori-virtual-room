@@ -1,3 +1,5 @@
+import type { PresentationId } from "../src/content/en/presentations";
+import { Presentation } from "./people/Presentation";
 import { isProject, projectIds, projects } from "../src/content/en/community";
 import ProjectLink from "../src/components/ProjectLink";
 import { roomLink, rememberView } from "../src/navigation/roomView";
@@ -105,14 +107,16 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
   const { age } = entry.destination;
   const [place, setPlace] = useState(entry.destination.place);
   const campus = entry.destination.place !== "room";
+  const approach = entry.destination.place === "entrance";
   const environment = rooms[age];
   const selection = campus
     ? []
     : materialsForRoom(environment).map((m) => m.id);
   const places = campus ? [] : (environment.guide?.points ?? []);
   const adolescent = !campus && age === "12-18y";
-  const name =
-    place === "yard"
+  const name = approach
+    ? "School entrance"
+    : place === "yard"
       ? "Schoolyard"
       : place === "hallway"
         ? "School hallway"
@@ -121,6 +125,11 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
   const [weather, setWeather] = useState<Weather>("morning");
   const [changing, setChanging] = useState(false);
   const [tour, setTour] = useState(false);
+  const [presentation, setPresentation] = useState<{
+    id: PresentationId;
+    audio: boolean;
+  } | null>(null);
+  const presenting = !!presentation;
   const toursButton = useRef<HTMLButtonElement>(null);
   const harvestButton = useRef<HTMLButtonElement>(null);
   const inTour = useRef(false);
@@ -170,7 +179,12 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
       history.replaceState({ pose: api.current?.viewpoint() }, "");
       history.pushState(null, "", schoolUrl(destination));
     }
-    if (campus && destination.place !== "room" && age === destination.age) {
+    if (
+      campus &&
+      !approach &&
+      (destination.place === "hallway" || destination.place === "yard") &&
+      age === destination.age
+    ) {
       api.current?.travelTo(destination.place, pose);
       return;
     }
@@ -181,6 +195,14 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
   }
   function visit(id: PointId) {
     if (id === "rainwater" && campus) api.current?.go("irrigation");
+    else if (id === "front-door") navigate({ age, place: "hallway" });
+    else if (id === "front-exit")
+      navigate(
+        { age, place: "entrance" },
+        { x: 0, z: 9.5, yaw: Math.PI, pitch: -0.07 },
+      );
+    else if (id === "guide") setTour(true);
+    else if (id === "entrance") navigate({ age, place: "entrance" });
     else if (isAgeGroup(id)) navigate({ age: id, place: "room" });
     else if (id === "exit-left" || id === "exit-right")
       navigate({ age, place: "hallway" }, leavingRoom(age));
@@ -200,6 +222,23 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
     if (destination === "yard")
       navigate({ age: "12-18y", place: "yard" }, irrigationPose);
     else navigate({ age: "12-18y", place: "room" });
+  }
+  function startLesson(id: PresentationId, audio: boolean) {
+    setTour(false);
+    close();
+    if (campus || age !== "3-6y") navigate({ age: "3-6y", place: "room" });
+    else api.current?.dismiss();
+    setPresentation({ id, audio });
+  }
+  function finishLesson(tryMaterial = false) {
+    setPresentation(null);
+    if (tryMaterial && presentation) {
+      api.current?.inspect(presentation.id);
+      api.current?.beginTable();
+    } else
+      requestAnimationFrame(() =>
+        toursButton.current?.focus({ preventScroll: true }),
+      );
   }
   function endTour() {
     inTour.current = false;
@@ -296,6 +335,7 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
   }, [view]);
   useEffect(() => {
     function restore(e: PopStateEvent) {
+      setPresentation(null);
       endTour();
       nextProject.current = null;
       if (!location.hash)
@@ -346,10 +386,12 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
     api.current?.setWeather(weather);
   }, [entry, weather]);
   useEffect(() => {
-    api.current?.pause(tour || help || notes || library || point !== null);
+    api.current?.pause(
+      presenting || tour || help || notes || library || point !== null,
+    );
     if (help || notes || library || point !== null) dialog.current?.showModal();
     else dialog.current?.close();
-  }, [help, notes, library, point, tour, entry]);
+  }, [help, notes, library, point, tour, entry, presenting]);
   useEffect(() => {
     setPlaying(false);
     audio.current?.pause();
@@ -381,15 +423,16 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
       />
       <div
         className="overlays"
-        hidden={tour}
+        hidden={tour || presenting}
         ref={overlay}
-        key={campus ? "campus" : age}
+        key={approach ? "entrance" : campus ? "campus" : age}
       >
         <DoorMarkers
           campus={campus}
+          approach={approach}
           visit={(id) => api.current?.interact(id)}
         />
-        {campus && (
+        {campus && !approach && (
           <button
             className="marker featured doorway"
             hidden
@@ -502,8 +545,19 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
           </button>
         ))}
       </div>
+      {presentation && !changing && api.current && (
+        <Presentation
+          id={presentation.id}
+          narrate={presentation.audio}
+          present={api.current.present}
+          onClose={() => finishLesson()}
+          onTry={() => finishLesson(true)}
+          onSpeak={setPlaying}
+        />
+      )}
       {tour && (
         <GuidedTour
+          onPresent={startLesson}
           busy={changing}
           onVisit={(dest, pose) => navigate(dest, pose, "tour")}
           onSpeak={setPlaying}
@@ -517,7 +571,7 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
           onClose={() => api.current?.go("room")}
         />
       )}
-      <header hidden={view === "irrigation"}>
+      <header hidden={presenting || view === "irrigation"}>
         <div className="identity glass">
           {room ? (
             <img src={base + "brand/mark.svg"} alt="" />
@@ -559,10 +613,16 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
                     onChange={(event) => {
                       const id = event.target.value;
                       event.target.blur();
-                      if (isAgeGroup(id) || id === "yard" || id === "hallway")
+                      if (
+                        isAgeGroup(id) ||
+                        id === "yard" ||
+                        id === "hallway" ||
+                        id === "entrance"
+                      )
                         visit(id);
                     }}
                   >
+                    <option value="entrance">School entrance</option>
                     <option value="hallway">School hallway</option>
                     <option value="yard">Schoolyard</option>
                     {Object.entries(rooms).map(([id, r]) => (
@@ -668,7 +728,7 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
           </a>
         </div>
       </header>
-      {room && !inspecting && !tour && (
+      {room && !inspecting && !tour && !presenting && (
         <>
           <div
             className="turn-controls"
@@ -715,6 +775,15 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
               <Headphones />
               Guided tours
             </button>
+            {approach && (
+              <button
+                className="watch-guide"
+                onClick={() => startLesson("cylinder-blocks", true)}
+              >
+                <Play />
+                Watch a lesson
+              </button>
+            )}
             {place === "yard" && (
               <button
                 ref={harvestButton}
@@ -736,7 +805,11 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
             </button>
             <button
               className="passage-link"
-              onClick={() => visit(place === "hallway" ? "yard" : "hallway")}
+              onClick={() =>
+                approach
+                  ? api.current?.interact("front-door")
+                  : visit(place === "hallway" ? "yard" : "hallway")
+              }
             >
               {place === "hallway" ? (
                 <>
@@ -836,6 +909,15 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
               </button>
             )}
           </div>
+          {(inspecting === "cylinder-blocks" ||
+            inspecting === "color-tablets") && (
+            <button
+              className="setup-mat"
+              onClick={() => startLesson(inspecting, true)}
+            >
+              <Play /> Watch the guide
+            </button>
+          )}
           {shelf && state.stack.length === 0 && (
             <button
               className="setup-mat"
@@ -1209,9 +1291,11 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
               marker to explore.
             </p>
             <p>
-              {campus
-                ? "Go through a classroom door or walk outside to the schoolyard. The school map takes you straight to a room."
-                : "Use the doors behind you or choose Hallway to visit another room or the schoolyard."}
+              {approach
+                ? "Walk up the path to enter the school. Tap the assistant to find a lesson or ask a question."
+                : campus
+                  ? "Go through a classroom door or walk outside to the schoolyard. The school map takes you straight to a room."
+                  : "Use the doors behind you or choose Hallway to visit another room or the schoolyard."}
             </p>
             <p>Hold a walking arrow to keep moving.</p>
             <p>

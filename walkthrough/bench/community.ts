@@ -128,15 +128,16 @@ function shop(p: Surface, s: State, act: Move) {
   p.box(238, 280, 432, 500, 24, "#a67041");
   p.box(238, 280, 398, 465, 9, wood, 24);
   p.box(737, 284, 463, 485, 36, "#54837c");
-  p.disk(737, 220, 184, 30, "#bac8bd", 36);
-  p.disk(737, 220, 172, 8, ivory, 66);
+  p.disk(737, 229, 184, 30, "#bac8bd", 36);
+  p.disk(737, 229, 172, 8, ivory, 66);
   p.box(737, 455, 354, 90, 10, "#16352f", 36);
   p.label(r.net + " g", 737, 455, 57, 48, "#dcfac2");
   apples.forEach((weight, i) => {
     const picked = s.picked.includes(i),
-      x = (picked ? 737 : 238) + (i % 2 ? 1 : -1) * (picked ? 68 : 98),
-      z = (picked ? 220 : 280) + (Math.floor(i / 2) - 1) * (picked ? 104 : 150);
+      x = (picked ? 737 : 238) + (i % 2 ? 1 : -1) * (picked ? 88 : 98),
+      z = (picked ? 243 : 271) + (Math.floor(i / 2) - 1) * (picked ? 111 : 150);
     const y = picked ? 74 : 33;
+    const grams = weight + " g";
     p.piece("fruit" + i, x, z, y, () => {
       const size = 43 + (weight - 125) * 0.09;
       p.ball(
@@ -149,16 +150,30 @@ function shop(p: Surface, s: State, act: Move) {
       const leaf = p.ball(14, -6, 12, "#577939", size * 2);
       leaf.scale.set(1.6, 0.38, 0.76);
       leaf.rotation.y = 0.35;
+      // Attach the tag to the fruit, including during the demonstration
+      // when the transparent interaction buttons are hidden.
+      p.print("weight-" + weight, 0, 40, 154, 54, size * 2 + 5, (c) => {
+        c.fillStyle = ink;
+        c.beginPath();
+        c.roundRect(0, 0, 154, 54, 18);
+        c.fill();
+        c.fillStyle = ivory;
+        c.font = "700 41px system-ui, sans-serif";
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.fillText(grams, 77, 25, 137);
+      });
     });
-    p.hit(
+    const button = p.hit(
       (picked ? "Remove" : "Weigh") + " apple " + (i + 1),
       x,
-      z,
-      picked ? 119 : 172,
-      picked ? 98 : 138,
+      z + 10,
+      picked ? 165 : 182,
+      picked ? 106 : 139,
       () => act(`apple-${i}`),
-      y + 50,
+      y + 80,
     );
+    button.setAttribute("aria-description", grams);
   });
 }
 function project(id: ProjectId) {
