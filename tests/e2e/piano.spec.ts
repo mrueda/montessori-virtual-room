@@ -14,7 +14,10 @@ for (const mode of ["2D", "3D"]) {
       const start = AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start = function (...args) {
         const el = document.documentElement;
-        el.dataset.played = String(Number(el.dataset.played || 0) + 1);
+        // The first gesture also starts the 3D room's silent loop for
+        // movement sounds. Each piano strike uses a separate one-shot buffer.
+        const key = this.loop ? "roomLoops" : "played";
+        el.dataset[key] = String(Number(el.dataset[key] || 0) + 1);
         return start.apply(this, args);
       };
     });
@@ -31,6 +34,10 @@ for (const mode of ["2D", "3D"]) {
     await expect(status).toContainText("Next key E5");
     const strikes = () =>
       page.evaluate(() => Number(document.documentElement.dataset.played || 0));
+    const loops = await page.evaluate(() =>
+      Number(document.documentElement.dataset.roomLoops || 0),
+    );
+    expect(loops).toBe(three ? 1 : 0);
     expect(await strikes()).toBe(0);
     await press("Play E5");
     await expect(status).toContainText("D♯5");
