@@ -15,7 +15,15 @@ If the production branch is different, change the workflow's push/pull-request b
 
 ## Build and URL behavior
 
-CI uses Node 22 from `.nvmrc`, `npm ci`, formatting checks, activity-rule tests, TypeScript/production compilation, and Playwright browser checks against the built deployment subpath. Failed browser checks prevent publication. The artifact is `dist/`, not source code or `node_modules`. Pull requests validate a subpath build and do not upload or deploy Pages artifacts.
+| Trigger                             | Checks                                                               | Publishing                                                         |
+| ----------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Push to `main`                      | Formatting, unit tests, TypeScript and the production build          | None                                                               |
+| Pull request or manual verification | The same checks plus the full browser suite under `/pages-preview/`  | None                                                               |
+| Manual release on `main`            | The same checks plus the full browser suite on the exact Pages build | Deploy that tested artifact, then compare the public files with it |
+
+CI uses Node 22 from `.nvmrc` and installs locked dependencies with `npm ci`. Playwright splits each device's tests across four jobs. The full desktop walk through all six classrooms runs separately in parallel. The phone test for skipping walks stays in the regular suite. Every browser job must pass before publishing. To retry a slow runner, select **Re-run failed jobs** in Actions.
+
+The post-deployment check compares the two entry pages, main JavaScript bundles, Olivia's model and the welcome recording with files from the tested `dist/` artifact. It retries briefly while Pages updates. If this check fails, Pages has already accepted the deployment. Inspect the live URL and the workflow log before deciding whether to publish again.
 
 The Pages action reports the site's actual `base_path`. The workflow passes that path to Vite's standard `--base` option, so no repository name is hard-coded into application components or Vite configuration:
 

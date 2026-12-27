@@ -50,6 +50,7 @@ jobs:
           DEPLOY_BASE_PATH: ${{ steps.pages.outcome != 'success' && '/pages-preview' || steps.pages.outputs.base_path }}
         run: npm run build -- --base="${DEPLOY_BASE_PATH}/"
       - name: Share the exact build with browser checks
+        if: github.event_name != 'push'
         uses: actions/upload-artifact@v4
         with:
           name: static-site
@@ -57,13 +58,18 @@ jobs:
           retention-days: 1
 
   browser:
+    # A release checks the actual Pages build. Don't repeat this suite on the push.
+    if: github.event_name != 'push'
     needs: build
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         device: [desktop, tablet, phone]
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
+        include:
+          - device: desktop
+            shard: tour
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -78,7 +84,11 @@ jobs:
       - name: Install browser for interaction checks
         run: npx playwright install --with-deps chromium
       - name: Test the built application in browsers
-        run: npm run test:e2e -- --project=${{ matrix.device }} --shard=${{ matrix.shard }}/3
+        if: matrix.shard != 'tour'
+        run: npm run test:e2e -- --project=${{ matrix.device }} --grep-invert @school-tour --shard=${{ matrix.shard }}/4
+      - name: Walk through all six classrooms
+        if: matrix.shard == 'tour'
+        run: npm run test:e2e -- --project=desktop --grep @school-tour
       - name: Keep browser failure traces
         if: failure()
         uses: actions/upload-artifact@v4
@@ -118,3 +128,29 @@ jobs:
       - name: Deploy static artifact
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Retrieve the tested files for comparison
+        uses: actions/download-artifact@v4
+        with:
+          name: static-site
+          path: dist
+      - name: Check the published school
+        timeout-minutes: 3
+        working-directory: dist
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          # Pages can briefly serve the previous build after deployment.
+          check_site() {
+            for file in index.html walkthrough/index.html assets/main-*.js guide/guide.glb audio/tours/welcome.mp3; do
+              url="${SITE%/}/${file%index.html}"
+              curl --fail --silent --show-error --location --max-time 15 "$url" -o "$RUNNER_TEMP/live-file" || return 1
+              cmp "$file" "$RUNNER_TEMP/live-file" || return 1
+            done
+          }
+          for attempt in {1..10}; do
+            echo "Checking $SITE (attempt $attempt of 10)"
+            if check_site; then exit 0; fi
+            if (( attempt < 10 )); then sleep 6; fi
+          done
+          echo "::error::The public site did not match the tested Pages build."
+          exit 1
