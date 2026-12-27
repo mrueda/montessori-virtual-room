@@ -1,0 +1,208 @@
+.irrigation-panel {
+  position: absolute;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(596px, calc(100% - 24px));
+  border-radius: 24px;
+  padding: 4px 10px 10px;
+  text-align: center;
+}
+.irrigation-panel:focus {
+  outline: none;
+}
+.irrigation-heading {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.irrigation-heading strong {
+  flex: 1;
+  font:
+    400 24px Georgia,
+    serif;
+}
+.irrigation-panel button {
+  font-size: 15px;
+  padding-inline: 10px;
+  gap: 5px;
+}
+.irrigation-message {
+  line-height: 1.35;
+  padding: 2px 6px 6px;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+.irrigation-actions {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+@media (max-width: 510px) {
+  .irrigation-panel {
+    padding-inline: 6px;
+  }
+  .irrigation-panel button {
+    padding-inline: 7px;
+    font-size: 14px;
+  }
+  .irrigation-heading strong {
+    font-size: 19px;
+  }
+  .irrigation-message {
+    font-size: 15px;
+  }
+  .irrigation-actions {
+    gap: 4px;
+  }
+  .irrigation-actions svg {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .irrigation-heading strong {
+    font-size: 17px;
+  }
+  .irrigation-heading button:first-child svg {
+    display: none;
+  }
+  .irrigation-actions button {
+    padding-inline: 5px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .irrigation-panel {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 0 10px;
+    padding: 2px 6px;
+    width: min(820px, calc(100% - 20px));
+    bottom: 6px;
+  }
+  .irrigation-heading {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .irrigation-heading strong {
+    display: none;
+  }
+  .irrigation-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .irrigation-message {
+    grid-column: 1/-1;
+    grid-row: 2;
+    font-size: 14px;
+  }
+  .irrigation-panel button {
+    font-size: 14px;
+  }
+  .irrigation-actions svg {
+    display: none;
+  }
+}
+
+/* Keep the extra yard action in the same row as the tank controls. */
+.bench .workspace:has(.visit-garden) {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto;
+  justify-content: center;
+  align-items: center;
+}
+.bench .workspace:has(.visit-garden) .message,
+.bench .workspace:has(.visit-garden) .actions:last-child,
+.bench .workspace .message + .visit-garden {
+  grid-column: 1/-1;
+  justify-self: center;
+}
+.bench .workspace:has(.visit-garden) .bench-tools {
+  justify-self: end;
+}
+.bench .workspace .visit-garden {
+  justify-self: start;
+}
+@media (max-width: 640px), (max-height: 600px) {
+  .bench .workspace .visit-garden .garden-prefix {
+    display: none;
+  }
+  .bench .workspace .visit-garden {
+    text-transform: capitalize;
+    padding-inline: 10px;
+    font-size: 14px;
+    gap: 4px;
+  }
+}
+@media (max-width: 420px) {
+  .bench:has(.visit-garden) .identity small {
+    display: none;
+  }
+  .bench .workspace:has(.visit-garden) .bench-tools {
+    padding: 3px;
+    gap: 0;
+  }
+  .bench .workspace:has(.visit-garden) .bench-tools button {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 380px) {
+  .bench .workspace:has(.visit-garden) {
+    padding: 0 4px;
+    gap: 3px;
+  }
+  .bench .workspace .visit-garden svg {
+    display: none;
+  }
+  .bench .workspace:has(.visit-garden) .bench-tools button {
+    padding-inline: 5px;
+  }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .bench .workspace:has(.visit-garden) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 0 4px;
+    gap: 4px;
+    bottom: 5px;
+  }
+  .bench .workspace:has(.visit-garden) .message {
+    position: static;
+    max-width: 100%;
+    font-size: 14px;
+    padding: 3px 12px;
+  }
+  .bench .workspace:has(.visit-garden)::before {
+    content: "";
+    order: -1;
+    flex-basis: 100%;
+    height: 0;
+  }
+  .bench .workspace:has(.visit-garden) .message {
+    order: -2;
+  }
+  .bench .workspace:has(.visit-garden) .actions {
+    padding: 3px;
+  }
+  .bench .workspace:has(.visit-garden) .actions button {
+    padding: 0 5px;
+  }
+  .bench .workspace .visit-garden {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  .bench .workspace:has(.visit-garden) .actions .wide {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-width: 600px) {
+  .bench .workspace .visit-garden svg,
+  .bench
+    .workspace:has(.visit-garden)
+    .actions
+    button[aria-label="Check my work"]
+    span {
+    display: none;
+  }
+}

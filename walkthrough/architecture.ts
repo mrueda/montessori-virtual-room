@@ -12,25 +12,31 @@ export function createFinishes() {
   const wood = grain(),
     cloth = grain(true),
     shadow = shade();
-  let garden: T.Texture | undefined;
+  // Keep the expensive painted surfaces lazy. Each factory runs at most once
+  // per visit, including when a visitor goes back and forth through a door.
+  const paintings = new Map<() => T.Texture, T.Texture>();
+  const owned = new Set<T.Texture>([wood, cloth, shadow]);
+  function texture(paint: () => T.Texture) {
+    if (!paintings.has(paint)) {
+      const map = paint();
+      owned.add(map);
+      paintings.set(paint, map);
+    }
+    return paintings.get(paint)!;
+  }
   return {
     wood,
     cloth,
     shadow,
-    outside: () => (garden ??= viewOutside()),
+    texture,
+    outside: () => texture(viewOutside),
     dispose() {
-      wood.dispose();
-      cloth.dispose();
-      shadow.dispose();
-      garden?.dispose();
+      owned.forEach((map) => map.dispose());
+      owned.clear();
+      paintings.clear();
     },
     owns(texture: T.Texture) {
-      return (
-        texture === wood ||
-        texture === cloth ||
-        texture === shadow ||
-        texture === garden
-      );
+      return owned.has(texture);
     },
   };
 }
@@ -203,61 +209,6 @@ export function buildSpace(scene: T.Scene, finishes: Finishes) {
     );
     print.rotation.y = rot;
   }
-  function plant(
-    x: number,
-    y: number,
-    z: number,
-    size: number,
-    color = "#c6784d",
-  ) {
-    cyl(x, y + 0.12 * size, z, 0.133 * size, 0.099 * size, 0.24 * size, color);
-    cyl(x, y + 0.21 * size, z, 0.145 * size, 0.145 * size, 0.05 * size, color);
-    cyl(
-      x,
-      y + 0.24 * size,
-      z,
-      0.125 * size,
-      0.125 * size,
-      0.009 * size,
-      "#604834",
-    );
-    contact(x, y, z, 0.46 * size, 0.5 * size);
-    for (let i = 0; i < 18; i++) {
-      const angle = i * 2.4,
-        radius = 0.05 + rand() * 0.22,
-        height = 0.16 + rand() * 0.46;
-      const dx = Math.cos(angle) * radius,
-        dz = Math.sin(angle) * radius;
-      const stem = cyl(
-        x + dx * size * 0.48,
-        y + (0.24 + height * 0.48) * size,
-        z + dz * size * 0.48,
-        0.0045 * size,
-        0.0045 * size,
-        Math.hypot(radius, height) * size,
-        "#53753e",
-        undefined,
-        6,
-      );
-      stem.quaternion.setFromUnitVectors(
-        new T.Vector3(0, 1, 0),
-        new T.Vector3(dx, height, dz).normalize(),
-      );
-      const leaf = oval(
-        x + dx * size,
-        y + (0.24 + height) * size,
-        z + dz * size,
-        0.068 * size,
-        0.14 * size,
-        0.023 * size,
-        ["#568158", "#3d7049", "#799349", "#86a668", "#496431"][i % 5],
-      );
-      leaf.rotation.order = "YXZ";
-      leaf.rotation.y = 1.57 - angle;
-      leaf.rotation.x = 0.45 + rand();
-    }
-  }
-
   function finish(sectorSize = 3) {
     // Batch the stationary geometry by material to keep the room affordable on tablets.
     staticMesh.updateMatrixWorld(true);
@@ -314,6 +265,7 @@ export function buildSpace(scene: T.Scene, finishes: Finishes) {
     scene.remove(staticMesh);
   }
   return {
+    scene,
     mesh,
     surface,
     board,
@@ -323,7 +275,6 @@ export function buildSpace(scene: T.Scene, finishes: Finishes) {
     shadeMat,
     contact,
     frame,
-    plant,
     target,
     block,
     hits,

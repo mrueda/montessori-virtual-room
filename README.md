@@ -15,7 +15,13 @@
 
 Montessori Virtual Room is a free resource for curious parents, educators, and families. It brings the classroom closer through spaces you can explore, materials you can manipulate, and explanations you can read or listen to. No account is needed.
 
-## Look around. Follow your curiosity.
+## Where to start
+
+Choose **Guided tours** for a narrated walk through the school, or head straight to the [schoolyard](https://mrueda.github.io/montessori-virtual-room/walkthrough/?age=3-6y&place=yard). Follow the stepping stones into the glasshouse. Use the sun icon to see how light changes the garden.
+
+In the **Children’s House**, open the **Pink Tower** and choose **Start with a rolled mat**. Bring each cube to the mat, build the tower and return everything to its place. In the **Adolescent Community**, try **Rain harvest** and take the classroom model outside to water the garden beds.
+
+## Explore at your own pace
 
 Choose an age group and enter the 3D classroom. Select a material on a shelf or open **Materials** to find it by name. Try the activity in the room, or choose **2D view** for a lighter experience. Watch a moving example when you need a starting point, or use **Check my work** to understand your arrangement.
 
@@ -23,7 +29,7 @@ Build the Pink Tower, fit cylinders, practice pouring, arrange counters, explore
 
 ## From a quiet beginning to a wider world
 
-Explore six environments:
+Walk through the hallway to visit six age groups.
 
 - **Nido · 0–18 months** — an introduction for adults to spaces for movement, care, and connection.
 - **Toddler Community · 18 months–3 years** — everyday movements and growing independence.

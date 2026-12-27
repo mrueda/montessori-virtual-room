@@ -1,0 +1,59 @@
+import * as T from "three";
+import type { PointId } from "../architecture";
+
+// Door targets stay at the jamb while the visible leaf swings on its pivot.
+// Finishing the transition hands control to the next scene exactly once.
+export function passages(
+  hits: T.Mesh[],
+  canvas: HTMLCanvasElement,
+  onEnter: (id: PointId) => void,
+) {
+  let opening: {
+    hinge: T.Group;
+    start: number;
+    id: PointId;
+    direction: number;
+  } | null = null;
+  function cancel() {
+    if (!opening) return;
+    opening.hinge.rotation.y = 0;
+    opening = null;
+    canvas.style.opacity = "";
+  }
+  return {
+    get active() {
+      return !!opening;
+    },
+    open(id: PointId, instant: boolean) {
+      const hit = hits.find((item) => item.userData.id === id);
+      if (!hit?.userData.hinge) return false;
+      if (opening) return true;
+      if (instant) onEnter(id);
+      else
+        opening = {
+          hinge: hit.userData.hinge,
+          start: performance.now(),
+          id,
+          direction: hit.userData.swing ?? 1,
+        };
+      return true;
+    },
+    draw(t: number) {
+      if (!opening) return false;
+      const progress = T.MathUtils.clamp((t - opening.start) / 740, 0, 1);
+      const swing = T.MathUtils.smoothstep(progress, 0, 0.91);
+      opening.hinge.rotation.y = opening.direction * 1.41 * swing;
+      canvas.style.opacity = String(
+        1 - 0.8 * T.MathUtils.smoothstep(progress, 0.62, 1),
+      );
+      if (progress >= 1) {
+        const { id } = opening;
+        opening = null;
+        onEnter(id);
+        return false;
+      }
+      return true;
+    },
+    cancel,
+  };
+}

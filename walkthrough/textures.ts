@@ -12,7 +12,7 @@ export function randomSequence(seed: number) {
   };
 }
 
-function paint(
+export function paint(
   w: number,
   h: number,
   draw: (c: CanvasRenderingContext2D) => void,
@@ -31,44 +31,71 @@ function paint(
   return texture;
 }
 
+// Keep the scale of the weave irregular enough to avoid a checkerboard
+// shimmer on a distant rug. Mipmaps filter the threads down to their tint.
+function linen() {
+  const rand = randomSequence(416);
+  return paint(768, 512, (c) => {
+    c.fillStyle = "#f1ede4";
+    c.fillRect(0, 0, 768, 512);
+    for (let i = 0; i < 2; i++) {
+      c.save();
+      if (i) {
+        c.translate(768, 0);
+        c.rotate(Math.PI / 2);
+      }
+      for (let y = 0; y < 768; y += 2.2 + rand() * 1.7) {
+        c.fillStyle = rand() < 0.7 ? "#725c432e" : "#ae8b6a30";
+        c.fillRect(0, y, 768, 0.8 + rand() * 0.63);
+        c.fillStyle = "#ffffff99";
+        c.fillRect(0, y + 1.3, 768, 1.3);
+      }
+      c.restore();
+    }
+    for (let i = 0; i < 12000; i++) {
+      c.fillStyle = i % 2 ? "#fffdf890" : "#89725740";
+      c.fillRect(rand() * 768, rand() * 512, 1 + rand() * 5, 0.89);
+    }
+  });
+}
+
 export function grain(cloth = false) {
+  if (cloth) return linen();
   const rand = randomSequence(921);
   return paint(768, 512, (c) => {
-    c.fillStyle = cloth ? "#eeeae1" : "#fff7e9";
+    c.fillStyle = "#fff9ee";
     c.fillRect(0, 0, 768, 512);
-    if (cloth) {
-      for (let x = 0; x < 768; x += 3) {
-        c.fillStyle = "rgba(79,66,51,.14)";
-        c.fillRect(x, 0, 1, 512);
-      }
-    }
-    for (let i = 0; i < (cloth ? 256 : 530); i++) {
-      c.strokeStyle =
-        i % 4 === 0
-          ? "rgba(255,255,255,.3)"
-          : "rgba(100,59,25," + rand() * (cloth ? 0.28 : 0.12) + ")";
-      c.lineWidth = 0.3 + rand() * (cloth ? 1.5 : 2.4);
-      const y = cloth ? i * 2 : rand() * 512;
+    const bands = c.createLinearGradient(0, 0, 0, 512);
+    for (let i = 0; i <= 24; i++)
+      bands.addColorStop(i / 24, i % 2 ? "#9f775515" : "#fff7e700");
+    c.fillStyle = bands;
+    c.fillRect(0, 0, 768, 512);
+    // Finer growth rings bend around small knots. Each plank samples a
+    // different slice of this same wood texture.
+    const knots = [
+      [213, 105],
+      [355, 331],
+      [582, 470],
+    ];
+    for (let i = 0; i < 540; i++) {
+      const y = rand() * 512;
+      c.strokeStyle = i % 4 ? "#85563217" : "#ffffffaa";
+      c.lineWidth = 0.25 + rand() * 1.33;
       c.beginPath();
       for (let x = 0; x <= 768; x += 6) {
-        const dist = Math.hypot((x - 330) / 3, y - 285);
-        const offset = cloth
-          ? 0
-          : Math.sin(y * 0.08 + x / 90) * 2 +
-            Math.cos(x / 120) * 4 +
-            (y - 285) * Math.exp((-dist * dist) / 1800) * 1.7;
-        c.lineTo(x, y + offset + rand() * 0.65);
+        let curve =
+          2.8 * Math.sin(x / 90 + y * 0.04) + 1.9 * Math.cos(x / 64 + y * 0.07);
+        for (const [a, b] of knots) {
+          const distance = ((x - a) / 95) ** 2 + ((y - b) / 31) ** 2;
+          if (distance < 8) curve += 1.18 * (y - b) * Math.exp(-distance);
+        }
+        c.lineTo(x, y + curve + rand() * 0.45);
       }
       c.stroke();
     }
-    for (let n = 0; n < 38000; n++) {
-      c.fillStyle = n % 2 ? "rgba(255,255,255,.18)" : "rgba(62,43,20,.12)";
-      c.fillRect(
-        rand() * 768,
-        rand() * 512,
-        cloth ? 1 : rand() * 5,
-        rand() * 1.6,
-      );
+    for (let i = 0; i < 22500; i++) {
+      c.fillStyle = i % 3 ? "#fffef870" : "#714c2f1e";
+      c.fillRect(rand() * 768, rand() * 512, rand() * 4.6, rand() * 1.43);
     }
   });
 }
@@ -84,128 +111,33 @@ export function shade() {
   });
 }
 
+// Keep an inexpensive landscape in the windows while the compressed
+// panorama loads, or if the visitor loses their connection.
 export function viewOutside() {
-  const rand = randomSequence(57);
-  const width = 3072,
-    height = 1024;
-  const texture = paint(width, height, (c) => {
-    const sky = c.createLinearGradient(0, 0, 0, height);
-    sky.addColorStop(0, "#a4d5e7");
-    sky.addColorStop(0.51, "#fff9de");
-    sky.addColorStop(1, "#dae3ad");
-    c.fillStyle = sky;
-    c.fillRect(0, 0, width, height);
-
-    function oval(
-      x: number,
-      y: number,
-      rx: number,
-      ry: number,
-      color: string,
-      angle = 0,
-    ) {
-      c.fillStyle = color;
+  const view = paint(320, 192, (c) => {
+    const tint = c.createLinearGradient(0, 0, 0, 192);
+    tint.addColorStop(0, "#96c4e1");
+    tint.addColorStop(0.42, "#e7f2e9");
+    tint.addColorStop(0.54, "#86a45e");
+    tint.addColorStop(0.63, "#b5c976");
+    tint.addColorStop(0.68, "#efcca2");
+    tint.addColorStop(1, "#e6c6a9");
+    c.fillStyle = tint;
+    c.fillRect(0, 0, 320, 192);
+    const rand = randomSequence(590);
+    for (let i = 0; i < 26; i++) {
+      const x = rand() * 320,
+        y = 48 + rand() * 36;
+      c.fillStyle = "#926748";
+      c.fillRect(x - 1, y, 2, 106 - y);
+      c.fillStyle = i % 2 ? "#8db36f" : "#76965c";
       c.beginPath();
-      c.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2);
+      c.arc(x, y, 10 + rand() * 12, 0, 2 * Math.PI);
       c.fill();
     }
-    function hill(y: number, phase: number, color: string | CanvasGradient) {
-      c.fillStyle = color;
-      c.beginPath();
-      c.moveTo(0, height);
-      for (let x = 0; x <= width; x += 8)
-        c.lineTo(
-          x,
-          y + Math.sin(x / 182 + phase) * 23 + Math.cos(x / 87 + phase) * 11,
-        );
-      c.lineTo(width, height);
-      c.fill();
-    }
-    hill(492, 0, "#c7ddd5");
-    hill(537, 2, "#b5d1ba");
-    hill(575, 4, "#a8c394");
-    const lawn = c.createLinearGradient(0, 570, 0, 950);
-    lawn.addColorStop(0, "#d4df97");
-    lawn.addColorStop(1, "#a5c581");
-    hill(613, 6, lawn);
-    // Stagger the trees so trunks show through gaps in the canopy.
-    function tree(x: number, y: number, size: number) {
-      c.save();
-      c.translate(x, y);
-      c.scale(size, size);
-      oval(25, 0, 90, 9, "#76966342");
-      c.strokeStyle = "#907658";
-      c.lineCap = "round";
-      const lean = rand() * 24 - 12;
-      c.lineWidth = 13;
-      c.beginPath();
-      c.moveTo(0, -2);
-      c.quadraticCurveTo(lean, -90, lean, -206);
-      c.stroke();
-      for (const side of [-1, 1]) {
-        c.lineWidth = 6;
-        c.beginPath();
-        c.moveTo(lean * 0.75, -90);
-        c.quadraticCurveTo(side * 40, -132, side * 61, -183);
-        c.stroke();
-      }
-      const colors =
-        rand() > 0.5
-          ? ["#759d76", "#92b473", "#b4c97f", "#d4de91"]
-          : ["#70987c", "#85ad80", "#a0c184", "#c5d98d"];
-      for (let i = 0; i < 9; i++) {
-        const a = i * 2.4,
-          r = i === 0 ? 0 : 45 + rand() * 35;
-        const cx = lean + Math.sin(a) * r,
-          cy = -222 + Math.cos(a) * r * 0.85;
-        oval(cx, cy, 57, 58, colors[0]);
-        for (let j = 0; j < 68; j++) {
-          const theta = rand() * Math.PI * 2,
-            d = Math.sqrt(rand()) * 57;
-          const dx = Math.cos(theta) * d,
-            dy = Math.sin(theta) * d;
-          const light = Math.max(
-            0,
-            Math.min(
-              3,
-              Math.floor(1.05 + rand() * 1.85 - (dy + dx * 0.5) / 39),
-            ),
-          );
-          oval(
-            cx + dx,
-            cy + dy,
-            6 + rand() * 9,
-            5 + rand() * 7,
-            colors[light],
-            theta,
-          );
-        }
-      }
-      c.restore();
-    }
-    for (let x = 30; x < width; x += 120 + rand() * 110)
-      tree(x, 622 + rand() * 23, 0.45 + rand() * 0.36);
-    for (let x = 100; x < width; x += 355 + rand() * 180)
-      tree(x, 670 + rand() * 72, 1 + rand() * 0.58);
-    for (let i = 0; i < 520; i++) {
-      const y = 715 + rand() * 239;
-      oval(
-        rand() * width,
-        y,
-        1 + rand() * 3,
-        1 + rand() * 2,
-        i % 3 ? "#fffae693" : "#f5d477af",
-      );
-    }
-    c.fillStyle = "#fffbe729";
-    c.fillRect(0, 0, width, height);
   });
-  // Only the central eight metres contain scenery. Extend the sky and
-  // grass at grazing angles without repeating the horizon.
-  texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
-  texture.repeat.y = 6;
-  texture.offset.y = -2.5;
-  return texture;
+  view.wrapS = view.wrapT = ClampToEdgeWrapping;
+  return view;
 }
 
 export function art(kind: "pines" | "fern" | "poppy") {
@@ -304,5 +236,39 @@ export function art(kind: "pines" | "fern" | "poppy") {
       c.fillStyle = rand() > 0.5 ? "#fff6db22" : "#925c3510";
       c.fillRect(rand() * 480, rand() * 600, 2, 2);
     }
+  });
+}
+
+// A hint of limewash. The subtle falloff at room edges stands in for
+// bounced light without a second full-screen render pass.
+export function plaster() {
+  const rand = randomSequence(481);
+  return paint(768, 384, (c) => {
+    c.fillStyle = "#fffefb";
+    c.fillRect(0, 0, 768, 384);
+    for (let i = 0; i < 16500; i++) {
+      c.fillStyle = i % 2 ? "#70441906" : "#bfaa920d";
+      c.fillRect(
+        rand() * 768,
+        rand() * 384,
+        0.7 + rand() * 2,
+        0.45 + rand() * 1.7,
+      );
+    }
+    const edge = c.createLinearGradient(0, 0, 768, 0);
+    edge.addColorStop(0, "#9566443d");
+    edge.addColorStop(0.065, "#9566440b");
+    edge.addColorStop(0.4, "#95664400");
+    edge.addColorStop(0.9, "#9566440e");
+    edge.addColorStop(1, "#95664442");
+    c.fillStyle = edge;
+    c.fillRect(0, 0, 768, 384);
+    const trim = c.createLinearGradient(0, 0, 0, 384);
+    trim.addColorStop(0, "#a274594b");
+    trim.addColorStop(0.14, "#a2745903");
+    trim.addColorStop(0.54, "#a2745900");
+    trim.addColorStop(0.78, "#82593333");
+    c.fillStyle = trim;
+    c.fillRect(0, 0, 768, 384);
   });
 }

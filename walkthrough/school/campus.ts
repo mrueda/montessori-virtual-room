@@ -6,6 +6,9 @@ import {
   type Finishes,
 } from "../architecture";
 import { doors, threshold, hallWidth } from "./layout";
+import { buildIrrigation } from "./irrigation";
+import { campusLighting } from "./atmosphere";
+import { housePlants } from "../interior/plant";
 import { buildYard } from "./yard";
 
 function plaque(name: string, ages: string) {
@@ -27,42 +30,84 @@ function plaque(name: string, ages: string) {
   return texture;
 }
 
-function hallway(space: Space, { wood, cloth }: Finishes) {
-  const {
-    box,
-    board,
-    mesh,
-    surface,
-    target,
-    frame,
-    cyl,
-    plant,
-    block,
-    contact,
-  } = space;
+function hallway(space: Space, finishes: Finishes) {
+  const { wood, cloth } = finishes;
+  const plant = housePlants(space, finishes);
+  const { box, board, mesh, target, frame, cyl, block, contact } = space;
   const trim = "#fbf0d7",
     oak = "#af8055",
     green = "#92a68c";
   box(0, -0.07, 0, hallWidth * 2, 0.1, 17, oak);
-  for (let i = 0; i < 24; i++)
-    box(
+  for (let i = 0; i < 24; i++) {
+    const plank = box(
       ((i + 0.5) * 5.1) / 24 - hallWidth,
       -0.014,
       0,
-      5.1 / 24 - 0.002,
-      0.028,
       17,
+      0.028,
+      5.1 / 24 - 0.002,
       ["#ddba89", "#e3c195", "#edc994"][i % 3],
       wood,
     );
+    plank.rotation.y = Math.PI / 2;
+    const uv = plank.geometry.attributes.uv;
+    for (let n = 0; n < uv.count; n++)
+      uv.setXY(n, uv.getX(n) * 5.7 + i * 0.411, (uv.getY(n) + (i % 4)) / 4);
+  }
   box(0, 0.008, 0, 1.66, 0.012, 15.3, "#aa7253", cloth);
   for (const s of [-1, 1]) {
     box(s * 0.74, 0.016, 0, 0.045, 0.009, 15.25, trim);
     box(s * 0.68, 0.016, 0, 0.016, 0.009, 15.25, trim);
-    box(s * (hallWidth + 0.087), 1.81, 0, 0.17, 3.62, 17, trim);
-    box(s * 2.52, 0.46, 0, 0.06, 0.92, 17, green);
-    for (const y of [0.08, 0.95])
-      board(s * 2.47, y, 0, 0.1, 0.095, 17, "#758c75");
+    // The hinges swing away from the visitor. Leave a real opening at
+    // each jamb so the leaf and the camera never pass through one another.
+    let edge = threshold;
+    const wallTo = (end: number) => {
+      const mid = (edge + end) / 2,
+        d = end - edge;
+      box(s * (hallWidth + 0.087), 1.81, mid, 0.17, 3.62, d, trim);
+      box(s * 2.52, 0.46, mid, 0.06, 0.92, d, green);
+      for (const y of [0.08, 0.95])
+        board(s * 2.47, y, mid, 0.1, 0.095, d, "#758c75");
+    };
+    for (const door of doors.filter((door) => door.x * s > 0).reverse()) {
+      wallTo(door.z - 0.76);
+      box(s * (hallWidth + 0.087), 2.99, door.z, 0.17, 1.26, 1.52, trim);
+      edge = door.z + 0.76;
+    }
+    wallTo(8.5);
+    // The northern pair already opens onto the rooms seen from the garden.
+    // These shallow landings give the other four a view into a furnished room.
+    box(s * 4.68, -0.042, 3.02, 4.14, 0.08, 11, "#deba8d", wood);
+    box(s * 4.68, 3.51, 3.02, 4.14, 0.1, 11, trim);
+    box(s * 6.74, 1.75, 3.02, 0.12, 3.5, 11, trim);
+    for (const end of [2.1, 8.48])
+      box(s * 4.68, 1.75, end, 4.14, 3.5, 0.1, trim);
+    for (const z of [-0.45, 4.65]) {
+      frame(
+        s * 6.66,
+        1.86,
+        z,
+        1.24,
+        1.16,
+        z > 0 ? "poppy" : "pines",
+        (-s * Math.PI) / 2,
+      );
+      for (const h of [0.11, 0.5, 0.89])
+        box(s * 6.32, h, z, 0.56, 0.05, 2.4, oak, wood);
+      for (const side of [-1, 1])
+        box(s * 6.32, 0.45, z + side * 1.17, 0.54, 0.88, 0.05, oak, wood);
+      plant(s * 6.32, 0.92, z - 0.61, 1.17);
+      for (let j = 0; j < 7; j++)
+        box(
+          s * 6.28,
+          0.65,
+          z + 0.11 * j,
+          0.24,
+          0.25,
+          0.096,
+          j % 3 ? green : oak,
+        );
+    }
     box(s * 1.72, 3.54, 0, 1.75, 0.15, 17, trim);
     box(s * 0.85, 3.56, 0, 0.12, 0.25, 17, oak, wood);
     for (const z of [-3.02, 2.1, 7.05]) {
@@ -88,41 +133,64 @@ function hallway(space: Space, { wood, cloth }: Finishes) {
   }
   for (const { age, x, z, name, ages } of doors) {
     const s = Math.sign(x);
-    target(age, x, 1.15, z, 0.2, 2.3, 1.38);
-    board(s * 2.434, 1.18, z, 0.13, 2.36, 1.48, oak);
-    for (const y of [0.51, 1.68])
-      board(
-        s * 2.36,
+    const hinge = new T.Group();
+    hinge.position.set(s * 2.43, 0, z - 0.74);
+    space.scene.add(hinge);
+    const panel = (
+      offset: number,
+      y: number,
+      dz: number,
+      w: number,
+      h: number,
+      d: number,
+      tint: string,
+    ) => {
+      box(
+        -s * offset,
         y,
-        z,
-        0.04,
-        y === 0.51 ? 0.8 : 1.19,
-        1.18,
-        roomTints[age],
-      );
+        0.74 + dz,
+        w,
+        h,
+        d,
+        tint,
+        wood,
+        0.008,
+        hinge,
+      ).castShadow = false;
+    };
+    const hit = target(age, x, 1.15, z, 0.2, 2.3, 1.38);
+    hit.userData.hinge = hinge;
+    hit.userData.swing = s;
+    panel(0, 1.18, 0, 0.12, 2.36, 1.48, oak);
+    panel(0.07, 0.51, 0, 0.04, 0.8, 1.18, roomTints[age]);
+    panel(0.07, 1.68, 0, 0.04, 1.19, 1.18, roomTints[age]);
+
     for (const d of [-0.78, 0.78])
       board(s * 2.407, 1.22, z + d, 0.19, 2.44, 0.102, "#926442");
     board(s * 2.4, 2.43, z, 0.2, 0.13, 1.72, "#926442");
     const sign = mesh(
       new T.PlaneGeometry(1.13, 0.33),
-      surface("#ffffff", plaque(name, ages)),
-      s * 2.332,
+      new T.MeshLambertMaterial({ map: plaque(name, ages) }),
+      -s * 0.1,
       1.65,
-      z,
+      0.74,
+      hinge,
     );
+    sign.castShadow = false;
     sign.rotation.y = (-s * Math.PI) / 2;
-    board(s * 2.34, 1.024, z + 0.5, 0.12, 0.19, 0.09, "#be954d");
+    panel(0.1, 1.024, 0.5, 0.12, 0.19, 0.09, "#be954d");
     box(
-      s * 2.24,
+      -s * 0.19,
       1.035,
-      z + 0.398,
+      1.138,
       0.08,
       0.056,
       0.28,
       "#ddb95c",
       undefined,
       0.02,
-    );
+      hinge,
+    ).castShadow = false;
   }
   for (let z = -8.35; z < 8.5; z += 2.8) {
     box(0, 3.36, z, 5.1, 0.19, 0.18, oak, wood);
@@ -144,35 +212,21 @@ function hallway(space: Space, { wood, cloth }: Finishes) {
     target(id, 0, 2.6, threshold, 3, 0.77, 0.15);
 }
 
-export function prepareCampus(scene: T.Scene, finishes: Finishes) {
+export function prepareCampus(
+  scene: T.Scene,
+  finishes: Finishes,
+  redraw?: () => void,
+) {
   const space = buildSpace(scene, finishes);
   hallway(space, finishes);
-  buildYard(space, finishes);
+  buildYard(space, finishes, redraw);
+  const irrigation = buildIrrigation(space, finishes);
   space.finish(7);
-  scene.background = new T.Color("#c1deec");
-  scene.fog = new T.FogExp2("#f6f0d9", 0.014);
-  const sun = new T.DirectionalLight("#fff1d2", 2.05);
-  sun.position.set(-15, 30, -21);
-  sun.target.position.set(0, 0, -12);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, {
-    top: 25,
-    bottom: -25,
-    left: -25,
-    right: 25,
-    near: 1,
-    far: 65,
-  });
-  sun.shadow.normalBias = 0.018;
-  sun.shadow.bias = -0.00015;
-  const bounce = new T.DirectionalLight("#fff0d3", 0.6);
-  bounce.position.set(2, 2, 4);
-  scene.add(
-    sun,
-    sun.target,
-    bounce,
-    new T.HemisphereLight("#f4faff", "#f9d4b8", 2.12),
-  );
-  return { hits: space.hits, obstacles: space.obstacles };
+  const atmosphere = campusLighting(scene);
+  return {
+    hits: space.hits,
+    obstacles: space.obstacles,
+    irrigation,
+    atmosphere,
+  };
 }

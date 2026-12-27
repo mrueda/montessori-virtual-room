@@ -4,6 +4,7 @@ type Model<S, A> = {
   reduce: (s: S, a: A) => S;
   isComplete: (s: S) => boolean;
   checkWork: (s: S) => string;
+  session?: { read: () => S; write: (s: S) => void };
 };
 export function lesson<S, A>(
   model: Model<S, A>,
@@ -11,13 +12,15 @@ export function lesson<S, A>(
   example: A[][],
 ) {
   return (surface: Surface, refresh: () => void) => {
-    let state = model.initialState(),
+    // A demonstration starts fresh and must never overwrite shared work.
+    let state = model.session?.read() ?? model.initialState(),
       step = -1,
       saved = state,
       at = 0;
     function act(...actions: A[]) {
       if (step !== -1) return;
       state = actions.reduce(model.reduce, state);
+      model.session?.write(state);
       refresh();
     }
     function demo() {
@@ -37,6 +40,7 @@ export function lesson<S, A>(
       reset() {
         step = -1;
         state = model.initialState();
+        model.session?.write(state);
         refresh();
       },
       tick(t: number) {

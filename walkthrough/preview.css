@@ -979,3 +979,90 @@ dialog.observation::backdrop {
     padding: 18px 12px;
   }
 }
+.visit-tools {
+  position: absolute;
+  bottom: var(--pad);
+  left: var(--pad);
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  border-radius: 25px;
+  padding: 5px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.visit-tools button {
+  justify-content: flex-start;
+}
+.visit-garden {
+  box-shadow: 0 2px 6px #0002;
+}
+@media (max-width: 930px) {
+  .visit-tools {
+    bottom: calc(var(--pad) + 77px);
+  }
+}
+@media (max-width: 520px) {
+  .visit-tools {
+    font-size: 14px;
+    padding: 3px;
+  }
+  .visit-tools button {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 345px) {
+  .visit-tools button {
+    padding: 0 8px;
+    gap: 4px;
+  }
+}
+.setup-mat {
+  margin-top: 10px;
+  color: #32523b;
+  background: #e9ebdf;
+  font-size: 15px;
+  font-weight: 600;
+  width: 100%;
+}
+.work-point {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+}
+.work-point .dot {
+  background: #375a48;
+}
+.work-point:not(:disabled):hover {
+  background: #f8f6df44;
+}
+.preparing .primary[aria-disabled="true"] {
+  opacity: 0.75;
+  cursor: default;
+}
+.tools .weather-picker {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.weather-picker:hover {
+  background: #e2e8d8;
+}
+@media (max-width: 610px) {
+  .tools .weather-picker {
+    width: 38px;
+  }
+}
+@media (max-width: 355px) {
+  .tools .weather-picker {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: 44px;
+    background: rgba(255, 253, 245, 0.94);
+    box-shadow: 0 3px 14px #493b2921;
+  }
+}

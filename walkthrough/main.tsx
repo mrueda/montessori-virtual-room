@@ -12,6 +12,11 @@ import {
   type Pose,
   type Destination,
 } from "./school/layout";
+import { instruction, workMessage } from "./towerWork";
+import type { Weather } from "./school/atmosphere";
+import { GuidedTour } from "./tour/GuidedTour";
+import { IrrigationPanel } from "./school/irrigationPanel";
+import { irrigationPose } from "./school/irrigation";
 import { SchoolMap, DoorMarkers, WalkButton } from "./school/Navigation";
 import type { PointId } from "./architecture";
 import {
@@ -32,6 +37,9 @@ import {
   ChevronUp,
   CircleHelp,
   Compass,
+  Sun,
+  Sunset,
+  CloudRain,
   DoorOpen,
   Headphones,
   Map,
@@ -66,6 +74,7 @@ const start: Snapshot = {
   demo: false,
   checking: false,
   sound: false,
+  cycle: null,
 };
 const base = import.meta.env.BASE_URL;
 function initialEntry(): { destination: Destination; pose?: Pose } {
@@ -108,7 +117,13 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
         ? "School hallway"
         : environment.name.replace(/^The /, "");
   const school = useRef<SchoolRenderer | null>(null);
+  const [weather, setWeather] = useState<Weather>("morning");
   const [changing, setChanging] = useState(false);
+  const [tour, setTour] = useState(false);
+  const toursButton = useRef<HTMLButtonElement>(null);
+  const harvestButton = useRef<HTMLButtonElement>(null);
+  const inTour = useRef(false);
+  const nextProject = useRef<"yard" | "classroom" | null>(null);
   useEffect(() => {
     document.title = name + " · Montessori Virtual Room";
   }, [name]);
@@ -124,10 +139,26 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
   function navigate(
     destination: Destination,
     pose?: Pose,
-    fromHistory = false,
+    mode: "navigate" | "history" | "tour" = "navigate",
   ) {
     close();
-    if (!fromHistory) {
+    if (mode === "tour") {
+      if (!inTour.current) {
+        history.replaceState({ pose: api.current?.viewpoint() }, "");
+        history.pushState(null, "", schoolUrl(destination));
+        inTour.current = true;
+      }
+      history.replaceState({ pose }, "", schoolUrl(destination));
+      if (
+        !campus &&
+        destination.age === age &&
+        destination.place === "room" &&
+        pose
+      ) {
+        api.current?.focus(pose);
+        return;
+      }
+    } else if (mode === "navigate") {
       if (
         destination.age === age &&
         schoolPlace(location.search).place === destination.place
@@ -148,7 +179,8 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
     setPlace(destination.place);
   }
   function visit(id: PointId) {
-    if (isAgeGroup(id)) navigate({ age: id, place: "room" });
+    if (id === "rainwater" && campus) api.current?.go("irrigation");
+    else if (isAgeGroup(id)) navigate({ age: id, place: "room" });
     else if (id === "exit-left" || id === "exit-right")
       navigate({ age, place: "hallway" }, leavingRoom(age));
     else if (id === "yard" || id === "hallway") navigate({ age, place: id });
@@ -161,6 +193,16 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
       const material = selection.find((item) => item === id);
       if (material) api.current?.inspect(material);
     }
+  }
+  function switchProject(destination: "yard" | "classroom") {
+    nextProject.current = destination;
+    if (destination === "yard")
+      navigate({ age: "12-18y", place: "yard" }, irrigationPose);
+    else navigate({ age: "12-18y", place: "room" });
+  }
+  function endTour() {
+    inTour.current = false;
+    setTour(false);
   }
   const [snapshot, update] = useState(start);
 
@@ -186,7 +228,21 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
     document.addEventListener("visibilitychange", sync);
     return () => document.removeEventListener("visibilitychange", sync);
   }, [birds, playing]);
-  const { view, state, inspecting, sound, table, bench } = snapshot;
+  const { view, state, inspecting, sound, table, bench, cycle } = snapshot;
+  // These launch buttons unmount during the experience. Restore keyboard
+  // focus after closing, unless a tour has opened another activity.
+  const priorMode = useRef({ tour, view });
+  useEffect(() => {
+    const prior = priorMode.current;
+    priorMode.current = { tour, view };
+    if (tour || view !== "room" || inspecting) return;
+    const trigger = prior.tour
+      ? toursButton
+      : prior.view === "irrigation"
+        ? harvestButton
+        : null;
+    trigger?.current?.focus({ preventScroll: true });
+  }, [tour, view, inspecting]);
   const lab = bench?.lab;
   const project = bench && isProject(bench.id) ? projects[bench.id] : null;
   const controls = bench
@@ -239,8 +295,10 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
   }, [view]);
   useEffect(() => {
     function restore(e: PopStateEvent) {
+      endTour();
+      nextProject.current = null;
       if (!location.hash)
-        navigate(schoolPlace(location.search), e.state?.pose, true);
+        navigate(schoolPlace(location.search), e.state?.pose, "history");
     }
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
@@ -259,6 +317,10 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
           finishOpening();
           rememberView("immersive");
           setChanging(false);
+          if (nextProject.current === "yard") api.current?.go("irrigation");
+          if (nextProject.current === "classroom")
+            api.current?.beginBench("rainwater");
+          nextProject.current = null;
         },
         entry.destination,
         entry.pose,
@@ -280,10 +342,13 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
     };
   }, [entry, finishOpening]);
   useEffect(() => {
-    api.current?.pause(help || notes || library || point !== null);
+    api.current?.setWeather(weather);
+  }, [entry, weather]);
+  useEffect(() => {
+    api.current?.pause(tour || help || notes || library || point !== null);
     if (help || notes || library || point !== null) dialog.current?.showModal();
     else dialog.current?.close();
-  }, [help, notes, library, point]);
+  }, [help, notes, library, point, tour, entry]);
   useEffect(() => {
     setPlaying(false);
     audio.current?.pause();
@@ -313,8 +378,31 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
         aria-label={name + " 3D walkthrough"}
         tabIndex={0}
       />
-      <div className="overlays" ref={overlay} key={campus ? "campus" : age}>
-        <DoorMarkers campus={campus} visit={visit} />
+      <div
+        className="overlays"
+        hidden={tour}
+        ref={overlay}
+        key={campus ? "campus" : age}
+      >
+        <DoorMarkers
+          campus={campus}
+          visit={(id) => api.current?.interact(id)}
+        />
+        {campus && (
+          <button
+            className="marker featured doorway"
+            hidden
+            data-anchor="rainwater"
+            aria-label="Explore rainwater tanks"
+            onClick={() => visit("rainwater")}
+          >
+            <span className="dot" />
+            <span className="label">
+              Rain harvest
+              <ChevronRight />
+            </span>
+          </button>
+        )}
         <div className="pieces" aria-label="Loose cubes">
           {Array.from({ length: 10 }, (_, i) => (
             <button
@@ -338,6 +426,17 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
           onClick={() => api.current?.place()}
         >
           <Check size={19} />
+        </button>
+        <button
+          className="work-point"
+          data-anchor="carry"
+          aria-label="Move the highlighted object"
+          hidden
+          onClick={(event) => {
+            if (!event.detail) api.current?.carry();
+          }}
+        >
+          <span className="dot" />
         </button>
         {places.map((p, i) => (
           <button
@@ -402,7 +501,22 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
           </button>
         ))}
       </div>
-      <header>
+      {tour && (
+        <GuidedTour
+          busy={changing}
+          onVisit={(dest, pose) => navigate(dest, pose, "tour")}
+          onSpeak={setPlaying}
+          onClose={endTour}
+          onTry={visit}
+        />
+      )}
+      {view === "irrigation" && (
+        <IrrigationPanel
+          onBack={() => switchProject("classroom")}
+          onClose={() => api.current?.go("room")}
+        />
+      )}
+      <header hidden={view === "irrigation"}>
         <div className="identity glass">
           {room ? (
             <img src={base + "brand/mark.svg"} alt="" />
@@ -469,9 +583,36 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
         </div>
         <div
           className="tools glass"
+          hidden={tour}
           role="group"
           aria-label="Classroom controls"
         >
+          {room && place === "yard" && (
+            <label
+              className="weather-picker age-picker"
+              title="Schoolyard weather"
+            >
+              {weather === "morning" ? (
+                <Sun />
+              ) : weather === "evening" ? (
+                <Sunset />
+              ) : (
+                <CloudRain />
+              )}
+              <select
+                aria-label="Schoolyard weather"
+                value={weather}
+                onChange={(e) => {
+                  setWeather(e.target.value as Weather);
+                  e.target.blur();
+                }}
+              >
+                <option value="morning">Morning sun</option>
+                <option value="evening">Golden hour</option>
+                <option value="rain">Gentle rain</option>
+              </select>
+            </label>
+          )}
           <button
             title={birds ? "Pause garden birds" : "Play garden birds"}
             aria-label="Garden birds"
@@ -526,7 +667,7 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
           </a>
         </div>
       </header>
-      {room && !inspecting && (
+      {room && !inspecting && !tour && (
         <>
           <div
             className="turn-controls"
@@ -563,6 +704,26 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
             >
               <ChevronDown />
             </WalkButton>
+          </div>
+          <div className="visit-tools glass">
+            <button
+              ref={toursButton}
+              aria-label="Guided tours"
+              onClick={() => setTour(true)}
+            >
+              <Headphones />
+              Guided tours
+            </button>
+            {place === "yard" && (
+              <button
+                ref={harvestButton}
+                aria-label="Rain harvest"
+                onClick={() => visit("rainwater")}
+              >
+                <Trees />
+                Rain harvest
+              </button>
+            )}
           </div>
           <div className="walk glass">
             <button
@@ -674,6 +835,14 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
               </button>
             )}
           </div>
+          {shelf && state.stack.length === 0 && (
+            <button
+              className="setup-mat"
+              onClick={() => api.current?.prepare()}
+            >
+              Start with a rolled mat <ChevronRight />
+            </button>
+          )}
           {info.narration && (
             <>
               <audio
@@ -690,6 +859,23 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
             </>
           )}
         </section>
+      )}
+      {view === "prepare" && cycle && (
+        <div className="workspace preparing">
+          <div className="message" role="status">
+            {workMessage(cycle)}
+          </div>
+          <div className="actions glass">
+            <button
+              className="primary"
+              aria-disabled={cycle.moving}
+              onClick={() => api.current?.carry()}
+            >
+              {instruction(cycle)}
+              <ArrowRight size={17} />
+            </button>
+          </div>
+        </div>
       )}
       {(mat || table || bench) && (
         <div className={lab ? "workspace soil" : "workspace"}>
@@ -841,6 +1027,20 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
                 Wipe tray
               </button>
             )}
+          {bench?.id === "rainwater" && !demo && (
+            <button
+              className="primary visit-garden"
+              aria-label="Continue in the schoolyard"
+              title="Continue in the schoolyard"
+              onClick={() => switchProject("yard")}
+            >
+              <Trees />
+              <span>
+                <span className="garden-prefix">Continue in the </span>
+                schoolyard
+              </span>
+            </button>
+          )}
           <div className="actions glass" ref={actions}>
             <button className="primary" onClick={() => controls?.demo()}>
               {demo ? <ArrowLeft size={16} /> : <Play size={16} />}
@@ -881,7 +1081,11 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
                   <button
                     className="primary"
                     onClick={() => {
-                      controls?.reset();
+                      if (cycle?.step === "build") {
+                        api.current?.prepare(true);
+                        return;
+                      }
+                      if (bench?.id !== "rainwater") controls?.reset();
                       api.current?.go("room");
                     }}
                   >
@@ -1013,6 +1217,12 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
               Use the bird for garden sounds and the speaker for movement
               sounds.
             </p>
+            {place === "yard" && (
+              <p>
+                Use the weather icon to see morning sun, golden hour or gentle
+                rain. In Rain harvest, choose Run shower to collect water.
+              </p>
+            )}
             {mat && (
               <p>
                 Drag a cube to the circle, or tap both in turn. Tap the top cube

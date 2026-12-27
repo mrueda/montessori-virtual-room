@@ -1,5 +1,6 @@
 import { seedlings } from "./botany";
 import { lesson } from "./lesson";
+import { irrigationSession } from "../school/irrigationState";
 import { ink, ivory, wood, blue, type Surface } from "./surface";
 import {
   apples,
@@ -164,6 +165,7 @@ function project(id: ProjectId) {
   return lesson<State, Action>(
     {
       initialState: () => initialState(id),
+      session: id === "rainwater" ? irrigationSession : undefined,
       reduce,
       isComplete,
       checkWork: (s) => message(s, true),

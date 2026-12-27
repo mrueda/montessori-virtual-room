@@ -2,7 +2,16 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { AgeGroupId, MaterialId } from "../src/domain/material";
 import { buildSpace, roomTints, type Finishes } from "./architecture";
-import { exitDoors } from "./school/layout";
+import { classroomDoors } from "./interior/doors";
+import { plaster } from "./textures";
+import { workRug } from "./interior/rug";
+import { housePlants } from "./interior/plant";
+import {
+  gardenView,
+  finishInterior,
+  shelfBacking,
+  frostedMirror,
+} from "./interior/finishes";
 
 export const MAT = new T.Vector3(-0.54, 0.022, -0.36);
 export const STAND = new T.Vector3(-0.72, 0.35, -2.58);
@@ -40,7 +49,8 @@ export function prepareRoom(
   const primary = age === "3-6y",
     toddler = age === "18m-3y";
   const { wood, cloth } = finishes;
-  const outside = finishes.outside();
+  const space = buildSpace(scene, finishes);
+  const plant = housePlants(space, finishes);
   const {
     mesh,
     surface,
@@ -51,14 +61,13 @@ export function prepareRoom(
     block,
     contact,
     shadeMat,
-    plant,
     frame,
     target,
     hits,
     obstacles,
     rand,
     finish,
-  } = buildSpace(scene, finishes);
+  } = space;
   const birch = "#eac18a",
     edge = "#d4a36a",
     cream = "#faf0db",
@@ -66,10 +75,11 @@ export function prepareRoom(
   // The windows are openings in the wall. Their mullions cast the sun pattern across the floor.
   const back = -3.2,
     front = 4.8;
-  const wall = "#fff4dd";
-  box(0, 1.75, back - 0.08, 8.52, 3.5, 0.16, wall);
-  box(0, 1.75, front + 0.08, 8.52, 3.5, 0.16, wall);
-  box(4.28, 1.75, 0.8, 0.16, 3.5, 8, wall);
+  const wall = "#fffbf1";
+  const limewash = finishes.texture(plaster);
+  box(0, 1.75, back - 0.08, 8.52, 3.5, 0.16, wall, limewash);
+  classroomDoors(space, finishes, limewash, sage);
+  box(4.28, 1.75, 0.8, 0.16, 3.5, 8, wall, limewash);
   box(-4.28, 0.4, 0.8, 0.16, 0.8, 8, wall);
   box(-4.28, 3.21, 0.8, 0.16, 0.58, 8, wall);
   box(0, 3.54, 0.8, 8.6, 0.1, 8.4, cream).castShadow = false;
@@ -96,28 +106,21 @@ export function prepareRoom(
         wood,
       );
       plank.rotation.y = Math.PI / 2;
+      const uv = plank.geometry.attributes.uv;
+      const row = (i * 17 + Math.floor((z - back) * 39)) % 4;
+      for (let j = 0; j < uv.count; j++) {
+        uv.setXY(j, uv.getX(j) * length * 0.33, (uv.getY(j) + row) / 4);
+      }
       z += length;
     }
   }
-  for (const z of [back + 0.01, front - 0.01]) {
-    const s = z < 0 ? 1 : -1;
-    box(0, 0.428, z, 8.42, 0.856, 0.036, sage);
-    for (let i = 0; i < 14; i++)
-      box(i * 0.64 - 4.16, 0.41, z + s * 0.023, 0.038, 0.8, 0.04, "#b2b99a");
-    box(
-      0,
-      0.865,
-      z + s * 0.003,
-      8.42,
-      0.06,
-      0.114,
-      "#c1c6a9",
-      undefined,
-      0.008,
-    );
-    box(0, 0.07, z + s * 0.028, 8.45, 0.14, 0.08, "#daddc2");
+  box(0, 0.428, back + 0.01, 8.42, 0.856, 0.036, sage);
+  for (let i = 0; i < 14; i++)
+    box(i * 0.64 - 4.16, 0.41, back + 0.033, 0.038, 0.8, 0.04, "#b2b99a");
+  box(0, 0.865, back + 0.013, 8.42, 0.06, 0.114, "#c1c6a9", undefined, 0.008);
+  box(0, 0.07, back + 0.038, 8.45, 0.14, 0.08, "#daddc2");
+  for (const z of [back + 0.01, front - 0.01])
     box(0, 3.42, z, 8.42, 0.14, 0.16, cream);
-  }
   for (const s of [-1, 1]) {
     const x = s * 4.18;
     box(x, 0.42, 0.8, 0.05, 0.84, 8, sage);
@@ -190,26 +193,9 @@ export function prepareRoom(
     board(-4.1, 3.09, z, 0.23, 0.06, 0.066, "#835c3c");
   }
 
-  // Wrap one continuous view around the outside of the window wall. The
-  // extra height lets a visitor at the sill look steeply up or down.
-  const garden = new T.CylinderGeometry(
-    7.5,
-    7.5,
-    48,
-    64,
-    1,
-    true,
-    Math.PI,
-    Math.PI,
-  );
-  const windowView = mesh(
-    garden,
-    new T.MeshBasicMaterial({ map: outside, side: T.BackSide }),
-    -4.15,
-    1.65,
-    0.8,
-  );
-  windowView.castShadow = windowView.receiveShadow = false;
+  gardenView(space, finishes, redraw);
+  finishInterior(space, finishes, age);
+
   frame(4.15, 1.88, 0.8, 0.84, 1.05, "fern", -Math.PI / 2);
   frame(0.9, primary ? 2.22 : 1.82, front - 0.04, 0.8, 1, "poppy", Math.PI);
   // Low open shelves, short feet and recessed backs.
@@ -218,7 +204,8 @@ export function prepareRoom(
     contact(x, 0.001, z, w * 1.48, 0.93);
     for (const s of [-1, 1]) {
       board(x + s * (w / 2 - 0.02), 0.528, z, 0.042, 0.944, 0.446);
-      for (const d of [-0.135, 0.135])
+      for (const d of [-0.135, 0.135]) {
+        contact(x + s * (w / 2 - 0.086), 0, z + d, 0.28, 0.21);
         cyl(
           x + s * (w / 2 - 0.086),
           0.063,
@@ -229,11 +216,26 @@ export function prepareRoom(
           edge,
           wood,
         );
+      }
     }
-    board(x, 0.548, z - 0.206, w - 0.064, 0.867, 0.021, "#bb8a55");
+    box(
+      x,
+      0.548,
+      z - 0.206,
+      w - 0.064,
+      0.867,
+      0.021,
+      "#c19974",
+      finishes.texture(shelfBacking),
+    );
     for (const y of [0.123, 0.535, 0.969]) {
       board(x, y, z, w, 0.048, 0.449);
       board(x, y - 0.025, z + 0.199, w - 0.077, 0.032, 0.031, edge, 0.003);
+      if (y < 0.969) {
+        contact(x, y + 0.024, z - 0.037, w, 0.48);
+        for (const s of [-1, 1])
+          contact(x + s * (w / 2 - 0.153), y + 0.024, z, 0.307, 0.439);
+      }
     }
   }
   const baseRing = mesh(
@@ -312,6 +314,7 @@ export function prepareRoom(
   plant(3.63, 0, 3.68, 1.85, "#e2bc85");
   block(3.63, 3.68, 0.64, 0.64);
   function books(x: number, y: number, z: number, num: number) {
+    const start = x;
     for (let i = 0; i < num; i++) {
       const h = 0.186 + rand() * 0.141,
         w = 0.033 + rand() * 0.04;
@@ -329,6 +332,7 @@ export function prepareRoom(
         box(x + w / 2, y + dy, z + 0.09, w * 0.84, 0.005, 0.002, "#efcc91");
       x += w + 0.003;
     }
+    contact((x + start) / 2, y, z, (x - start) * 1.21, 0.315);
   }
   function chair(x: number, z: number, dir: number) {
     board(x, 0.35, z, 0.449, 0.047, 0.438);
@@ -336,6 +340,7 @@ export function prepareRoom(
       for (const sz of [-1, 1]) {
         const h = dir === sz ? 0.711 : 0.35;
         board(x + sx * 0.177, h / 2, z + sz * 0.167, 0.043, h, 0.043, edge);
+        contact(x + sx * 0.177, 0, z + sz * 0.167, 0.185, 0.155);
       }
     }
     board(x, 0.634, z + dir * 0.177, 0.448, 0.138, 0.049, birch, 0.014);
@@ -346,8 +351,10 @@ export function prepareRoom(
     board(x, 0.608, z, 1.324, 0.065, 0.887, "#f4cb92", 0.015);
     for (const s of [-1, 1]) {
       board(x, 0.542, z + s * 0.353, 1.201, 0.095, 0.037, edge);
-      for (const t of [-1, 1])
+      for (const t of [-1, 1]) {
         board(x + s * 0.565, 0.295, z + t * 0.345, 0.073, 0.59, 0.073);
+        contact(x + s * 0.565, 0, z + t * 0.345, 0.26, 0.23);
+      }
     }
     block(x, z, 1.32, 0.89);
     contact(x, 0, z, 2.48, 1.63);
@@ -439,10 +446,25 @@ export function prepareRoom(
         vertical ? 0.08 : d,
       );
   }
+  const rug = primary ? workRug(space, finishes, MAT) : new T.Group();
   if (primary) {
     // Language, maths and geography on the shelves between the doors.
     for (const y of [0.42, 1.04]) board(0, y, 4.52, 3.04, 0.05, 0.4);
     for (const x of [-1.5, 1.5]) board(x, 0.79, 4.52, 0.05, 1.58, 0.4);
+    box(
+      0,
+      1.002,
+      4.71,
+      2.96,
+      1.142,
+      0.022,
+      "#cfa978",
+      finishes.texture(shelfBacking),
+    );
+    board(-1, 0.667, 4.56, 0.928, 0.443, 0.026, "#d1a878");
+    contact(0, 0, 4.52, 4.11, 1.27);
+    for (const y of [0.445, 1.065])
+      for (const x of [-1, 0, 1]) contact(x, y, 4.53, 1.15, 0.42);
     block(0, 4.52, 3.04, 0.4);
     (
       [
@@ -490,35 +512,12 @@ export function prepareRoom(
     block(STAND.x, STAND.z, 0.42, 0.42);
     contact(STAND.x, 0.003, STAND.z, 0.85, 0.85);
     target("pink-tower", STAND.x, 0.683, STAND.z, 0.415, 1.04, 0.42);
-    block(MAT.x, MAT.z, 2.12, 1.35);
-    box(MAT.x, 0.011, MAT.z, 2.12, 0.022, 1.35, "#f6ead0", cloth, 0.009);
-    for (const s of [-1, 1]) {
-      for (const offset of [0.025, 0.05, 0.072]) {
-        box(
-          MAT.x + s * (1.06 - offset),
-          0.0226,
-          MAT.z,
-          offset === 0.05 ? 0.019 : 0.005,
-          0.001,
-          1.347,
-          "#839682",
-          cloth,
-        );
-      }
-      for (let i = 0; i < 84; i++) {
-        box(
-          MAT.x + s * 1.067,
-          0.006,
-          MAT.z - 0.665 + i * 0.016,
-          0.026 + rand() * 0.02,
-          0.007,
-          0.012,
-          "#e1d4b8",
-        );
-      }
-    }
     plant(-2.823, 0.993, -2.814, 0.765, "#e7dfc2");
     plant(3.094, 0.993, -2.84, 0.85);
+    contact(-2.218, 0.559, -2.81, 1.63, 0.43);
+    contact(-2.218, 0.147, -2.75, 1.58, 0.26);
+    contact(-1.93, 0.993, -2.84, 1.45, 0.42);
+    for (const x of [0.145, 0.945]) contact(x, 0.993, -2.79, 0.766, 0.425);
     for (let i = 0; i < 10; i++) {
       const s = (10 - i) * 0.024;
       board(
@@ -671,7 +670,7 @@ export function prepareRoom(
     ) {
       board(x, h - 0.035, z, w, 0.07, d, top, 0.013);
       for (const a of [-1, 1])
-        for (const b of [-1, 1])
+        for (const b of [-1, 1]) {
           board(
             x + a * (w / 2 - 0.07),
             (h - 0.07) / 2,
@@ -681,6 +680,14 @@ export function prepareRoom(
             0.085,
             "#aa764a",
           );
+          contact(
+            x + a * (w / 2 - 0.07),
+            0,
+            z + b * (d / 2 - 0.07),
+            0.283,
+            0.264,
+          );
+        }
       block(x, z, w, d);
       contact(x, 0, z, w * 1.35, d * 1.55);
     }
@@ -713,12 +720,47 @@ export function prepareRoom(
       sub: string,
     ) {
       board(x, y, z, w, h, 0.05, "#aa794d");
+      const ledge = y - h / 2;
+      board(x, ledge, z + 0.049, w + 0.034, 0.042, 0.142, "#976e43");
+      board(
+        x + w * 0.28,
+        ledge + 0.043,
+        z + 0.066,
+        0.174,
+        0.043,
+        0.082,
+        "#c4aa8d",
+      );
+      for (const s of [-1, 1])
+        cyl(
+          x + s * 0.094,
+          ledge + 0.031,
+          z + 0.071 + 0.025 * s,
+          0.009,
+          0.009,
+          0.102,
+          "#f7f4df",
+          undefined,
+          8,
+        ).rotation.z = Math.PI / 2;
       const canvas = document.createElement("canvas");
       canvas.width = 960;
       canvas.height = Math.round((960 * h) / w);
       const c = canvas.getContext("2d")!;
-      c.fillStyle = "#294a40";
+      const chalk = c.createLinearGradient(0, 0, 670, canvas.height);
+      chalk.addColorStop(0, "#49685a");
+      chalk.addColorStop(0.4, "#34574c");
+      chalk.addColorStop(1, "#213e35");
+      c.fillStyle = chalk;
       c.fillRect(0, 0, 960, canvas.height);
+      c.fillStyle = "#ece7cf2b";
+      for (let i = 0; i < 6900; i++)
+        c.fillRect(
+          960 * rand(),
+          canvas.height * rand(),
+          0.32 + rand() * 1.7,
+          0.28 + rand() * 0.83,
+        );
       c.textAlign = "center";
       c.fillStyle = "#f8efdc";
       c.font = "italic 76px Georgia";
@@ -767,7 +809,16 @@ export function prepareRoom(
           ["#bd7350", "#d8ab56", "#6b9076"][i],
         );
       board(0.35, 0.68, -3.08, 2.1, 1.1, 0.07);
-      box(0.35, 0.68, -3.03, 1.98, 0.97, 0.04, "#c7dcda");
+      box(
+        0.35,
+        0.68,
+        -3.03,
+        1.98,
+        0.97,
+        0.04,
+        "#ffffff",
+        finishes.texture(frostedMirror),
+      );
       board(0.35, 0.49, -2.89, 2.16, 0.045, 0.045);
       for (const x of [-0.61, 1.31]) board(x, 0.49, -2.97, 0.055, 0.05, 0.17);
       for (let i = 0; i < 5; i++) {
@@ -848,7 +899,16 @@ export function prepareRoom(
       target("shape-puzzle", 0.45, 0.29, -2.77, 0.91, 0.25, 0.36);
       target("pouring", 0.941, 0.78, -2.79, 0.62, 0.32, 0.38);
       board(2.82, 0.81, -3.09, 1.22, 1.45, 0.05);
-      box(2.82, 0.81, -3.05, 1.12, 1.35, 0.04, "#cadbd7");
+      box(
+        2.82,
+        0.81,
+        -3.05,
+        1.12,
+        1.35,
+        0.04,
+        "#ffffff",
+        finishes.texture(frostedMirror),
+      );
       rug(-2.31, -0.42, 2.29, 1.77, "#d6a467");
       for (const x of [-2.87, -1.99])
         box(x, 0.105, -0.62, 0.65, 0.16, 0.57, "#e5cfab", cloth, 0.075);
@@ -876,6 +936,7 @@ export function prepareRoom(
       for (const side of [-1, 1])
         board(-0.07 + side * 1, 0.46, -1.8, 0.68, 0.89, 1, "#b78657");
       for (const x of [-1.07, -0.76, -0.45, 0.65, 0.95]) {
+        contact(x, 0.97, -1.76, 0.46, 0.43);
         cyl(x, 1.17, -1.76, 0.121, 0.121, 0.4, "#c7ddda");
         let y = 0.97;
         for (const [h, color] of [
@@ -919,7 +980,7 @@ export function prepareRoom(
         station(x, -1.73, 0.72, 2.13, 0.69);
         box(x, 0.71, -1.73, 0.65, 0.04, 2.04, "#65442c");
         for (let j = 0; j < 4; j++)
-          plant(x, 0.72, -2.44 + j * 0.47, 0.49 + rand() * 0.42);
+          plant(x, 0.73, -2.44 + j * 0.47, 0.49 + rand() * 0.42);
       }
       station(-1.69, 1.13, 2.35, 0.99, 0.82);
       for (const x of [-2.31, -1.12]) {
@@ -929,6 +990,7 @@ export function prepareRoom(
       }
       block(1.48, -1.14, 0.7, 0.36);
       for (const x of [1.31, 1.66]) {
+        contact(x, 0, -1.14, 0.633, 0.67);
         cyl(x, 0.42, -1.14, 0.16, 0.15, 0.84, "#39655e");
         for (const y of [0.09, 0.69, 0.84])
           cyl(x, y, -1.14, 0.17, 0.17, 0.034, "#25463f");
@@ -1066,16 +1128,6 @@ export function prepareRoom(
   board(3.767, 0.481, -1.78, 0.45, 0.06, 1.617);
   for (const z of [-2.5, -1.06]) board(3.76, 0.228, z, 0.39, 0.45, 0.05);
   block(3.836, -1.78, 0.522, 1.627);
-  for (const { id, x } of exitDoors) {
-    target(id, x, 1.14, 4.644, 1.19, 2.28, 0.12);
-    board(x, 1.135, 4.732, 1.212, 2.27, 0.064, "#ad7e50");
-    for (const y of [0.581, 1.649])
-      board(x, y, 4.681, 1.024, 0.94, 0.06, "#c49561");
-    for (const s of [-1, 1])
-      board(x + s * 0.626, 1.15, 4.704, 0.104, 2.3, 0.12, cream);
-    board(x, 2.3, 4.704, 1.351, 0.084, 0.122, cream);
-    oval(x + 0.436, 1.016, 4.586, 0.046, 0.046, 0.046, "#9a8048");
-  }
   for (const x of [-1.565, 1.59]) {
     cyl(x, 3.214, -0.4, 0.009, 0.009, 0.6, "#826c54");
     cyl(x, 2.846, -0.4, 0.117, 0.322, 0.24, "#edd3a1", cloth);
@@ -1083,9 +1135,9 @@ export function prepareRoom(
   }
 
   finish();
-  scene.background = new T.Color("#eee6d0");
-  const sky = new T.HemisphereLight("#f4faff", "#f8d3bb", 1.95);
-  const sun = new T.DirectionalLight("#fff1da", 2.03);
+  scene.background = new T.Color("#cae2ea");
+  const sky = new T.HemisphereLight("#f1f8ff", "#e7d2c2", 2.24);
+  const sun = new T.DirectionalLight("#fff6e2", 1.75);
   sun.position.set(-7, 5.1, 3.5);
   sun.target.position.set(0.1, 0.45, -0.96);
   sun.castShadow = true;
@@ -1100,9 +1152,9 @@ export function prepareRoom(
   });
   sun.shadow.normalBias = 0.002;
   sun.shadow.bias = -0.00015;
-  sun.shadow.radius = 3;
-  const bounce = new T.DirectionalLight("#fff5e7", 0.59);
+  sun.shadow.radius = 2;
+  const bounce = new T.DirectionalLight("#f7f3ed", 0.54);
   bounce.position.set(1, 3, 4);
   scene.add(sky, sun, sun.target, bounce);
-  return { cubes, baseRing, obstacles, hits, wood, cloth };
+  return { cubes, baseRing, obstacles, hits, wood, cloth, rug };
 }

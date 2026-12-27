@@ -1,4 +1,15 @@
 import { createBench, type BenchStatus } from "./bench";
+import {
+  towerWork,
+  begin,
+  nextStep,
+  cubeToMove,
+  type Work,
+  type WorkDrag,
+} from "./towerWork";
+import { passages } from "./school/passage";
+import { irrigationView } from "./school/irrigation";
+import type { Weather } from "./school/atmosphere";
 import { prepareCampus } from "./school/campus";
 import type { SchoolRenderer } from "./school/renderer";
 import {
@@ -17,8 +28,9 @@ import type { PointId } from "./architecture";
 import type { AgeGroupId, MaterialId } from "../src/domain/material";
 import { prepareRoom, looseSpot, shelfSpot, side, MAT, LANDING } from "./room";
 
-export type View = "room" | "shelf" | "mat" | "table" | "bench";
-type Marker = PointId | number | "place";
+export type View =
+  "room" | "shelf" | "mat" | "table" | "bench" | "irrigation" | "prepare";
+type Marker = PointId | number | "place" | "carry";
 export type Snapshot = {
   bench: BenchStatus | null;
   table: TableStatus | null;
@@ -28,10 +40,12 @@ export type Snapshot = {
   checking: boolean;
   demo: boolean;
   sound: boolean;
+  cycle: Work | null;
 };
 type Player = { eye: T.Vector3; yaw: number; pitch: number };
 type Flight = { from: Player; to: Player; start: number; ms: number };
 type Drag = {
+  transfer?: WorkDrag;
   pointer: number;
   x: number;
   y: number;
@@ -103,8 +117,22 @@ export function enterRoom(
   );
   const scene = new T.Scene();
   const classroom = campus ? null : prepareRoom(scene, age, redraw, finishes);
-  const { hits, obstacles } = classroom ?? prepareCampus(scene, finishes);
+  const environment = classroom ?? prepareCampus(scene, finishes, redraw);
+  const atmosphere =
+    "atmosphere" in environment ? environment.atmosphere : null;
+  let breezeTimer = 0;
+  const { hits, obstacles } = environment;
+  const irrigation =
+    "irrigation" in environment ? environment.irrigation : null;
+  const unsubscribe = irrigation?.subscribe(redraw);
+  const passage = passages(hits, canvas, onPlace);
+  function outdoorView() {
+    const { eye, target } = irrigationView(w, h);
+    return facing(eye, target);
+  }
   const cubes = classroom?.cubes ?? [];
+  const preparation =
+    classroom && cubes.length ? towerWork(scene, classroom) : null;
   const { wood, cloth } = finishes;
   const ray = new T.Raycaster();
   const floor = new T.Plane(new V(0, 1, 0), 0);
@@ -128,6 +156,7 @@ export function enterRoom(
     demo: false,
     checking: false,
     sound: school.sound,
+    cycle: null,
   };
   let work = snapshot.state;
   let player =
@@ -242,6 +271,14 @@ export function enterRoom(
     const center = tabletop.clone().add(new V(0, 0.045, 0.035));
     return facing(center.clone().add(new V(0, d * 0.91, d * 0.415)), center);
   }
+  function preparationPose() {
+    // Keep both mat edges within reach on phones. Back away from the work
+    // instead of raising the camera above the ceiling on narrow screens.
+    const center = new V(-0.65, 0.24, -1.02);
+    const distance = Math.max(4.08, (2.52 * h) / w);
+    const retreat = Math.min(5.28, Math.sqrt(distance ** 2 - 2.85 ** 2));
+    return facing(center.clone().add(new V(0, 2.85, retreat)), center);
+  }
   function matPose() {
     const aspect = w / h;
     const center = MAT.clone().add(new V(-0.036, 0.245, -0.045));
@@ -265,9 +302,18 @@ export function enterRoom(
     const target = new V(-0.72, narrow ? 0.518 : 0.744, -2.58);
     return facing(eye, target);
   }
+  function clearPath(to: Player) {
+    const from = player.eye;
+    const steps = Math.ceil(from.distanceTo(to.eye) / 0.15);
+    for (let i = 1; i < steps; i++) {
+      const p = from.clone().lerp(to.eye, i / steps);
+      if (!canStand(campus, obstacles, p.x, p.z)) return false;
+    }
+    return true;
+  }
   function fly(to: Player, ms = 900) {
     clearMovement();
-    if (reduced.matches) {
+    if (!ms || reduced.matches) {
       player = to;
       flight = null;
     } else flight = { from: copy(player), to, start: performance.now(), ms };
@@ -308,7 +354,10 @@ export function enterRoom(
   function groundShadow(index: number) {
     const { m, drop } = cubes[index];
     const clearance = Math.max(0, m.position.y - side(index + 1) / 2 - MAT.y);
-    drop.visible = snapshot.view === "mat" && clearance < 0.32;
+    drop.visible =
+      (snapshot.view === "mat" ||
+        (snapshot.view === "prepare" && m.position.z > -1.2)) &&
+      clearance < 0.32;
     if (!drop.visible) return;
     drop.position.set(m.position.x, MAT.y + 0.0005, m.position.z);
     drop.scale.setScalar(1 + clearance * 2);
@@ -349,7 +398,74 @@ export function enterRoom(
     if (progress === 1) appearance = null;
     return !!appearance;
   }
+  function prepare(putAway = false) {
+    if (!preparation) return;
+    drag = null;
+    appearance = null;
+    work = initialState();
+    if (!putAway) preparation.startWork();
+    else {
+      const current = spots(snapshot.state, true);
+      cubes.forEach(({ m }, i) => m.position.copy(current[i]));
+    }
+    const cycle = putAway && snapshot.cycle ? nextStep(snapshot.cycle) : begin;
+    set({ view: "prepare", state: work, cycle, checking: false, demo: false });
+    fly(preparationPose());
+    renderer.shadowMap.needsUpdate = true;
+  }
+  function carry() {
+    const cycle = snapshot.cycle;
+    if (
+      parked ||
+      !cycle ||
+      !preparation ||
+      cycle.moving ||
+      drag ||
+      snapshot.view !== "prepare"
+    )
+      return;
+    if (flight) {
+      player = flight.to;
+      flight = null;
+    }
+    preparation.play(cycle, reduced.matches);
+    set({ cycle: { ...cycle, moving: true } });
+  }
+  function updateWork(t: number) {
+    const cycle = snapshot.cycle;
+    if (!preparation || !cycle?.moving || snapshot.view !== "prepare")
+      return false;
+    const result = preparation.draw(t);
+    cubes.forEach((_, i) => groundShadow(i));
+    if (result === "moving") return true;
+    renderer.shadowMap.needsUpdate = true;
+    if (result === "cancelled") {
+      set({ cycle: { ...cycle, moving: false } });
+      return false;
+    }
+    const size = cubeToMove(cycle);
+    if (size) sound(size);
+    else if (snapshot.sound) school.audio?.fabric();
+    const next = nextStep(cycle);
+    if (!next) go("room");
+    else if (next.step === "build") {
+      set({ view: "mat", cycle: next });
+      if (classroom) classroom.baseRing.visible = true;
+      fly(matPose());
+    } else set({ cycle: next });
+    return false;
+  }
   function go(view: View) {
+    if (snapshot.cycle) {
+      preparation?.reset();
+      if (snapshot.view === "prepare") {
+        cubes.forEach(({ m, drop }, i) => {
+          m.position.copy(shelfSpot(i + 1));
+          drop.visible = false;
+        });
+        renderer.shadowMap.needsUpdate = true;
+      }
+    }
     if (snapshot.view === "table") table.leave();
     if (snapshot.view === "bench") bench.leave();
     if (snapshot.view === "room" && view !== "room") savedRoom = copy(player);
@@ -357,10 +473,28 @@ export function enterRoom(
     drag = null;
     work = { ...snapshot.state, selected: null };
     azimuth = 0;
+    if (view === "irrigation") {
+      const to = outdoorView();
+      fly(to, player.eye.distanceTo(to.eye) > 11 || !clearPath(to) ? 0 : 900);
+    }
     if (view === "table") fly(tablePose());
     if (view === "bench") fly(benchPose());
-    set({ view, inspecting: null, checking: false, demo: false, state: work });
-    if (view === "room") fly(copy(savedRoom));
+    set({
+      view,
+      cycle: null,
+      inspecting: null,
+      checking: false,
+      demo: false,
+      state: work,
+    });
+    if (view === "room")
+      fly(
+        copy(savedRoom),
+        campus &&
+          (!clearPath(savedRoom) || player.eye.distanceTo(savedRoom.eye) > 11)
+          ? 0
+          : 900,
+      );
     if (view === "shelf") fly(shelfPose());
     if (view === "mat") fly(matPose(), 1080);
     if (moveCubes || appearance) animate(moveCubes);
@@ -453,6 +587,7 @@ export function enterRoom(
   let lastView: View | undefined;
   function reachable(id: PointId) {
     if (!campus) return true;
+    if (id === "rainwater") return location === "yard";
     return location === "yard" ? id === "hallway" : id !== "hallway";
   }
   function markers() {
@@ -464,8 +599,9 @@ export function enterRoom(
       const id = hit.userData.id as PointId;
       const p = hit.position.clone();
       if (campus) {
+        if (id === "rainwater" && !hit.userData.marker) continue;
         const distance = p.distanceTo(player.eye);
-        const passage = id === "yard" || id === "hallway";
+        const passage = id === "yard" || id === "hallway" || id === "rainwater";
         const el = els.get(id);
         const near = distance < (w < h ? 5.4 : 6.9);
         if (el && !passage) el.classList.toggle("featured", near);
@@ -493,6 +629,14 @@ export function enterRoom(
       const available = mat && !work.stack.some((c) => c.size === size);
       positionMarker(size, m.position, available);
     });
+    const cycle = snapshot.cycle;
+    const ready =
+      !!cycle && snapshot.view === "prepare" && !cycle.moving && !flight;
+    positionMarker(
+      "carry",
+      cycle && preparation ? preparation.target(cycle) : MAT,
+      ready,
+    );
     const pos = destination(work);
     positionMarker("place", pos, mat && work.selected !== null);
   }
@@ -501,6 +645,18 @@ export function enterRoom(
     keys.clear();
     walkTarget = null;
     walking.set(0, 0, 0);
+  }
+  function interact(id: PointId) {
+    if (passage.active) return;
+    if (!hits.some((hit) => hit.userData.id === id && hit.userData.hinge)) {
+      onPlace(id);
+      return;
+    }
+    clearMovement();
+    flight = null;
+    drag = null;
+    passage.open(id, reduced.matches);
+    redraw();
   }
   function roomMove(dx: number, dz: number) {
     const clear = (x: number, z: number) => canStand(campus, obstacles, x, z);
@@ -514,7 +670,7 @@ export function enterRoom(
         : Math.cos(player.yaw) < -0.45)
     ) {
       clearMovement();
-      onPlace(portal);
+      interact(portal);
       return 0;
     }
     const before = pos.clone();
@@ -529,6 +685,7 @@ export function enterRoom(
     return distance;
   }
   function advance(t: number, dt: number) {
+    if (passage.active) return;
     if (flight) {
       const p = smooth(clamp((t - flight.start) / flight.ms, 0, 1)),
         a = flight.from,
@@ -580,14 +737,18 @@ export function enterRoom(
       drag?.moved ||
       appearance
     );
-    if (!moving) slowFrames = 0;
+    if (!moving || !previous || ms > 250) slowFrames = 0;
     else if (ms > 23) slowFrames += ms > 40 ? 2 : 1;
     else slowFrames = Math.max(0, slowFrames - 1);
     if (!lowDetail && slowFrames >= 5) {
       lowDetail = true;
-      renderer.setDrawingBufferSize(w, h, fullScale * (ms > 45 ? 0.55 : 0.72));
+      const movingScale = Math.max(
+        Math.min(fullScale * 0.8, 0.78),
+        fullScale * (ms > 45 ? 0.62 : 0.8),
+      );
+      renderer.setDrawingBufferSize(w, h, movingScale);
     }
-    if (lowDetail) {
+    if (lowDetail && moving) {
       clearTimeout(settle);
       settle = window.setTimeout(() => {
         if (keys.size || taps.size || flight || walkTarget || appearance)
@@ -608,18 +769,20 @@ export function enterRoom(
     motionResolution(t - previous);
     previous = t;
     advance(t, delta);
+    if (passage.draw(t)) redraw();
     if (campus && zone(player.eye.z) !== location) {
       location = zone(player.eye.z);
       onCrossing(location);
     }
     demonstration(t);
-    const moving = updateCubes(t);
+    const moving = updateWork(t) || updateCubes(t);
     camera.position.copy(player.eye);
     camera.rotation.set(player.pitch, -player.yaw, 0, "YXZ");
     camera.updateMatrixWorld();
     if (
       snapshot.view === "room" ||
       snapshot.view === "mat" ||
+      snapshot.view === "prepare" ||
       lastView !== snapshot.view
     )
       markers();
@@ -638,6 +801,7 @@ export function enterRoom(
       redraw();
     }
     if (bench.draw(t, camera, w, h, parked, !!flight)) redraw();
+    if (irrigation?.draw(t, reduced.matches)) redraw();
     const pour = snapshot.table?.pour;
     school.audio?.flow(
       !parked && pour && pour.source > 0
@@ -651,6 +815,15 @@ export function enterRoom(
     } else if (pendingShadows) {
       renderer.shadowMap.needsUpdate = true;
       pendingShadows = false;
+    }
+    if (atmosphere) {
+      clearTimeout(breezeTimer);
+      const outdoors = location === "yard" && snapshot.view === "room";
+      const wait = atmosphere.animate(
+        t,
+        outdoors && !parked && !document.hidden && !reduced.matches,
+      );
+      if (wait) breezeTimer = window.setTimeout(redraw, wait);
     }
     renderer.render(scene, camera);
     if (firstFrame) {
@@ -677,8 +850,8 @@ export function enterRoom(
     // extra pixels. Screen-space controls remain at native resolution.
     const scale = Math.min(
       window.devicePixelRatio,
-      1.5,
-      Math.sqrt(2304000 / Math.max(1, w * h)),
+      2,
+      Math.sqrt(3600000 / Math.max(1, w * h)),
     );
     fullScale = scale;
     lowDetail = false;
@@ -687,6 +860,15 @@ export function enterRoom(
     camera.aspect = w / h;
     camera.fov = w < h ? 64 : 54;
     camera.updateProjectionMatrix();
+    if (snapshot.view === "prepare") {
+      cancelDrag();
+      flight = null;
+      player = preparationPose();
+    }
+    if (snapshot.view === "irrigation") {
+      flight = null;
+      player = outdoorView();
+    }
     if (snapshot.view === "bench") {
       flight = null;
       player = benchPose();
@@ -715,7 +897,7 @@ export function enterRoom(
       .intersectObjects(hits, false)
       .find(({ object }) => reachable(object.userData.id));
     if (hit) {
-      onPlace(hit.object.userData.id);
+      interact(hit.object.userData.id);
       return;
     }
     const point = ray.ray.intersectPlane(floor, new V());
@@ -748,7 +930,7 @@ export function enterRoom(
     redraw();
   }
   function look(dx: number, dy: number) {
-    clearMovement();
+    walkTarget = null;
     flight = null;
     player.yaw -= dx * 0.004;
     player.pitch = clamp(player.pitch + dy * 0.004, -1.13, 0.77);
@@ -769,9 +951,13 @@ export function enterRoom(
     look(-e.deltaX * scale, -e.deltaY * scale);
   }
   function turn(direction: number) {
+    if (passage.active) return;
     const target = copy(player);
-    target.yaw += (direction * Math.PI) / 4;
-    fly(target, 300);
+    // Accumulate quick taps even when the previous turn is still easing.
+    const facing =
+      flight && flight.to.eye.equals(player.eye) ? flight.to.yaw : player.yaw;
+    target.yaw = facing + (direction * Math.PI) / 4;
+    fly(target, Math.max(300, Math.abs(arc(player.yaw, target.yaw)) * 320));
   }
   let draggedMarker: EventTarget | null = null;
   function markerClick(e: MouseEvent) {
@@ -786,6 +972,7 @@ export function enterRoom(
     if (snapshot.view === "table" || snapshot.view === "bench") return;
     if (
       parked ||
+      passage.active ||
       !e.isPrimary ||
       e.button !== 0 ||
       snapshot.demo ||
@@ -797,6 +984,18 @@ export function enterRoom(
     walkTarget = null;
     let cube: null | number = null,
       top = false;
+    if (snapshot.view === "prepare") {
+      const cycle = snapshot.cycle;
+      if (!cycle || cycle.moving || !preparation || flight) return;
+      const point = preparation.target(cycle).clone().project(camera);
+      if (
+        Math.hypot(x - ((point.x + 1) * w) / 2, y - ((1 - point.y) * h) / 2) >
+        44
+      ) {
+        cast(x, y);
+        if (!preparation.hitMat(cycle, ray)) return;
+      }
+    }
     if (snapshot.view === "mat") {
       const btn = (e.target as HTMLElement).closest<HTMLElement>(
         "[data-anchor]",
@@ -830,6 +1029,14 @@ export function enterRoom(
       dy = y - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < 5) return;
     drag.moved = true;
+    if (snapshot.view === "prepare" && snapshot.cycle && preparation) {
+      drag.transfer ??= preparation.track(snapshot.cycle, camera, w, h);
+      drag.transfer.move(dx, dy);
+      const id = cubeToMove(snapshot.cycle);
+      if (id) groundShadow(id - 1);
+      redraw();
+      return;
+    }
     if (drag.cube !== null) {
       cast(x, y);
       const planePoint = destination(work);
@@ -871,7 +1078,7 @@ export function enterRoom(
   function release(e: PointerEvent) {
     if (!drag || drag.pointer !== e.pointerId) return;
     // A quick swipe can end before the browser delivers its first move.
-    if (snapshot.view === "room") move(e);
+    if (snapshot.view === "room" || snapshot.view === "prepare") move(e);
     const d = drag;
     drag = null;
     const x = e.clientX,
@@ -880,6 +1087,23 @@ export function enterRoom(
       if (e.currentTarget !== canvas) {
         if (d.moved) draggedMarker = e.currentTarget;
       } else if (!d.moved) tapRoom(x, y);
+      return;
+    }
+    if (snapshot.view === "prepare") {
+      if (d.transfer && snapshot.cycle) {
+        d.transfer.release(reduced.matches);
+        set({ cycle: { ...snapshot.cycle, moving: true } });
+      } else if (!d.moved) carry();
+      return;
+    }
+    if (snapshot.view === "irrigation") {
+      if (!d.moved && !flight) {
+        cast(x, y);
+        const hit = ray
+          .intersectObjects(hits, false)
+          .find(({ object }) => object.userData.id === "rainwater");
+        if (hit) irrigation?.tap(hit.object.userData);
+      }
       return;
     }
     if (snapshot.view === "shelf") {
@@ -944,6 +1168,11 @@ export function enterRoom(
     }
   }
   function cancelDrag() {
+    if (drag?.transfer) {
+      drag.transfer.cancel();
+      cubes.forEach((_, i) => groundShadow(i));
+      redraw();
+    }
     if (drag?.cube) animate();
     drag = null;
   }
@@ -997,7 +1226,8 @@ export function enterRoom(
       checking: false,
       demo: false,
     });
-    fly(starting());
+    const to = starting();
+    fly(to, clearPath(to) ? 900 : 0);
     if (move) animate(true);
   }
   const up = (e: KeyboardEvent) =>
@@ -1007,7 +1237,10 @@ export function enterRoom(
     cancelDrag();
   }
   function visibility() {
-    if (document.hidden) blur();
+    if (document.hidden) {
+      blur();
+      clearTimeout(breezeTimer);
+    } else redraw();
     school.audio?.enable(snapshot.sound && !document.hidden);
   }
   function bindPointer(el: HTMLElement) {
@@ -1026,7 +1259,7 @@ export function enterRoom(
   }
   const unbind = bindPointer(canvas);
   const markerBindings = Array.from(
-    overlay.querySelectorAll<HTMLElement>(".marker"),
+    overlay.querySelectorAll<HTMLElement>(".marker, .work-point"),
     (button) => {
       const remove = bindPointer(button);
       button.addEventListener("click", markerClick, true);
@@ -1045,11 +1278,21 @@ export function enterRoom(
   window.addEventListener("keyup", up);
   window.addEventListener("blur", blur);
   document.addEventListener("visibilitychange", visibility);
+  reduced.addEventListener("change", redraw);
   resize();
   return {
     table,
     bench,
+    prepare,
+    carry,
     turn,
+    interact,
+    setWeather(weather: Weather) {
+      if (!atmosphere) return;
+      atmosphere.set(weather);
+      renderer.shadowMap.needsUpdate = true;
+      redraw();
+    },
     viewpoint(): Pose {
       const current = snapshot.view === "room" ? player : savedRoom;
       return {
@@ -1059,8 +1302,15 @@ export function enterRoom(
         pitch: current.pitch,
       };
     },
+    focus(pose: Pose) {
+      if (canStand(campus, obstacles, pose.x, pose.z)) {
+        const to = at(pose);
+        fly(to, clearPath(to) ? 680 : 0);
+      }
+    },
     travelTo(place: "hallway" | "yard", pose?: Pose) {
       if (!campus) return;
+      if (snapshot.view !== "room") go("room");
       const to = at(
         pose && canStand(true, obstacles, pose.x, pose.z)
           ? pose
@@ -1094,9 +1344,13 @@ export function enterRoom(
       redraw();
     },
     step(direction: 1 | -1) {
+      if (passage.active) return;
+      const code = direction === 1 ? "ArrowUp" : "ArrowDown";
+      const remaining = taps.get(code) ?? 0;
       clearMovement();
       flight = null;
-      taps.set(direction === 1 ? "ArrowUp" : "ArrowDown", 0.32);
+      if (!remaining) previous = 0;
+      taps.set(code, Math.min(0.96, remaining + 0.32));
       redraw();
     },
     beginBench(id: string) {
@@ -1142,6 +1396,9 @@ export function enterRoom(
     },
     dispose() {
       disposed = true;
+      passage.cancel();
+      canvas.style.opacity = "";
+      unsubscribe?.();
       bench.dispose();
       table.dispose();
       cancelAnimationFrame(raf);
@@ -1156,6 +1413,8 @@ export function enterRoom(
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
       document.removeEventListener("visibilitychange", visibility);
+      reduced.removeEventListener("change", redraw);
+      clearTimeout(breezeTimer);
       clearTimeout(settle);
       school.release(scene);
     },
