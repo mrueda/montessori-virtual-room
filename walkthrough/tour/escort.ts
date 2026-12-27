@@ -66,6 +66,10 @@ export function escort(
 ) {
   const enter = hinge(hits, leg.door),
     leave = hinge(hits, leg.leaving);
+  // The hall and classroom are separate scenes. Leave the same door pushed
+  // into the room throughout the visit, until Olivia is back in the hall.
+  const inside = hinge(hits, leg.entry);
+  inside(-1.48);
   const route = routeMotion(leg);
   const elapsed = walkClock();
   const began = performance.now();
@@ -181,6 +185,7 @@ export function escort(
       clearTimeout(timer);
       enter(0);
       leave(0);
+      inside(0);
       guide.speak(speechCues());
     },
   };

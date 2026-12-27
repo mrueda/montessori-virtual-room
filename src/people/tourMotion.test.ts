@@ -1,3 +1,4 @@
+import { classroomThreshold, exitDoors } from "../../walkthrough/school/layout";
 import { expect, test } from "vitest";
 import { tours, tourStop } from "../content/en/tours";
 import { presentations, roomLessons } from "../content/en/presentations";
@@ -146,5 +147,35 @@ test("Olivia crosses each classroom threshold and keeps her feet in view", () =>
       offset = previous.strideMetres;
     }
     expect(itinerary(stop, stops[index - 1], !index, true)).toHaveLength(1);
+  }
+});
+
+test("each classroom visit starts and ends in the same visible doorway", () => {
+  const stops = tours[0].route;
+  for (const [index, id] of stops.entries()) {
+    const visit = itinerary(id, stops[index - 1], false, false).at(-1)!;
+    if (visit.destination.place !== "room") continue;
+    const [exit, hall] = itinerary(stops[index + 1], id, false, false);
+    const entry = exitDoors.find(({ id }) => id === visit.entry)!;
+    expect(entry, id).toBeDefined();
+    expect(exit.entry).toBe(entry.id);
+    expect(hall.leaving).toBe(visit.destination.age);
+    expect(exit.to).toEqual(visit.from);
+    expect(exit.via).toEqual(visit.via?.slice().reverse());
+    expect(exit.cameraVia).toEqual(visit.cameraVia?.slice().reverse());
+    const route = routeMotion(exit);
+    for (const frame of [
+      routeMotion(visit).sample(0),
+      route.sample(route.duration),
+    ]) {
+      expect(frame.x).toBeCloseTo(entry.x);
+      expect(frame.z).toBeGreaterThanOrEqual(classroomThreshold);
+      expect(frame.pose.z).toBeLessThan(classroomThreshold - 2);
+      const angle = Math.atan2(
+        entry.x - frame.pose.x,
+        frame.pose.z - classroomThreshold,
+      );
+      expect(Math.cos(angle - frame.pose.yaw)).toBeGreaterThan(0.99);
+    }
   }
 });

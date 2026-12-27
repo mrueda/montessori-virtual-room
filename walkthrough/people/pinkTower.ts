@@ -55,13 +55,13 @@ export function pinkTower(gltf: GLTF, origin: T.Vector3, wood: T.Texture) {
     root.add(contact);
     return contact;
   }
-  shadow(0.03, -0.28, 1.29, 0.7, 0.61);
+  shadow(0.03, -0.28, 1.03, 0.7, 0.54);
   shadow(0.03, -0.348, 0.55, 0.44, 0.89);
-  shadow(0, -0.091, 0.94, 0.33, 0.79);
+  shadow(0, -0.165, 0.78, 0.44, 0.67);
   shadow(0.09, -0.07, 0.42, 0.18, 0.7);
   shadow(-0.14, -0.28, 0.57, 0.17, 0.76).rotation.y = 0.52;
   shadow(0.23, -0.28, 0.57, 0.17, 0.76).rotation.y = -0.52;
-  for (const x of [-0.395, 0.475]) shadow(x, -0.151, 0.28, 0.26, 0.88);
+  shadow(-0.034, -0.282, 0.36, 0.17, 0.83);
   let base = 0;
   const cubes = loose.map(([x, z], i) => {
     const side = (10 - i) * 0.01;

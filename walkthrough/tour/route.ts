@@ -15,8 +15,6 @@ type Path = NonNullable<(typeof schoolWalk)[StopId]>;
 type Point = Path["from"];
 export type Leg = Path & {
   destination: Destination;
-  via?: Point[];
-  cameraVia?: Point[];
   startYaw?: number;
   door?: Portal;
   leaving?: Portal;
@@ -57,6 +55,9 @@ export function itinerary(
   if (prior && origin && source) {
     legs.push({
       destination: origin,
+      entry: prior.entry,
+      via: prior.via?.slice().reverse(),
+      cameraVia: prior.cameraVia?.slice().reverse(),
       from: prior.to,
       to: prior.from,
       camera: prior.arrive,
@@ -108,7 +109,7 @@ export function itinerary(
       door: destination.age,
       leaving: source?.age,
       from,
-      to: [side * 2.97, z],
+      to: [side * 2.67, z],
       via:
         atNido || adjacent
           ? undefined
@@ -234,13 +235,13 @@ function doorway(leg: Leg) {
         (1 - smoothstep(t - push, 0.28, 0.54));
       const reach =
         smoothstep(t - stop, -0.12, 0.53) *
-        (1 - smoothstep(t - push, 0.32, 0.99));
+        (1 - smoothstep(t - push, front ? 0.32 : 0.21, front ? 0.99 : 0.8));
       // The first part of the hinge arc follows her forward step. After
       // her fingers release, the door coasts open and slows at the jamb.
       const swing = lerp(
         end.metres / (front ? 1.24 : 1.13),
         1.48,
-        smoothstep(t - push, 0.39, front ? 1.24 : 1.12),
+        smoothstep(t - push, front ? 0.39 : 0.21, front ? 1.24 : 0.82),
       );
       return {
         metres,
@@ -299,9 +300,10 @@ export function routeMotion(leg: Leg) {
       yaw = turn(yaw, facing(to, arrive), finish);
       // Wait at the garden doors until she has passed them. The camera
       // path is shorter than the dogleg from the adolescent classroom.
-      const lag = leg.cameraVia
-        ? 0.098 * smoothstep(s, 0, 0.17) * (1 - smoothstep(s, 0.51, 0.89))
-        : 0;
+      const lag =
+        leg.cameraVia && !leg.entry
+          ? 0.098 * smoothstep(s, 0, 0.17) * (1 - smoothstep(s, 0.51, 0.89))
+          : 0;
       cameraPath.getPointAt(s - lag, eye);
       if (front) {
         // See her right hand on the pull, then pass through the open

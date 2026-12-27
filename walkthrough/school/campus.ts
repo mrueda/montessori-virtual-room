@@ -10,7 +10,7 @@ import { buildIrrigation } from "./irrigation";
 import { campusLighting } from "./atmosphere";
 import { housePlants } from "../interior/plant";
 import { porch } from "./porch";
-import { classroomHandles, frontDoor } from "./frontDoor";
+import { classroomLeaves, frontDoor } from "./frontDoor";
 import { entrance } from "./entrance";
 import { skyDome } from "./grounds";
 import { mountGuide, staffSpots, type StaffId } from "./guide";
@@ -137,41 +137,16 @@ function hallway(space: Space, finishes: Finishes, approach = false) {
       block(x, z + 1.31, 0.45, 0.45);
     }
   }
-  const handle = classroomHandles(space);
+  const leaf = classroomLeaves(space, finishes);
   for (const { age, x, z, name, ages } of doors) {
     const s = Math.sign(x);
     const hinge = new T.Group();
     hinge.position.set(s * 2.43, 0, z - 0.74);
     space.scene.add(hinge);
-    const panel = (
-      offset: number,
-      y: number,
-      dz: number,
-      w: number,
-      h: number,
-      d: number,
-      tint: string,
-    ) => {
-      box(
-        -s * offset,
-        y,
-        0.74 + dz,
-        w,
-        h,
-        d,
-        tint,
-        wood,
-        0.008,
-        hinge,
-      ).castShadow = false;
-    };
     const hit = target(age, x, 1.15, z, 0.2, 2.3, 1.38);
     hit.userData.hinge = hinge;
     hit.userData.swing = s;
-    panel(0, 1.18, 0, 0.12, 2.36, 1.48, oak);
-    panel(0.07, 0.51, 0, 0.04, 0.8, 1.18, roomTints[age]);
-    panel(0.07, 1.68, 0, 0.04, 1.19, 1.18, roomTints[age]);
-
+    leaf(hinge, s, roomTints[age]);
     for (const d of [-0.78, 0.78])
       board(s * 2.407, 1.22, z + d, 0.19, 2.44, 0.102, "#926442");
     board(s * 2.4, 2.43, z, 0.2, 0.13, 1.72, "#926442");
@@ -185,7 +160,6 @@ function hallway(space: Space, finishes: Finishes, approach = false) {
     );
     sign.castShadow = false;
     sign.rotation.y = (-s * Math.PI) / 2;
-    handle(hinge, s);
   }
   for (let z = -8.35; z < 8.5; z += 2.8) {
     box(0, 3.36, z, 5.1, 0.19, 0.18, oak, wood);

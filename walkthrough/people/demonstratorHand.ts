@@ -1,7 +1,8 @@
 import * as T from "three";
 import { release } from "../school/guide";
+import { costumes, type ClassroomActor } from "./cast";
 
-export type Skin = "teacher" | "clara" | "ella";
+export type Skin = ClassroomActor;
 type Gesture = "pinch" | "point" | "hold";
 
 // Angular targets in the hand's local frame. Oppose the thumb and flex
@@ -67,32 +68,49 @@ const rise = 0.06;
 // The rig's wrist and elbow are 240 mm apart. A ribbed cuff covers the
 // forearm mesh, then the fabric fades around the elbow from every angle.
 function sleeve(skin: Skin) {
-  const profile = [
-    [16, 68, 0.55],
-    [32, 68, 0.74],
-    [36, 69, 0.94],
-    [37, 71, 1],
-    [37, 74, 0.96],
-    [36, 75, 0.79],
-    [37, 76, 1],
-    [39, 103, 1],
-    [39, 105, 0.81],
-    [38, 106, 0.7],
-    [38, 107, 0.78],
-    [42, 110, 0.94],
-    [46, 116, 1],
-    [47, 124, 1],
-    [46, 133, 0.94],
-    [48, 145, 1],
-    [50, 165, 1],
-    [51, 179, 0.98],
-    [52, 195, 1],
-    [52, 214, 1],
-    [51, 230, 0.97],
-    [52, 245, 1],
-    [53, 258, 1],
-    [54, 270, 1],
-  ];
+  // Short sleeves leave more of the forearm visible. Both cuffs must
+  // enclose the cut at 174 mm, including when a hand tilts a pitcher.
+  const short = skin !== "mia" && skin !== "clara";
+  const profile = short
+    ? [
+        [26, 140, 0.64],
+        [44, 140, 0.86],
+        [48, 142, 1],
+        [49, 146, 0.94],
+        [49, 148, 0.78],
+        [50, 151, 1],
+        [51, 169, 1],
+        [52, 193, 0.98],
+        [53, 217, 1],
+        [54, 243, 1],
+        [55, 270, 1],
+      ]
+    : [
+        [16, 68, 0.55],
+        [32, 68, 0.74],
+        [36, 69, 0.94],
+        [37, 71, 1],
+        [37, 74, 0.96],
+        [36, 75, 0.79],
+        [37, 76, 1],
+        [39, 103, 1],
+        [39, 105, 0.81],
+        [38, 106, 0.7],
+        [38, 107, 0.78],
+        [42, 110, 0.94],
+        [46, 116, 1],
+        [47, 124, 1],
+        [46, 133, 0.94],
+        [48, 145, 1],
+        [50, 165, 1],
+        [51, 179, 0.98],
+        [52, 195, 1],
+        [52, 214, 1],
+        [51, 230, 0.97],
+        [52, 245, 1],
+        [53, 258, 1],
+        [54, 270, 1],
+      ];
   const segments = 72;
   const geometry = new T.LatheGeometry(
     profile.map(([r, y]) => new T.Vector2(r / 1000, y / 1000)),
@@ -103,7 +121,7 @@ function sleeve(skin: Skin) {
   for (let i = 0; i < position.count; i++) {
     const [, height, shade] = profile[i % profile.length];
     const a = (2 * Math.PI * Math.floor(i / profile.length)) / segments;
-    const seam = height < 108;
+    const seam = height < (short ? 151 : 108);
     const fold = seam
       ? 0.006 * Math.cos(32 * a)
       : 0.03 * Math.sin(7 * a + 0.009 * height) +
@@ -124,12 +142,7 @@ function sleeve(skin: Skin) {
   const cloth = new T.Mesh(
     geometry,
     new T.MeshStandardMaterial({
-      color:
-        skin === "teacher"
-          ? "#dc9385"
-          : skin === "ella"
-            ? "#799baa"
-            : "#d6bd8b",
+      color: costumes[skin].sleeve,
       vertexColors: true,
       roughness: 0.93,
       transparent: true,
@@ -196,6 +209,7 @@ export async function createHand(skin: Skin, signal: AbortSignal) {
   mesh.castShadow = mesh.receiveShadow = true;
   if (skin === "teacher")
     mesh.material.color.setRGB(0.658881, 0.616505, 0.49237);
+  if (skin === "anna") mesh.material.color.setRGB(0.924753, 0.994859, 1);
   const root = new T.Group();
   const cloth = sleeve(skin);
   model.add(cloth);

@@ -62,7 +62,7 @@ export function Presentation({
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const lessonTime = useRef(0);
-  const { title: name, presenter, steps } = presentations[id];
+  const { title: name, age, presenter, steps } = presentations[id];
   const speaker =
     id === "cylinder-blocks" || id === "color-tablets" ? "Olivia" : presenter;
   const canTry = id !== "nido";
@@ -72,7 +72,9 @@ export function Presentation({
   const nextLabel = [
     `Watch ${presenter}`,
     "Next",
-    presenter === "Aisha" ? "At home" : "Reflect",
+    age === "0-18m" || age === "18m-3y" || age === "3-6y"
+      ? "At home"
+      : "Reflect",
     fromTour ? "Back to tour" : "Finish",
   ][index];
   const split = lesson?.split ?? 0;

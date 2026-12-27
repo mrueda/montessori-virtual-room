@@ -30,6 +30,7 @@ export const pairs = [
 ])[];
 export const hallWidth = 2.55; // Centre line to wall
 export const threshold = -8.5;
+export const classroomThreshold = 4.8;
 export const exitDoors = [
   { id: "exit-left", x: -2.34 },
   { id: "exit-right", x: 2.42 },

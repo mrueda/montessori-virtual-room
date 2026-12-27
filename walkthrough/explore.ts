@@ -1,4 +1,5 @@
 import { isProject } from "../src/content/en/community";
+import { actors } from "./people/cast";
 import { workHand, type Touch } from "./people/workHand";
 import { guideSpot, mountGuide, type StaffId } from "./school/guide";
 import { entranceLeg, escort, welcomeWalk } from "./tour/escort";
@@ -7,6 +8,7 @@ import { speechCues } from "./people/speech";
 import {
   presentations,
   roomLessons,
+  roomPresenter,
   type PresentationId,
 } from "../src/content/en/presentations";
 import type { PresentationScene } from "./people/presentationScene";
@@ -155,27 +157,17 @@ export function enterRoom(
         0,
       );
   }
+  const actor = actors[roomPresenter(age)];
   const staff =
     "staff" in environment
       ? environment.staff
       : [
-          mountGuide(
-            scene,
-            redraw,
-            true,
-            environment.host.id,
-            environment.host,
-          ),
+          mountGuide(scene, redraw, true, "guide", {
+            ...environment.host,
+            actor,
+          }),
         ];
-  const hand = workHand(
-    scene,
-    redraw,
-    age === "12-18y"
-      ? "clara"
-      : age === "6-9y" || age === "9-12y"
-        ? "ella"
-        : "teacher",
-  );
+  const hand = workHand(scene, redraw, actor);
   let meeting: StaffId | null = null;
   let greeting: HTMLAudioElement | null = null;
   let guideTimer = 0;

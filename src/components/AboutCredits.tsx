@@ -1,3 +1,4 @@
+import { classroomGuides } from "../content/en/presentations";
 import { books } from "../activities/library/books";
 import { ChevronDown } from "lucide-react";
 import "./AboutCredits.css";
@@ -42,8 +43,14 @@ export default function AboutCredits() {
         <div>
           <dt>Guides and assistants</dt>
           <dd>
-            Olivia, Aisha, Ella and Clara, including their walking and speaking
-            movements, are adapted from{" "}
+            Our fictional team includes Olivia at the entrance, Sofia from{" "}
+            {classroomGuides.Sofia.home} in Nido, Mia from{" "}
+            {classroomGuides.Mia.home} in Toddler, Aisha in Children’s House,
+            Ella in Lower Elementary, Anna from {classroomGuides.Anna.home} in
+            Upper Elementary and Clara in the adolescent community.
+          </dd>
+          <dd>
+            Character models and animations are adapted from{" "}
             <CreditLink href="https://github.com/memoriesrohit/avatar-studio">
               Avatar Studio
             </CreditLink>{" "}

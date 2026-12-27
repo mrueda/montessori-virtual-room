@@ -3,10 +3,20 @@ import type { AgeGroupId } from "../../domain/material";
 // Spoken lessons for families. The captions are also the recording scripts.
 // Keep the interaction and room separate so a visitor can try a lesson
 // without losing their current work on the classroom table.
+export const classroomGuides = {
+  Sofia: { role: "Nido guide", home: "Lisbon" },
+  Mia: { role: "Toddler guide", home: "Florence" },
+  Aisha: { role: "Montessori guide" },
+  Ella: { role: "Elementary guide" },
+  Anna: { role: "Upper Elementary guide", home: "Vienna" },
+  Clara: { role: "Assistant" },
+} as const;
+export type Presenter = keyof typeof classroomGuides;
+
 type Presentation = {
   title: string;
   age: AgeGroupId;
-  presenter: "Aisha" | "Ella" | "Clara";
+  presenter: Presenter;
   steps: { title: string; caption: string; audio: string }[];
 };
 export const presentations = {
@@ -75,12 +85,12 @@ export const presentations = {
   nido: {
     title: "A place to move",
     age: "0-18m",
-    presenter: "Aisha",
+    presenter: "Sofia",
     steps: [
       {
         title: "Room for movement",
         caption:
-          "Welcome to the Nido. I’m Aisha. I’ll show you how an adult can prepare an open space, then leave time for a baby to respond.",
+          "Welcome to the Nido. I’m Sofia. I’ll show you how an adult can prepare an open space, then leave time for a baby to respond.",
         audio: "audio/presentations/nido-choice.mp3",
       },
       {
@@ -106,12 +116,12 @@ export const presentations = {
   "shape-puzzle": {
     title: "Shape puzzle",
     age: "18m-3y",
-    presenter: "Aisha",
+    presenter: "Mia",
     steps: [
       {
         title: "An invitation to look",
         caption:
-          "I’m Aisha. Here are three wooden shapes. Before naming them, I’ll show how each one fits its own opening.",
+          "I’m Mia. Here are three wooden shapes. Before naming them, I’ll show how each one fits its own opening.",
         audio: "audio/presentations/shapes-choice.mp3",
       },
       {
@@ -199,12 +209,12 @@ export const presentations = {
   "fraction-insets": {
     title: "Fraction insets",
     age: "9-12y",
-    presenter: "Ella",
+    presenter: "Anna",
     steps: [
       {
         title: "Different names, equal area",
         caption:
-          "I’m Ella. These two circles are the same size, but one is divided into halves and the other into quarters.",
+          "I’m Anna. These two circles are the same size, but one is divided into halves and the other into quarters.",
         audio: "audio/presentations/fractions-choice.mp3",
       },
       {
@@ -269,6 +279,10 @@ export const roomLessons = {
   "9-12y": "fraction-insets",
   "12-18y": "cell-model",
 } as const satisfies Record<AgeGroupId, PresentationId>;
+export function roomPresenter(age: AgeGroupId) {
+  return presentations[roomLessons[age]].presenter;
+}
+
 export function isPresentation(id: string): id is PresentationId {
   return Object.hasOwn(presentations, id);
 }

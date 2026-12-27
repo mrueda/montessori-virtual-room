@@ -62,7 +62,7 @@ export function nidoLesson(gltf: GLTF, origin: T.Vector3, _wood: T.Texture) {
   // The infant mat is 2.38 m deep. Work at its front edge, well clear of
   // the mobile suspended above the back half of the mat.
   root.position.copy(origin).z += 0.74;
-  const reach = seatedGuide(gltf, root.position, "cube");
+  const reach = seatedGuide(gltf, root.position, "ball");
   const ball = clothBall();
   root.add(ball);
   const texture = shade();
@@ -88,11 +88,13 @@ export function nidoLesson(gltf: GLTF, origin: T.Vector3, _wood: T.Texture) {
     root.add(mark);
     return mark;
   }
-  shadow(0.03, -0.28, 1.29, 0.7, 0.65);
-  shadow(0, -0.091, 0.94, 0.33, 0.79);
-  for (const x of [-0.395, 0.475]) shadow(x, -0.151, 0.22, 0.28, 0.7);
+  shadow(0.035, -0.26, 0.92, 0.92, 0.58);
+  for (const x of [-0.12, 0.19]) {
+    shadow(x, -0.15, 0.26, 0.7, 0.86);
+    shadow(x, -0.434, 0.23, 0.32, 0.66);
+  }
   const contact = shadow(0, 0, 0.18, 0.15, 1);
-  const home = new T.Vector3(-0.302, 0.137, 0.042);
+  const home = new T.Vector3(-0.116, 0.164, -0.035);
   const from = new T.Vector3(-0.246, radius, 0.154);
   const to = new T.Vector3(-0.015, radius, 0.295);
   const hand = new T.Vector3(),

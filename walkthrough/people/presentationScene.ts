@@ -1,5 +1,6 @@
 import * as T from "three";
-import { loadPerson, mountGuide, release, staffSpots } from "../school/guide";
+import { loadPerson, mountGuide, release } from "../school/guide";
+import { actors } from "./cast";
 import { MAT } from "../room";
 import { cylinders } from "./cylinders";
 import { colorPairs } from "./colorPairs";
@@ -25,7 +26,6 @@ const lessons = {
   "fraction-insets": fractionLesson,
   "cell-model": cellLesson,
 };
-const actors = { Aisha: "teacher", Ella: "ella", Clara: "clara" } as const;
 
 // A shot specifies a focus offset, viewing direction and minimum visible
 // height/width. Fit these inside the space above the transcript.
@@ -114,13 +114,13 @@ export async function presentationScene(
         ? new T.Vector3(-1.2, 0.03, -0.3)
         : desk;
   const lesson = lessons[id](gltf, origin, wood);
-  if (actor !== "teacher") {
+  // The elementary desks and laboratory need an extra seat.
+  if (
+    id === "world-puzzle-map" ||
+    id === "fraction-insets" ||
+    id === "cell-model"
+  )
     stool(lesson.root, wood);
-    guide.traverse((part) => {
-      if (part instanceof T.SkinnedMesh && part.name === "Top_shirt")
-        part.material.color.set(staffSpots[actor].shirt);
-    });
-  }
   scene.add(guide, lesson.root);
   const speak = speechFace(guide);
   const shots = framing(id, pair);

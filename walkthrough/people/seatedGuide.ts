@@ -138,10 +138,11 @@ function fingers(bone: Bone) {
 export function seatedGuide(
   gltf: GLTF,
   origin: T.Vector3,
-  hold: "knob" | "tablet" | "cube" = "knob",
+  hold: "knob" | "tablet" | "cube" | "ball" = "knob",
 ) {
   const tablet = hold === "tablet",
-    floor = hold === "cube";
+    kneeling = hold === "ball",
+    floor = kneeling || hold === "cube";
   const model = gltf.scene;
   const blinkAt = createBlink(floor ? 0.57 : 2.1);
   const bone: Bone = (name) => model.getObjectByName("mixamorig" + name)!;
@@ -158,8 +159,6 @@ export function seatedGuide(
   model.traverse((part) => {
     if (!(part instanceof T.SkinnedMesh)) return;
     part.receiveShadow = true;
-    if (part.name === "Top_tee") part.material.color.set("#dc9385");
-    if (part.name === "Trousers") part.material.color.set("#474b58");
     if (part.name === "Hair") part.material.alphaTest = 0.07;
     if (part.morphTargetDictionary) shapes.push(part);
   });
@@ -185,7 +184,13 @@ export function seatedGuide(
   // the reach through Spine1, Spine2 and Neck.
   hips.position
     .copy(origin)
-    .add(floor ? v(0.038, 0.096, -0.37) : v(0.076, -0.181, -0.672));
+    .add(
+      kneeling
+        ? v(0.035, 0.196, -0.352)
+        : floor
+          ? v(0.028, 0.109, -0.401)
+          : v(0.076, -0.181, -0.672),
+    );
   orient(hips, 0.39, 0, 0, spineFrame);
   orient(back, 0.39, 0, 0, spineFrame);
   const kneeFrame = new T.Quaternion().setFromRotationMatrix(
@@ -199,19 +204,33 @@ export function seatedGuide(
     const thigh = bone(side + "UpLeg"),
       leg = bone(side + "Leg"),
       foot = bone(side + "Foot");
+    if (kneeling) {
+      // Rest on the heels with the knees directly under the working hand.
+      orient(thigh, 0.36, sign * 0.15, 0, kneeFrame);
+      orient(leg, Math.PI + 0.053, sign * 0.052, 0, kneeFrame);
+      orient(foot, 3.953, -sign * 0.096, 0, kneeFrame);
+      continue;
+    }
     if (floor) {
-      // The lower legs fold inward. Offset the ankles to let one foot
-      // rest in front of the other on the mat.
+      // One shin crosses in front of the other. The knees sit higher
+      // than the ankles with the feet tucked back under opposite thighs.
       const folded = kneeFrame
         .clone()
         .multiply(new T.Quaternion().setFromAxisAngle(worldX, -sign * 1.44));
       const resting = kneeFrame
         .clone()
         .multiply(new T.Quaternion().setFromAxisAngle(worldX, -sign * 0.57));
-      orient(thigh, 0.087, sign * 0.98, 0, resting);
-      const cross = side === "Right" ? 1.3 : -1.608;
-      orient(leg, side === "Right" ? -0.134 : 0.012, cross, 0, folded);
-      orient(foot, 0.09, cross - sign * 1.24, 0, folded);
+      const front = side === "Right";
+      orient(
+        thigh,
+        front ? -0.075 : -0.128,
+        sign * (front ? 0.718 : 0.795),
+        0,
+        resting,
+      );
+      const cross = front ? 1.39 : -1.87;
+      orient(leg, front ? 0.212 : 0.252, cross, 0, folded);
+      orient(foot, 0.15, cross - sign * 1.06, 0, folded);
       continue;
     }
     orient(thigh, -0.107, sign * 0.08, 0, kneeFrame);
@@ -227,22 +246,39 @@ export function seatedGuide(
   bone("LeftHandPinky1").rotation.z = 0.274;
   const wrist = v(),
     hand = new T.Quaternion();
-  const farHand = (floor ? v(0.414, 0.164, -0.201) : v(0.37, 0.04, -0.343)).add(
-    origin,
-  );
+  const farHand = (
+    kneeling
+      ? v(0.19, 0.205, -0.106)
+      : floor
+        ? v(0.307, 0.229, -0.189)
+        : v(0.37, 0.04, -0.343)
+  ).add(origin);
   const farAngle = new T.Quaternion()
     .setFromEuler(new T.Euler(0, -0.59, -0.1, "YXZ"))
     .multiply(handFrame);
   const nearRest = (
-    floor ? v(-0.31, 0.154, -0.161) : v(-0.173, 0.055, -0.34)
+    kneeling
+      ? v(-0.125, 0.212, -0.128)
+      : floor
+        ? v(-0.221, 0.218, -0.158)
+        : v(-0.173, 0.055, -0.34)
   ).add(origin);
   const farRest = (
-    floor ? v(0.386, 0.154, -0.161) : v(0.305, 0.055, -0.34)
+    kneeling
+      ? v(0.174, 0.199, -0.102)
+      : floor
+        ? v(0.299, 0.229, -0.174)
+        : v(0.305, 0.055, -0.34)
   ).add(origin);
   const restAngle = (sign: number) =>
     new T.Quaternion()
       .setFromEuler(
-        new T.Euler(0.12, sign * (floor ? 0.98 : 0.51), -0.07 * sign, "YXZ"),
+        new T.Euler(
+          floor ? 0.27 : 0.12,
+          sign * (kneeling ? 0.43 : floor ? 0.89 : 0.51),
+          -0.07 * sign,
+          "YXZ",
+        ),
       )
       .multiply(handFrame);
   const rightRest = restAngle(1),
@@ -290,20 +326,25 @@ export function seatedGuide(
       ? smoothstep(time % 8.2, 3.8, 4.52) - smoothstep(time % 8.2, 5.23, 6.35)
       : 0;
     const lean = addressing
-      ? 0.16 + 0.022 * breath + 0.076 * glance + emphasis * 0.02
-      : floor
-        ? lerp(
-            0.78 + 1.15 * (piece.z - 0.14),
-            0.275,
-            smoothstep(piece.y, 0.01, 0.52),
-          )
-        : 0.37 +
-          0.22 * reach +
-          0.11 * across +
-          0.008 * Math.sin(timeSeconds * 1.52);
+      ? (kneeling ? 0.219 : floor ? 0.282 : 0.16) +
+        0.022 * breath +
+        0.076 * glance +
+        emphasis * 0.02
+      : kneeling
+        ? 0.62 + 0.96 * piece.z - 0.32 * piece.y
+        : floor
+          ? lerp(
+              0.78 + 1.15 * (piece.z - 0.14),
+              0.275,
+              smoothstep(piece.y, 0.01, 0.52),
+            )
+          : 0.37 +
+            0.22 * reach +
+            0.11 * across +
+            0.008 * Math.sin(timeSeconds * 1.52);
     const greeting = model.userData.greeting ?? 0;
     const turn = addressing
-      ? (floor ? -0.115 : 0.045) +
+      ? (kneeling ? 0.145 : floor ? -0.175 : 0.045) +
         0.029 * Math.sin(time * 1.07) +
         (model.userData.shoulders ?? 0)
       : floor
@@ -385,7 +426,8 @@ export function seatedGuide(
       }
       return;
     }
-    left(farHand, farAngle);
+    if (floor) left(farHand, leftRest, true);
+    else left(farHand, farAngle);
     // Work back from the contact to the wrist. The calibrated local offset
     // stays constant as the hand rotates across the row or lifts a piece.
     if (tablet || floor) hand.setFromAxisAngle(worldY, yawOfPiece);

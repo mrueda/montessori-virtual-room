@@ -1,4 +1,5 @@
 import * as T from "three";
+import type { Actor } from "./cast";
 import faces from "./lipShapes.json";
 
 // Each sparse row holds a Body vertex index followed by three relative
@@ -7,7 +8,9 @@ import faces from "./lipShapes.json";
 const names = ["mouthPucker", "mouthFunnel", "mouthStretch"];
 
 /** Install once on a freshly loaded guide before the renderer sees it. */
-export function addLipShapes(root: T.Group, id: keyof typeof faces) {
+export function addLipShapes(root: T.Group, id: Actor) {
+  const shape = (faces as Partial<Record<Actor, (typeof faces)["guide"]>>)[id];
+  if (!shape) return;
   const body = root.getObjectByName("Body") as T.SkinnedMesh | undefined;
   if (!body?.isSkinnedMesh) return;
   const {
@@ -16,7 +19,7 @@ export function addLipShapes(root: T.Group, id: keyof typeof faces) {
     morphTargetInfluences: weights,
   } = body;
   const { position, normal, color } = geometry.morphAttributes;
-  const { count, rows } = faces[id];
+  const { count, rows } = shape;
   // The packed guides have only relative position targets. If a replacement
   // mesh uses other channels or a different topology, retain its own shapes.
   if (

@@ -1,5 +1,7 @@
 import {
   presentations,
+  classroomGuides,
+  roomPresenter,
   isPresentation,
   roomLessons,
   type PresentationId,
@@ -1328,11 +1330,8 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
           <div className="message" role="status">
             {demo && (
               <strong className="demonstrator">
-                {adolescent
-                  ? "Clara · Assistant"
-                  : age === "6-9y" || age === "9-12y"
-                    ? "Ella · Elementary guide"
-                    : "Aisha · Montessori guide"}
+                {roomPresenter(age)} ·{" "}
+                {classroomGuides[roomPresenter(age)].role}
               </strong>
             )}
             {bench

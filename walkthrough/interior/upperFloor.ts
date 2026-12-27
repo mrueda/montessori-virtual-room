@@ -1,6 +1,6 @@
 import * as T from "three";
 import continents from "../../src/content/geography/continents.json";
-import type { Space, Finishes } from "../architecture";
+import { roomTints, type Space, type Finishes } from "../architecture";
 import { paint, plaster } from "../textures";
 import { classroomDoors } from "./doors";
 import { loadPanorama } from "./finishes";
@@ -214,7 +214,7 @@ type Studio = ReturnType<typeof studio>;
 function architecture(s: Studio, finishes: Finishes, redraw: () => void) {
   const { box, mesh, rand, wood, texture } = s;
   const limewash = texture(plaster);
-  classroomDoors(s, finishes, limewash, "#789189");
+  classroomDoors(s, finishes, limewash, roomTints["12-18y"]);
   box(0, 3.85, 4.88, 8.5, 0.7, 0.16, chalk, limewash);
   box(0, 2.1, -8.08, 18.3, 4.2, 0.16, chalk, limewash);
   box(0, 4.254, -1.6, 18.25, 0.1, 12.95, "#fff8e4").castShadow = false;

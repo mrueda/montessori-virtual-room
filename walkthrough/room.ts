@@ -17,42 +17,36 @@ import {
 // Each person walks along an open aisle, away from the work rugs.
 export const hosts = {
   "0-18m": {
-    id: "guide",
     x: 0.91,
     z: -0.6,
     yaw: -0.16,
     destination: [1.04, 1.08, -0.75],
   },
   "18m-3y": {
-    id: "guide",
     x: -0.64,
     z: -0.82,
     yaw: 0.12,
     destination: [-0.47, 1.02, 0.84],
   },
   "3-6y": {
-    id: "guide",
     x: 1.04,
     z: -1.04,
     yaw: -0.25,
     destination: [1.03, 0.87, -0.91],
   },
   "6-9y": {
-    id: "ella",
     x: -0.152,
     z: -1.72,
     yaw: 0.14,
     destination: [-0.108, 0.68, -0.94],
   },
   "9-12y": {
-    id: "ella",
     x: -0.81,
     z: -0.78,
     yaw: 0.25,
     destination: [-0.68, 1.2, 0.82],
   },
   "12-18y": {
-    id: "clara",
     x: -0.87,
     z: 0.16,
     yaw: 0.22,

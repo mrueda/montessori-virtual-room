@@ -10,8 +10,9 @@ type Stop = {
 };
 
 // Editorial drafts for families. The captions are also the full recording scripts.
-// Kokoro 1.0, en-US, 0.98×, -18 LUFS. Olivia uses af_heart. The replies use
-// the same voices as the lessons (Aisha af_sarah, Ella af_bella, Clara af_kore).
+// Kokoro 1.0, 0.98×, -18 LUFS. Olivia uses af_heart. The replies use the same
+// voices as the lessons. US English uses af_sarah (Aisha), af_bella (Ella),
+// af_kore (Clara). UK English uses bf_emma (Sofia), bf_lily (Mia), bf_alice (Anna).
 export const stops = {
   welcome: {
     title: "One school, six rooms",
@@ -20,18 +21,18 @@ export const stops = {
   },
   nido: {
     title: "Room to move",
-    caption: "Aisha, why leave so much space on the mat?",
+    caption: "Sofia, why leave so much space on the mat?",
     reply: {
-      at: 2.669,
+      at: 2.802,
       caption:
         "A baby needs room to turn. I’ll put down one soft ball, then wait and watch.",
     },
   },
   shapes: {
     title: "The shape puzzle",
-    caption: "Aisha, how does a toddler know a piece fits?",
+    caption: "Mia, how does a toddler know a piece fits?",
     reply: {
-      at: 2.732,
+      at: 2.713,
       caption:
         "It settles flat. I’ll show you how the edges of these three shapes help the child decide.",
     },
@@ -56,9 +57,9 @@ export const stops = {
   },
   halves: {
     title: "Fraction insets",
-    caption: "Ella, can we see why two quarters make a half?",
+    caption: "Anna, can we see why two quarters make a half?",
     reply: {
-      at: 2.837,
+      at: 3.054,
       caption:
         "Yes. Both circles are the same size. I’ll lift out one half so we can test the quarters.",
     },

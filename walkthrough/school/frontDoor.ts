@@ -100,7 +100,7 @@ function pushBar() {
 
 // Share the small moving assemblies between classroom doors. The lever
 // turns around the spindle, so the grip follows the same arc as the hand.
-export function classroomHandles({ mesh }: Space) {
+export function classroomLeaves({ mesh, box }: Space, { wood }: Finishes) {
   const metal = brass();
   const plate = rose().rotateY(Math.PI / 2);
   const lever = mergeGeometries([
@@ -131,15 +131,51 @@ export function classroomHandles({ mesh }: Space) {
         .translate(0.163, 0, -0.207),
     ),
   ]);
-  return (hinge: T.Group, side: number) => {
-    const mount = mesh(plate, metal, -side * 0.06, 1.1, 1.23, hinge);
-    const handle = mesh(lever, metal, 0, 1.1, 1.23, hinge);
-    mount.castShadow = handle.castShadow = false;
-    mount.scale.x = handle.scale.x = -side;
-    hinge.userData.grip = (out: T.Vector3, press = 0) => {
-      handle.rotation.x =
-        -Math.asin(0.05 / 0.11) * T.MathUtils.clamp(press, 0, 1);
-      return handle.localToWorld(out.set(0.19, 0, -0.11));
+  // Local +Z runs from hinge to latch. The hallway and the classroom
+  // use the same oak leaf and both faces of the same moving spindle.
+  return (pivot: T.Group, side: number, colour: string, rotation = 0) => {
+    const leaf = new T.Group();
+    leaf.rotation.y = rotation;
+    pivot.add(leaf);
+    box(
+      0,
+      1.18,
+      0.74,
+      0.12,
+      2.36,
+      1.48,
+      "#af8055",
+      wood,
+      0.008,
+      leaf,
+    ).castShadow = false;
+    for (const [y, height] of [
+      [0.51, 0.8],
+      [1.68, 1.19],
+    ])
+      box(
+        0,
+        y,
+        0.74,
+        0.175,
+        height,
+        1.18,
+        colour,
+        wood,
+        0.008,
+        leaf,
+      ).castShadow = false;
+    const handles = [-side, side].map((face) => {
+      const mount = mesh(plate, metal, face * 0.06, 1.1, 1.23, leaf);
+      const handle = mesh(lever, metal, 0, 1.1, 1.23, leaf);
+      mount.castShadow = handle.castShadow = false;
+      mount.scale.x = handle.scale.x = face;
+      return handle;
+    });
+    pivot.userData.grip = (out: T.Vector3, press = 0) => {
+      const angle = -Math.asin(0.05 / 0.11) * T.MathUtils.clamp(press, 0, 1);
+      for (const handle of handles) handle.rotation.x = angle;
+      return handles[0].localToWorld(out.set(0.19, 0, -0.11));
     };
   };
 }

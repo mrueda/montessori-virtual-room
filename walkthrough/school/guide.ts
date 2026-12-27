@@ -1,5 +1,6 @@
 import * as T from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { costumes, type Actor, type ClassroomActor } from "../people/cast";
 import { createBlink } from "../people/blink";
 import { roomWalk, type Stand } from "./roomWalk";
 import { createWalk, groundFeet } from "./walk";
@@ -15,10 +16,6 @@ export const staffSpots = {
     y: 0.011,
     z: 11.6,
     yaw: 0.17,
-    shirt: "#9acdc0",
-    trousers: "#38485b",
-    phase: 0,
-    rate: 1,
   },
   ella: {
     place: "hallway",
@@ -26,10 +23,6 @@ export const staffSpots = {
     y: 0.006,
     z: 2.1,
     yaw: -0.48,
-    shirt: "#abccea",
-    trousers: "#394558",
-    phase: 11.2,
-    rate: 0.94,
   },
   clara: {
     place: "yard",
@@ -37,10 +30,6 @@ export const staffSpots = {
     y: 0.006,
     z: -14.1,
     yaw: -0.41,
-    shirt: "#ecc584",
-    trousers: "#43534e",
-    phase: 1.8,
-    rate: 1.04,
   },
 } as const;
 export type StaffId = keyof typeof staffSpots;
@@ -215,15 +204,17 @@ function prepare(
   { scene: model, animations }: GLTF,
   inClass: boolean,
   id: StaffId,
-  stand?: Stand,
+  stand?: Stand & { actor: ClassroomActor },
   escort = false,
 ) {
   const spot = staffSpots[id];
-  const olivia = id === "guide";
+  const actor = stand?.actor ?? id;
+  const look = costumes[actor];
+  const olivia = actor === "guide";
   const mixer = new T.AnimationMixer(model);
   const idleClip = T.AnimationClip.findByName(animations, "Idle");
   const gestureClip =
-    id === "ella"
+    stand || id === "ella"
       ? null
       : T.AnimationClip.findByName(animations, olivia ? "Wave" : "Think");
   if (!idleClip || (olivia && !gestureClip)) {
@@ -260,8 +251,8 @@ function prepare(
     });
   }
   const idle = mixer.clipAction(idleClip);
-  idle.time = spot.phase;
-  idle.timeScale = spot.rate;
+  idle.time = look.phase;
+  idle.timeScale = look.rate;
   const gesture = gestureClip
     ? mixer.clipAction(gestureClip).setLoop(T.LoopOnce, 1)
     : null;
@@ -277,8 +268,6 @@ function prepare(
     if (!(mesh instanceof T.SkinnedMesh)) return;
     mesh.receiveShadow = true;
     if (mesh.morphTargetDictionary) face.push(mesh);
-    if (mesh.name === "Top_shirt") mesh.material.color.set(spot.shirt);
-    if (mesh.name === "Trousers") mesh.material.color.set(spot.trousers);
     if (mesh.name === "Hair") mesh.material.alphaTest = 0.08;
   });
   function expression(blink: number, smile: number, brow = 0.09) {
@@ -326,7 +315,7 @@ function prepare(
   let firstLook = true;
   let arrival = 0;
   let greetingStart = -10;
-  const blinkAt = createBlink(spot.phase);
+  const blinkAt = createBlink(look.phase);
   let guidedStride = 0;
   let metres: number | undefined;
   let changedStride = false;
@@ -499,10 +488,7 @@ function prepare(
   };
 }
 
-export async function loadPerson(
-  file: "teacher" | StaffId,
-  signal: AbortSignal,
-) {
+export async function loadPerson(file: Actor, signal: AbortSignal) {
   const [{ GLTFLoader }, response, { addLipShapes }] = await Promise.all([
     import("three/addons/loaders/GLTFLoader.js"),
     fetch(import.meta.env.BASE_URL + "guide/" + file + ".glb", { signal }),
@@ -517,7 +503,16 @@ export async function loadPerson(
     release(gltf.scene);
     return;
   }
+  // Newer models already embed their speech targets.
   addLipShapes(gltf.scene, file);
+  const look = costumes[file];
+  gltf.scene.traverse((part) => {
+    if (!(part instanceof T.SkinnedMesh)) return;
+    if (part.name === "Top_shirt" || part.name === "Top_tee")
+      part.material.color.set(look.sleeve);
+    if (part.name === "Trousers" && "trousers" in look)
+      part.material.color.set(look.trousers);
+  });
   return gltf;
 }
 
@@ -526,7 +521,7 @@ export function mountGuide(
   redraw: () => void,
   inClass = false,
   id: StaffId = "guide",
-  stand?: Stand,
+  stand?: Stand & { actor: ClassroomActor },
   escort = false,
 ) {
   const request = new AbortController();
@@ -535,7 +530,7 @@ export function mountGuide(
   let level = speechCues();
   let guide: ReturnType<typeof prepare> | undefined;
   async function load() {
-    const gltf = await loadPerson(id, request.signal);
+    const gltf = await loadPerson(stand?.actor ?? id, request.signal);
     if (!gltf) return;
     if (request.signal.aborted) return release(gltf.scene);
     guide = prepare(gltf, inClass || !!stand, id, stand, escort);
@@ -546,7 +541,7 @@ export function mountGuide(
     redraw();
   }
   return {
-    id,
+    id: stand ? ("class-guide" as const) : id,
     place: stand ? ("room" as const) : staffSpots[id].place,
     get position() {
       return guide?.position;

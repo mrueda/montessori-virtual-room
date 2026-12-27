@@ -64,7 +64,11 @@ for (const [age, id] of Object.entries(roomLessons)) {
     await expect(movement).toHaveValue("0");
     await movement.press("End");
     await expect(button("Replay movement")).toBeVisible();
-    await press(presenter === "Aisha" ? "At home" : "Reflect");
+    await press(
+      ["nido", "shape-puzzle", "pink-tower"].includes(id)
+        ? "At home"
+        : "Reflect",
+    );
     await checkStep(3);
     await expect(audio).toHaveJSProperty("paused", true);
     await expect(button("Listen to narration")).toBeVisible();

@@ -15,7 +15,24 @@ animation tracks, vertex colours and tiny facial offsets were removed.
 Embedded WebP textures were resized to 256–1024 pixels and deduplicated.
 The application colours the clothing and animates the smile and blinks.
 
-## Aisha, the classroom guide
+## Sofia, Mia and Anna
+
+The fictional guides for Nido, Toddler and Upper Elementary share the
+skeleton and Idle animation of the Ella model below.
+Each uses a distinct head, hair and facial expressions from
+[Avatar Studio](https://github.com/memoriesrohit/avatar-studio/tree/2fd9ec82fbe1613d40ae38aadcca3f410725f740).
+
+- `sofia.glb` uses [Sophia Formal](https://github.com/memoriesrohit/avatar-studio/blob/2fd9ec82fbe1613d40ae38aadcca3f410725f740/models/sophia_formal.glb) (Rocketbox `Business_Female_04`).
+- `mia.glb` uses [Mia Smart](https://github.com/memoriesrohit/avatar-studio/blob/2fd9ec82fbe1613d40ae38aadcca3f410725f740/models/mia_smart.glb) (Rocketbox `Female_Adult_05`).
+- `anna.glb` uses [Mei Casual](https://github.com/memoriesrohit/avatar-studio/blob/2fd9ec82fbe1613d40ae38aadcca3f410725f740/models/mei_casual.glb) (Rocketbox `Female_Adult_03`).
+
+Sofia wears the tee and jeans from Hannah Casual, linked below. Mia wears
+her original jacket and jeans, and Anna wears the original belted tunic.
+The exported files include sparse facial expressions, three speech shapes
+and resized WebP textures. The shoe surfaces are separated for ground
+contact, with additional sole weights for Mia’s shoes.
+
+## Aisha, the Children’s House guide
 
 `teacher.glb` is adapted from [Aisha Formal in Avatar Studio](https://github.com/memoriesrohit/avatar-studio/blob/2fd9ec82fbe1613d40ae38aadcca3f410725f740/models/aisha_formal.glb).
 The same conversion script identifies her as `Business_Female_01` in the
@@ -24,13 +41,14 @@ head, hair, tee, exposed skin, trousers, shoes and 14 facial expressions.
 The WebP textures were resized and deduplicated. Unused outfits, animation
 clips, vertex colours and tiny facial offsets were removed. The tee hem
 was adjusted for sitting. The classroom poses the skeleton and fingers at
-runtime to reach each cylinder.
+runtime to reach each cylinder. The standing pose uses the same Idle clip as Ella.
 
 ## Ella, the elementary guide
 
 `ella.glb` is adapted from [Emma Casual in Avatar Studio](https://github.com/memoriesrohit/avatar-studio/blob/2fd9ec82fbe1613d40ae38aadcca3f410725f740/models/emma_casual.glb).
 The conversion script identifies her as `Female_Adult_01` in the Microsoft
-Rocketbox Avatar Library. The model retains the original blonde ponytail.
+Rocketbox Avatar Library. The model retains the original blonde ponytail,
+short-sleeved blouse and jeans.
 
 ## Clara, the garden assistant
 
@@ -40,8 +58,9 @@ Rocketbox Avatar Library. Clara’s long blonde hair combines a refitted
 version of Olivia’s hair mesh and skin weights with a new lock draped
 over one shoulder. The fine strands use Ella’s hair texture.
 
-Ella and Clara use the same standing wardrobe, facial controls, Idle and
-Wave clips, clothing adjustments and WebP texture optimizations as Olivia.
+Clara wears the pinstriped suit from Sophia Formal, linked above.
+Ella and Clara use the same facial controls, Idle and Wave clips and WebP
+texture optimizations as Olivia.
 Clara also retains the Think clip. The root positions, thigh rotations and
 ankle rotations in Wave and Think were aligned with the idle stance to
 reduce foot sliding.

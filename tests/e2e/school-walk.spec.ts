@@ -101,10 +101,10 @@ test("turning off walks and narration goes straight to the explanation on touch"
   const tap = (name: string) =>
     panel.getByRole("button", { name, exact: true }).tap();
   await tap("Next stop");
-  await expect(panel.getByRole("button", { name: "Watch Aisha" })).toBeEnabled({
+  await expect(panel.getByRole("button", { name: "Watch Sofia" })).toBeEnabled({
     timeout: 30_000,
   });
-  await tap("Watch Aisha");
+  await tap("Watch Sofia");
   await expect(panel).toHaveAccessibleName(presentations.nido.steps[1].title, {
     timeout: 30_000,
   });
@@ -112,10 +112,10 @@ test("turning off walks and narration goes straight to the explanation on touch"
   await page.keyboard.press("Escape");
   await expect(panel.getByRole("heading")).toHaveText(stops.nido.title);
   await tap("Next stop");
-  await expect(panel.getByRole("button", { name: "Watch Aisha" })).toBeEnabled({
+  await expect(panel.getByRole("button", { name: "Watch Mia" })).toBeEnabled({
     timeout: 30_000,
   });
-  await tap("Watch Aisha");
+  await tap("Watch Mia");
   await expect(panel).toHaveAccessibleName(
     presentations["shape-puzzle"].steps[1].title,
     { timeout: 30_000 },
