@@ -294,14 +294,23 @@
   min-width: 0;
   border-radius: 12px;
 }
-.tour-lessons small {
-  margin-top: 3px;
-  letter-spacing: 0;
-  color: #48604a;
+.tour-lessons label {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.tour-lessons select {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 9px;
+  border: 1px solid #9fae96;
+  border-radius: 12px;
+  background: #fffdf6;
+  color: #284934;
   font:
-    500 14px/1.26 "DM Sans",
+    500 16px/1.35 "DM Sans",
     system-ui,
     sans-serif;
+  cursor: pointer;
 }
 .tour-lessons svg,
 .watch-guide svg {
@@ -423,5 +432,33 @@
   .tour-moving > small {
     position: absolute;
     clip-path: inset(50%);
+  }
+}
+
+.tour-return {
+  display: flex;
+  align-items: center;
+  border-radius: 20px;
+  background: #e8eee1;
+}
+.visit-tools .tour-return > button {
+  flex: 1;
+  white-space: nowrap;
+}
+.visit-tools .tour-return button + button {
+  flex: none;
+  padding: 0;
+  justify-content: center;
+}
+.tour-return svg {
+  width: 18px;
+}
+.tour-menu .tour-options small {
+  display: block;
+}
+@media (max-width: 520px) {
+  .visit-tools .tour-return > button:first-child {
+    gap: 5px;
+    padding-inline: 8px;
   }
 }

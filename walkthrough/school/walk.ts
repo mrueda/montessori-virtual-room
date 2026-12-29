@@ -45,7 +45,7 @@ function smoothCycle(values: number[], size: 3 | 4) {
   return frames;
 }
 
-// The three standing rigs share Avatar Studio's Walk (public/guide/source.md).
+// The standing rigs share Avatar Studio's Walk (public/guide/source.md).
 // The clip was retargeted offline in local +Z. Each 66 cm step keeps the
 // planted toe fixed while the hips rise and the opposite knee swings through.
 // The caller supplies forward movement, so only the hip sway is stored.
@@ -132,10 +132,11 @@ export function groundFeet(model: T.Group) {
     }
     return y;
   }
-  const floor = lowest();
-  return (weight: number) => {
-    const height =
-      (floor - lowest()) * T.MathUtils.smoothstep(weight, 0, 0.035);
+  // Footwear changes the sole height, even on rigs with the same ankle.
+  // All walking paths put the character origin 6 mm above the floor.
+  const floor = -0.006 - rest;
+  return () => {
+    const height = floor - lowest();
     rig.position.y = rest + height;
     // Paired heel and toe centres, with clearance measured from the floor.
     for (const contact of contacts) contact.y += height - floor;
@@ -187,6 +188,8 @@ export function createWalk(model: T.Group, mixer: T.AnimationMixer) {
   }
   return {
     speed: walkSpeed,
+    // Re-seat the soles on level ground when blending out of a climb.
+    level: () => align?.(),
     blend(amount: number, metres: number, dt = 0) {
       // Restore the clip's sample before the mixer compares the next frame.
       if (pivot) {
@@ -217,10 +220,11 @@ export function createWalk(model: T.Group, mixer: T.AnimationMixer) {
       weight = T.MathUtils.clamp(amount, 0, 1);
       action.enabled = weight > 0;
       action.setEffectiveWeight(weight);
-      // At 53% the right foot passes the planted left foot, near idle.
+      // At 52.8% the right foot passes the planted left foot, near idle.
       if (!action.enabled) action.time = 0;
       else
-        action.time = ((metres / stride.distance + 0.53) % 1) * stride.duration;
+        action.time =
+          ((metres / stride.distance + 0.528) % 1) * stride.duration;
     },
     ground() {
       if (lifted) lift(lifted, bend);
@@ -235,7 +239,7 @@ export function createWalk(model: T.Group, mixer: T.AnimationMixer) {
         lift(left, Math.max(0, shift) * 0.3, offset);
         lift(right, Math.max(0, -shift) * 0.17, -offset);
       }
-      return align?.(Math.max(weight, pivot));
+      return align?.();
     },
   };
 }

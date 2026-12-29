@@ -1,4 +1,4 @@
-import { lazy } from "react";
+import { materialVersion } from "../shared/materialSession";
 import type {
   ActivityDefinition,
   ActivityViewProps,
@@ -153,8 +153,7 @@ function View(props: ActivityViewProps<State, Action>) {
   );
 }
 const definition: ActivityDefinition<State, Action> = {
-  id: "table-setting",
-  version: 2,
+  ...materialVersion("table-setting"),
   requiredAssets: [],
   initialState,
   reduce,
@@ -162,7 +161,6 @@ const definition: ActivityDefinition<State, Action> = {
   checkWork,
   guidance: drawingTableActivityContent["table-setting"].guidance,
   View,
-  View3D: lazy(() => import("./View3D")),
   example: () => {
     let state = initialState();
     const steps = [{ caption: c.example[0], state }];

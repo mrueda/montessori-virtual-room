@@ -1,5 +1,6 @@
 import {
   presentations,
+  presentationFor,
   classroomGuides,
   roomPresenter,
   isPresentation,
@@ -13,7 +14,7 @@ import ProjectLink from "../src/components/ProjectLink";
 import AboutCredits from "../src/components/AboutCredits";
 import { roomLink, rememberView } from "../src/navigation/roomView";
 import { rooms, materialsForRoom } from "../src/content/materials";
-import { isAgeGroup } from "../src/domain/material";
+import { isAgeGroup, type MaterialId } from "../src/domain/material";
 import { createSchool, type SchoolRenderer } from "./school/renderer";
 import {
   schoolUrl,
@@ -27,9 +28,10 @@ import {
 } from "./school/layout";
 import { instruction, workMessage } from "./towerWork";
 import type { Weather } from "./school/atmosphere";
-import { staff, welcome } from "../src/content/en/assistant";
+import { staff, tourHost, welcome } from "../src/content/en/assistant";
 import { itinerary, type Leg } from "./tour/route";
 import type { Visit } from "./tour/escort";
+import { readTour, saveTour, stopHere } from "./tour/bookmark";
 import { GuidedTour } from "./tour/GuidedTour";
 import { IrrigationPanel } from "./school/irrigationPanel";
 import { irrigationPose } from "./school/irrigation";
@@ -41,7 +43,14 @@ import {
   proportion,
 } from "../src/activities/soil-study/model";
 import { isTableId } from "./table";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowLeft,
@@ -58,10 +67,12 @@ import {
   CloudRain,
   DoorOpen,
   Headphones,
+  Footprints,
+  Rabbit,
+  Sprout,
   Map,
   Trees,
   Library,
-  PanelsTopLeft,
   ChevronDown,
   Play,
   RotateCcw,
@@ -93,6 +104,8 @@ const start: Snapshot = {
   cycle: null,
 };
 const base = import.meta.env.BASE_URL;
+const Rabbits = lazy(() => import("../src/activities/rabbits/Rabbits"));
+const Garden = lazy(() => import("../src/activities/garden/Garden"));
 function initialEntry(): { destination: Destination; pose?: Pose } {
   const requested = schoolPlace(location.search);
   if (new URLSearchParams(location.search).get("resume") === "1") {
@@ -109,15 +122,6 @@ function initialEntry(): { destination: Destination; pose?: Pose } {
     if (area) return { destination: requested, pose: area.pose };
   }
   return { destination: requested };
-}
-
-// Keep optional web fonts off the path to the first interactive frame.
-if (location.protocol !== "file:") {
-  const fonts = document.createElement("link");
-  fonts.rel = "stylesheet";
-  fonts.href =
-    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=Libre+Caslon+Display&display=swap";
-  document.head.append(fonts);
 }
 
 function Classroom({ finishOpening }: { finishOpening: () => void }) {
@@ -143,15 +147,21 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
   const school = useRef<SchoolRenderer | null>(null);
   const [weather, setWeather] = useState<Weather>("morning");
   const [changing, setChanging] = useState(false);
-  const [tour, setTour] = useState<false | "menu" | "walk">(false);
-  const [tourVoice, setTourVoice] = useState(true);
+  const [tour, setTour] = useState<false | "menu" | "walk" | "resume">(false);
+  const [bookmark, setBookmark] = useState(readTour);
+  const [tourVoice, setTourVoice] = useState(bookmark?.narrate ?? true);
+  const localStop = stopHere({ age, place });
+  const canResume = !!localStop && !!bookmark && !bookmark.finished;
   const [presentation, setPresentation] = useState<{
     id: PresentationId;
+    age: typeof age;
     audio: boolean;
   } | null>(null);
   const presenting = !!presentation;
   const toursButton = useRef<HTMLButtonElement>(null);
   const harvestButton = useRef<HTMLButtonElement>(null);
+  const animalButton = useRef<HTMLButtonElement>(null);
+  const plantButton = useRef<HTMLButtonElement>(null);
   const inTour = useRef(false);
   const walking = useRef<{ legs: Leg[]; visit: Visit; skip: boolean } | null>(
     null,
@@ -163,9 +173,8 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
   const surface = useRef<HTMLCanvasElement>(null),
     overlay = useRef<HTMLDivElement>(null);
   const api = useRef<ReturnType<typeof enterRoom> | null>(null);
-  const [speaker, setSpeaker] = useState<keyof typeof staff | "guide" | null>(
-    null,
-  );
+  const [point, setPoint] = useState<number | null>(null);
+  const [speaker, setSpeaker] = useState<"luca" | "guide" | null>(null);
   const visitor = speaker === "guide" ? null : speaker;
   const greeting = useRef<HTMLAudioElement>(null);
   const [speaking, setSpeaking] = useState(false);
@@ -185,13 +194,28 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
     setSpeaking(false);
     api.current?.redraw();
   }
+  // The garden and map introductions belong to their teachers’ own
+  // classroom points. They can be played as recordings without a second
+  // copy of the teacher standing out in the yard or the hallway.
+  const introduction =
+    point === null
+      ? null
+      : adolescent && places[point]?.id === "land"
+        ? "olivia"
+        : !campus && age === "6-9y" && places[point]?.id === "concrete"
+          ? "ella"
+          : null;
+  const invitation = visitor ?? introduction;
   function toggleGreeting() {
     if (speaking && !answer) pauseGreeting();
-    else playClip(speaker && speaker !== "guide" ? speaker : "welcome");
+    else playClip(invitation ?? "welcome");
   }
   function greet(id: NonNullable<typeof speaker>) {
     const track = greeting.current;
     if (!track) return;
+    // Returning for a new conversation starts the invitation again. Only
+    // Listen inside the open conversation resumes a paused sentence.
+    if (track.currentTime > 0) track.currentTime = 0;
     setSpeaker(id);
     api.current?.meet(id, track);
     playClip(id === "guide" ? "welcome" : id);
@@ -208,9 +232,11 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
       track?.pause();
     };
   }, []);
+  const requestedWork = useRef(
+    new URLSearchParams(location.search).get("activity"),
+  );
   const request = useRef(new URLSearchParams(location.search).get("demo"));
-  const [point, setPoint] = useState<number | null>(null);
-  function depart(view?: "flat" | "overview") {
+  function depart(view?: "flat") {
     const pose = api.current?.viewpoint();
     if (pose) saveReturn({ age, place }, pose);
     if (view) rememberView(view);
@@ -278,16 +304,25 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
         if (walk.legs.length) {
           const next = walk.legs[0];
           next.strideOffset = metres;
-          if (
-            leg.destination.place === "hallway" &&
-            next.destination.place === "yard"
-          ) {
+          if (leg.stairs === "up" || next.stairs === "down") {
+            // Both flights and the classroom share the upper scene.
             history.replaceState(
               { pose: next.arrive },
               "",
               schoolUrl(next.destination),
             );
-            setPlace("yard");
+            beginLeg();
+          } else if (
+            leg.destination.place !== "room" &&
+            next.destination.place !== "room"
+          ) {
+            // The garden and hallway share one scene in either direction.
+            history.replaceState(
+              { pose: next.arrive },
+              "",
+              schoolUrl(next.destination),
+            );
+            setPlace(next.destination.place);
             beginLeg();
           } else enterLeg(next);
         } else {
@@ -304,8 +339,14 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
     history.replaceState({ pose: leg.arrive }, "", schoolUrl(leg.destination));
     setChanging(true);
     update({ ...start, sound: school.current?.sound ?? start.sound });
-    setEntry({ destination: leg.destination, pose: leg.camera });
-    setPlace(leg.destination.place);
+    // Every fresh school walk starts outside, even after a classroom
+    // visit. The exterior includes the hall through the first stop.
+    const arrival: Destination =
+      leg.door === "front-door"
+        ? { ...leg.destination, place: "entrance" }
+        : leg.destination;
+    setEntry({ destination: arrival, pose: leg.camera });
+    setPlace(arrival.place);
   }
   function visitStop(destination: Destination, pose: Pose, guided?: Visit) {
     if (!guided) {
@@ -315,7 +356,7 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
     const legs = itinerary(
       guided.stop,
       guided.previous,
-      approach,
+      guided.stop === "welcome" && !guided.previous,
       !guided.walk,
     );
     if (!legs.length) {
@@ -332,9 +373,10 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
     walking.current = { legs, visit: guided, skip: false };
     const first = legs[0];
     if (
-      (place === first.destination.place ||
-        (approach && first.door === "front-door")) &&
-      (campus || age === first.destination.age)
+      first.door === "front-door"
+        ? approach
+        : place === first.destination.place &&
+          (campus || age === first.destination.age)
     ) {
       history.replaceState(
         { pose: first.arrive },
@@ -351,7 +393,13 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
   }
   function visit(id: PointId) {
     if (id === "bookshelf") setReading(true);
-    else if (id === "rainwater" && campus) api.current?.go("irrigation");
+    else if (id === "rabbits" || id === "planting") {
+      if (place === "yard") api.current?.go(id);
+      else {
+        request.current = id;
+        navigate({ age, place: "yard" });
+      }
+    } else if (id === "rainwater" && campus) api.current?.go("irrigation");
     else if (id === "front-door") navigate({ age, place: "hallway" });
     else if (id === "front-exit")
       navigate(
@@ -359,10 +407,10 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
         { x: 0, z: 9.5, yaw: Math.PI, pitch: -0.07 },
       );
     else if (id === "class-guide") startLesson(roomLessons[age], true);
-    else if (id === "guide" || id === "ella" || id === "clara") greet(id);
+    else if (id === "guide" || id === "luca") greet(id);
     else if (id === "entrance") navigate({ age, place: "entrance" });
     else if (isAgeGroup(id)) navigate({ age: id, place: "room" });
-    else if (id === "exit-left" || id === "exit-right")
+    else if (id === "exit")
       navigate({ age, place: "hallway" }, leavingRoom(age));
     else if (id === "yard" || id === "hallway") navigate({ age, place: id });
     else if (id === "science-lab" || isProject(id)) api.current?.beginBench(id);
@@ -381,24 +429,34 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
       navigate({ age: "12-18y", place: "yard" }, irrigationPose);
     else navigate({ age: "12-18y", place: "room" });
   }
-  function startLesson(id: PresentationId, audio: boolean, atStop = false) {
+  function startLesson(
+    id: PresentationId,
+    audio: boolean,
+    atStop = false,
+    requestedAge?: typeof age,
+  ) {
     if (!atStop) setTour(false);
     close();
-    const roomAge = presentations[id].age;
+    const roomAge =
+      requestedAge ??
+      (!campus && presentationFor(id, age) ? age : presentations[id].age);
     if (campus || age !== roomAge) navigate({ age: roomAge, place: "room" });
     else if (snapshot.view !== "room") api.current?.go("room");
     else api.current?.dismiss();
-    setPresentation({ id, audio });
+    setPresentation({ id, audio, age: roomAge });
+  }
+  // The direct 2D link and the end of a lesson lead to the same mat.
+  function beginWork(id: MaterialId | "cell-model") {
+    if (id === "pink-tower") api.current?.go("mat");
+    else if (isTableId(id)) {
+      api.current?.inspect(id);
+      api.current?.beginTable();
+    } else api.current?.beginBench(id);
   }
   function finishLesson(tryMaterial = false) {
     setPresentation(null);
     if (tryMaterial && presentation && presentation.id !== "nido") {
-      const { id } = presentation;
-      if (id === "pink-tower") api.current?.go("mat");
-      else if (isTableId(id)) {
-        api.current?.inspect(id);
-        api.current?.beginTable();
-      } else api.current?.beginBench(id);
+      beginWork(presentation.id);
     } else if (!tour)
       requestAnimationFrame(() =>
         toursButton.current?.focus({ preventScroll: true }),
@@ -469,9 +527,13 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
     if (tour || view !== "room" || inspecting) return;
     const trigger = prior.tour
       ? toursButton
-      : prior.view === "irrigation"
-        ? harvestButton
-        : null;
+      : prior.view === "rabbits"
+        ? animalButton
+        : prior.view === "planting"
+          ? plantButton
+          : prior.view === "irrigation"
+            ? harvestButton
+            : null;
     trigger?.current?.focus({ preventScroll: true });
   }, [tour, view, inspecting]);
   const lab = bench?.lab;
@@ -482,9 +544,35 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
       ? api.current?.table
       : api.current;
   const { demo, checking } = bench ?? table ?? snapshot;
+  const demonstrator = roomPresenter(age, bench?.id);
   const room = view === "room",
     shelf = view === "shelf",
     mat = view === "mat";
+  const currentMaterial =
+    mat || shelf || cycle
+      ? "pink-tower"
+      : (inspecting ?? table?.id ?? bench?.id);
+  const flatMaterial = selection.find((id) => id === currentMaterial);
+  const working = (mat || table || bench) && !cycle ? flatMaterial : undefined;
+  useEffect(() => {
+    // Update the current entry only, so Back still returns to the previous
+    // room. A page restored from history may have newer work from 2D.
+    if (tour || changing || requestedWork.current || presenting) return;
+    const url = new URL(location.href);
+    if (working) {
+      url.searchParams.set("age", age);
+      url.searchParams.set("activity", working);
+      url.searchParams.delete("demo");
+    } else url.searchParams.delete("activity");
+    if (url.href !== location.href)
+      history.replaceState(history.state, "", url);
+    if (!working) return;
+    function resume(e: PageTransitionEvent) {
+      if (e.persisted && working) beginWork(working);
+    }
+    window.addEventListener("pageshow", resume);
+    return () => window.removeEventListener("pageshow", resume);
+  }, [working, age, tour, changing, presenting]);
   const complete = bench?.complete ?? table?.complete ?? isComplete(state);
   const info =
     content[
@@ -529,6 +617,9 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
       setPresentation(null);
       endTour(true);
       nextProject.current = null;
+      requestedWork.current = new URLSearchParams(location.search).get(
+        "activity",
+      );
       if (!location.hash)
         navigate(schoolPlace(location.search), e.state?.pose, "history");
     }
@@ -553,8 +644,16 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
           if (nextProject.current === "classroom")
             api.current?.beginBench("rainwater");
           nextProject.current = null;
+          const work = selection.find((id) => id === requestedWork.current);
+          requestedWork.current = null;
+          if (work && !request.current) beginWork(work);
           const demoId = request.current;
           request.current = null;
+          if (
+            entry.destination.place === "yard" &&
+            (demoId === "rabbits" || demoId === "planting")
+          )
+            api.current?.go(demoId);
           if (!campus && demoId) {
             const material = selection.find((id) => id === demoId);
             const params = new URLSearchParams(location.search);
@@ -564,7 +663,7 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
                 : demoId === "market" && params.get("order") === "600"
                   ? 600
                   : undefined;
-            if (isPresentation(demoId) && presentations[demoId].age === age)
+            if (isPresentation(demoId) && presentationFor(demoId, age))
               startLesson(demoId, true);
             else if (material) api.current?.watch(material);
             else if (
@@ -583,13 +682,18 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
           setPlace(next);
         },
       );
-      // Put Olivia in the first frame of the incoming room, before it
+      // Put Clara in the first frame of the incoming room, before it
       // can briefly show another host standing in her place.
       if (walking.current) beginLeg();
     } catch (e) {
       console.error(e);
       finishOpening();
-      location.replace(roomLink(age, "flat"));
+      location.replace(
+        roomLink(
+          age,
+          selection.find((id) => id === requestedWork.current),
+        ),
+      );
     }
     return () => {
       api.current?.dispose();
@@ -681,6 +785,7 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
         key={approach ? "entrance" : campus ? "campus" : age}
       >
         <DoorMarkers
+          age={age}
           campus={campus}
           approach={approach}
           startTour={() => setTour("walk")}
@@ -701,6 +806,28 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
             </span>
           </button>
         )}
+        {campus &&
+          !approach &&
+          (["rabbits", "planting"] as const).map((id) => (
+            <button
+              key={id}
+              className="marker featured doorway"
+              hidden
+              data-anchor={id}
+              aria-label={
+                id === "rabbits"
+                  ? "Explore rabbit enclosure"
+                  : "Explore vegetable bed"
+              }
+              onClick={() => visit(id)}
+            >
+              <span className="dot" />
+              <span className="label">
+                {id === "rabbits" ? "Rabbits" : "Planting"}
+                <ChevronRight />
+              </span>
+            </button>
+          ))}
         <div className="pieces" aria-label="Loose cubes">
           {Array.from({ length: 10 }, (_, i) => (
             <button
@@ -755,6 +882,20 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
             <span className="label">
               {presentations[roomLessons[age]].title}
             </span>
+          </button>
+        )}
+        {adolescent && (
+          <button
+            className="marker guide-marker class-guide"
+            hidden
+            data-anchor="luca"
+            aria-label={"Meet Luca, " + staff.luca.role.toLowerCase()}
+            onClick={() => visit("luca")}
+          >
+            <span className="number">
+              <Volume2 size={16} />
+            </span>
+            <span className="label">Meet Luca</span>
           </button>
         )}
         {places.map((p, i) => (
@@ -838,6 +979,7 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
       {presentation && !changing && api.current && (
         <Presentation
           id={presentation.id}
+          age={presentation.age}
           narrate={presentation.audio}
           fromTour={!!tour}
           onVoiceChange={tour ? setTourVoice : undefined}
@@ -849,10 +991,17 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
       )}
       {tour && (
         <GuidedTour
+          classroom={campus ? undefined : age}
           suspended={awayFromTour}
           narrate={tourVoice}
           setNarrate={setTourVoice}
-          startWalk={tour === "walk"}
+          start={tour}
+          bookmark={bookmark}
+          localStop={localStop}
+          onBookmark={(next) => {
+            setBookmark(next);
+            saveTour(next);
+          }}
           sound={sound}
           toggleSound={() => api.current?.toggleSound()}
           answers={{
@@ -889,11 +1038,40 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
           onClose={() => api.current?.go("room")}
         />
       )}
-      <header hidden={presenting || view === "irrigation"}>
-        <div className="identity glass">
-          {room ? (
-            <img src={base + "brand/mark.svg"} alt="" />
+      {(view === "rabbits" || view === "planting") && (
+        <Suspense
+          fallback={
+            <div className="message" role="status">
+              Preparing the schoolyard…
+            </div>
+          }
+        >
+          {view === "rabbits" ? (
+            <Rabbits
+              age={age}
+              onCare={api.current?.care}
+              onMotion={api.current?.setRabbitMotion}
+              onClose={() => api.current?.go("room")}
+            />
           ) : (
+            <Garden
+              adolescent={age === "12-18y"}
+              onPlot={api.current?.plant}
+              onClose={() => api.current?.go("room")}
+            />
+          )}
+        </Suspense>
+      )}
+      <header
+        hidden={
+          presenting ||
+          view === "irrigation" ||
+          view === "planting" ||
+          view === "rabbits"
+        }
+      >
+        <div className="identity glass">
+          {!room && (
             <button
               className="back"
               title={tour ? "Back to tour" : "Return to the room"}
@@ -911,28 +1089,32 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
             </button>
           )}
           <div>
-            <small>
-              {room
-                ? campus
-                  ? "MONTESSORI"
-                  : (adolescent ? "UPPER FLOOR · " : "MONTESSORI · ") +
-                    environment.ageLabel.toUpperCase()
-                : bench
-                  ? project
-                    ? project.area.toUpperCase()
-                    : lab
-                      ? "SCIENCE LAB"
-                      : materialsForRoom(environment)
-                          .find((m) => m.id === bench.id)
-                          ?.area.toUpperCase()
+            {!room && (
+              <small>
+                {bench
+                  ? (project?.area ??
+                    (lab
+                      ? "Science lab"
+                      : materialsForRoom(environment).find(
+                          (m) => m.id === bench.id,
+                        )?.area))
                   : table?.id === "pouring" || table?.id === "dressing-frame"
-                    ? "PRACTICAL LIFE"
-                    : "SENSORIAL"}
-            </small>
+                    ? "Practical Life"
+                    : "Sensorial"}
+              </small>
+            )}
             <h1>
               {room ? (
                 <label className="age-picker">
-                  {name} <ChevronDown aria-hidden="true" />
+                  <span className="location-name">
+                    {name}
+                    {!campus && (
+                      <span className="location-detail">
+                        {environment.ageLabel}
+                      </span>
+                    )}
+                  </span>
+                  <ChevronDown aria-hidden="true" />
                   <select
                     aria-label="Change classroom"
                     value={campus ? place : age}
@@ -1044,13 +1226,12 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
           </button>
           <a
             className="exit"
-            href={roomLink(age, "overview")}
-            onClick={() => depart("overview")}
-            title="Classroom overview"
-            aria-label="Classroom overview"
+            href={roomLink(age, flatMaterial)}
+            onClick={() => depart("flat")}
+            title="Open the 2D classroom"
+            aria-label="Lightweight 2D"
           >
-            <PanelsTopLeft />
-            <span>Overview</span>
+            2D<span>view</span>
           </a>
         </div>
       </header>
@@ -1104,6 +1285,29 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
               <Headphones />
               Guided tours
             </button>
+            {bookmark && !approach && (
+              <div className="tour-return">
+                {canResume && (
+                  <button
+                    disabled={changing}
+                    title={"Resume tour in " + name}
+                    onClick={() => setTour("resume")}
+                  >
+                    <Footprints /> Resume tour
+                  </button>
+                )}
+                <button
+                  disabled={changing}
+                  title={bookmark.finished ? "Retake tour" : "Restart tour"}
+                  aria-label={
+                    bookmark.finished ? "Retake tour" : "Restart tour"
+                  }
+                  onClick={() => setTour("walk")}
+                >
+                  <RotateCcw /> {bookmark.finished && "Retake tour"}
+                </button>
+              </div>
+            )}
             {!campus && (
               <button
                 className="watch-guide"
@@ -1146,6 +1350,18 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
               </label>
             )}
             {place === "yard" && (
+              <>
+                <button ref={animalButton} onClick={() => visit("rabbits")}>
+                  <Rabbit />
+                  Rabbit care
+                </button>
+                <button ref={plantButton} onClick={() => visit("planting")}>
+                  <Sprout />
+                  Planting
+                </button>
+              </>
+            )}
+            {place === "yard" && (
               <button
                 ref={harvestButton}
                 aria-label="Rain harvest"
@@ -1169,7 +1385,9 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
               onClick={() =>
                 approach
                   ? api.current?.interact("front-door")
-                  : visit(place === "hallway" ? "yard" : "hallway")
+                  : !campus
+                    ? api.current?.interact("exit")
+                    : visit(place === "hallway" ? "yard" : "hallway")
               }
             >
               {place === "hallway" ? (
@@ -1184,14 +1402,6 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
                 </>
               )}
             </button>
-            <a
-              className="flat-link"
-              href={roomLink(age, "flat")}
-              onClick={() => depart("flat")}
-              aria-label="Lightweight 2D"
-            >
-              2D view
-            </a>
             <a
               className="parents-link"
               href={base + "#/parents?age=" + age}
@@ -1275,7 +1485,7 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
               className="setup-mat"
               onClick={() => {
                 const id = inspecting ?? "pink-tower";
-                if (isPresentation(id) && presentations[id].age === age)
+                if (isPresentation(id) && presentationFor(id, age))
                   startLesson(id, true);
                 else api.current?.watch(id);
               }}
@@ -1330,8 +1540,7 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
           <div className="message" role="status">
             {demo && (
               <strong className="demonstrator">
-                {roomPresenter(age)} ·{" "}
-                {classroomGuides[roomPresenter(age)].role}
+                {demonstrator} · {classroomGuides[demonstrator].role}
               </strong>
             )}
             {bench
@@ -1608,9 +1817,13 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
                   ? (project?.title ?? info.name)
                   : "Exploring the school"}
         </h2>
-        {visitor ? (
+        {invitation ? (
           <>
-            <p>{staff[visitor].invitation}</p>
+            {point !== null && <p>{places[point].description}</p>}
+            <p>
+              {introduction ? staff[introduction].title + " · " : ""}
+              {staff[invitation].invitation}
+            </p>
             <button className="staff-voice" onClick={toggleGreeting}>
               {speaking ? (
                 <>
@@ -1625,15 +1838,14 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
             <button
               className="primary"
               onClick={() => {
-                request.current =
-                  visitor === "ella" ? "world-puzzle-map" : "rainwater";
-                navigate({
-                  place: "room",
-                  age: visitor === "ella" ? "6-9y" : "12-18y",
-                });
+                close();
+                if (invitation === "luca") api.current?.beginBench("market");
+                else if (invitation === "ella")
+                  startLesson("world-puzzle-map", true);
+                else api.current?.watch("rainwater");
               }}
             >
-              <Play size={16} /> {staff[visitor].action}
+              <Play size={16} /> {staff[invitation].action}
             </button>
           </>
         ) : point !== null ? (
@@ -1701,6 +1913,15 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
                   <ChevronRight />
                 </button>
               ))}
+            <button onClick={() => visit("rabbits")}>
+              {adolescent ? "Rabbit care and genetics" : "Visit the rabbits"}{" "}
+              <Rabbit />
+            </button>
+            {(age === "9-12y" || adolescent) && (
+              <button onClick={() => visit("planting")}>
+                School garden <Sprout />
+              </button>
+            )}
             {environment.guide && (
               <>
                 <details>
@@ -1760,15 +1981,15 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
             </p>
             <p>
               {approach
-                ? "Walk up the path to enter the school. Tap Olivia for a tour, a lesson or common parent questions."
+                ? `Walk up the path to enter the school. Tap ${tourHost} for a tour, a lesson or common parent questions.`
                 : campus
                   ? "Go through a classroom door or walk outside to the schoolyard. The school map takes you straight to a room."
-                  : "Use the doors behind you or choose Hallway to visit another room or the schoolyard."}
+                  : "Use the door behind you or choose Hallway to visit another room or the schoolyard."}
             </p>
             <p>Hold a walking arrow to keep moving.</p>
             <p>
-              Use the bird for garden sounds and the speaker for movement
-              sounds.
+              Use the bird for garden sounds and the speaker for footsteps,
+              doors and materials.
             </p>
             {adolescent && (
               <p>

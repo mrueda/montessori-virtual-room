@@ -30,7 +30,8 @@ const unverified = (reason: string): AuthenticityRecord => ({
   reason,
   sources: [],
 });
-export const authenticity: Record<MaterialId, AuthenticityRecord> = {
+export const authenticity: Record<MaterialId, AuthenticityRecord> &
+  Record<string, AuthenticityRecord> = {
   "metal-insets": prototype(
     "Five metal-inset figures, separate frame and inset tracing, and free drawing. Stencil edge assistance cannot assess grip or pressure; completion means restoring the materials.",
     [
@@ -103,6 +104,7 @@ export const authenticity: Record<MaterialId, AuthenticityRecord> = {
     "Inset removal and fitting are represented. Exact board and developmental selection need review.",
     [catalog],
   ),
+  // Review notes for withdrawn proposals. No runtime or assets ship for them.
   "sandpaper-letters": rebuild(
     "Arbitrary pointer travel and a completion button do not establish letter tracing. Rebuild around modeled strokes, appropriate forms, and reviewed sounds.",
     [catalog],

@@ -169,7 +169,7 @@ export const expansionContent: Partial<Record<MaterialId, MaterialContent>> = {
       "The material does not mechanically correct spelling. Adult observation and later reading support reflection. The optional picture comparison is a digital aid.",
     prerequisites:
       "Interest in writing, experience with sound games, and knowledge of relevant letter-sound associations.",
-    related: ["sandpaper-letters"],
+    related: ["metal-insets"],
     next: "Further composition and reading, guided by readiness.",
     adultNote:
       "An illustrative English print-letter adaptation. Do not turn early phonetic writing into a spelling test. This version has no phoneme audio; an adult supplies spoken sounds. Putting away the material ends the session without judging free writing.",

@@ -32,9 +32,17 @@ export const topics = {
   },
 };
 
+export const tourHost = "Clara";
 export const welcome =
-  "I’m Olivia, the school assistant. Come inside, or choose a lesson to watch a guide at work.";
+  "I’m Clara, the school assistant. Come inside, or choose a lesson to watch a guide at work.";
 export const staff = {
+  luca: {
+    title: "Luca",
+    role: "Adolescent guide",
+    invitation:
+      "I’m Luca. Our students run a farm shop. A customer wants half a kilo of apples. How can we weigh just the apples without counting the bowl?",
+    action: "Try the farm shop",
+  },
   ella: {
     title: "Ella",
     role: "Elementary guide",
@@ -42,9 +50,9 @@ export const staff = {
       "Follow a coastline with your finger. Can you find where that shape fits on the world map?",
     action: "Watch the map demonstration",
   },
-  clara: {
-    title: "Clara",
-    role: "Garden assistant",
+  olivia: {
+    title: "Olivia",
+    role: "Adolescent teacher",
     invitation:
       "Our beds need water. Watch how the students collect rain from the roof and share it between the beds.",
     action: "Watch the rain harvest",

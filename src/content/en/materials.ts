@@ -2,7 +2,6 @@ import { drawingTableContent } from "./drawing-table";
 import { expansionContent } from "./expansion";
 import { elementaryContent } from "./elementary";
 import type { MaterialContent, MaterialId } from "../../domain/material";
-import { studyMaterialContent } from "./studies";
 import narration from "./narration.json" with { type: "json" };
 // Editorial drafts: review with a qualified Montessori educator before publishing as guidance.
 const coreContent: Partial<Record<MaterialId, MaterialContent>> = {
@@ -237,43 +236,6 @@ const coreContent: Partial<Record<MaterialId, MaterialContent>> = {
     reviewStatus: "draft",
     sources: [],
   },
-  "sandpaper-letters": {
-    narration: narration["sandpaper-letters"],
-    name: "Sandpaper Letters",
-    ageLabel: "3–6 years",
-    description:
-      "Large letter forms invite a slow hand movement and attention to written shapes.",
-    purpose:
-      "Connect a letter sound and its written form through sight, movement, and tactile experience with the physical material.",
-    directAim:
-      "Preparation for writing and recognition of letter forms and sounds.",
-    indirectAims: [
-      "Muscular memory for writing",
-      "Vocabulary and sound awareness",
-      "Concentration",
-    ],
-    skills: [
-      "Letter-form recognition",
-      "Pre-writing movement",
-      "Sound awareness",
-    ],
-    presentation: [
-      "Select a small set of contrasting letters according to the child’s readiness.",
-      "Trace one letter slowly with two fingers while giving its sound, then invite the child to try.",
-      "Use a three-period lesson when appropriate and allow repeated tracing without testing or rushing.",
-      "Return the cards in order when the work is complete.",
-    ],
-    controlOfError:
-      "The physical material’s rough letter and smooth board guide the fingers. A screen cannot reproduce that tactile boundary.",
-    prerequisites:
-      "Interest in spoken sounds and readiness for controlled hand movement.",
-    related: [],
-    next: "More letter sounds and later word building with the Moveable Alphabet.",
-    adultNote:
-      "This digital trace is a visual movement study. It does not replace the sandpaper texture, a guide’s modeled stroke direction, or a carefully pronounced phoneme. The three sample letters and their forms require educator review before release.",
-    reviewStatus: "draft",
-    sources: [],
-  },
   transferring: {
     narration: narration.transferring,
     name: "Bowl Transferring",
@@ -336,7 +298,6 @@ const coreContent: Partial<Record<MaterialId, MaterialContent>> = {
 
 export const content = {
   ...coreContent,
-  ...studyMaterialContent,
   ...elementaryContent,
   ...expansionContent,
   ...drawingTableContent,

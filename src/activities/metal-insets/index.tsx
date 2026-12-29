@@ -1,3 +1,4 @@
+import { materialVersion } from "../shared/materialSession";
 import { useRef } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type {
@@ -12,6 +13,7 @@ import { center, shapePath, figures, perimeter, paper } from "./geometry";
 import type { Point } from "./geometry";
 import {
   initialState,
+  restoreState,
   reduce,
   isComplete,
   checkWork,
@@ -269,9 +271,9 @@ function View({ state, dispatch, guidance }: ActivityViewProps<State, Action>) {
   );
 }
 const definition: ActivityDefinition<State, Action> = {
-  id: "metal-insets",
-  version: 1,
+  ...materialVersion("metal-insets"),
   requiredAssets: [],
+  restoreState,
   initialState,
   reduce,
   isComplete,

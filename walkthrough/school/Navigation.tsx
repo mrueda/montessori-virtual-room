@@ -1,44 +1,41 @@
 import { ChevronRight, DoorOpen, Footprints, Trees } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
-import { staff } from "../../src/content/en/assistant";
+import { tourHost } from "../../src/content/en/assistant";
 import { rooms } from "../../src/content/materials";
-import {
-  doors,
-  exitDoors,
-  pairs,
-  type Destination,
-  type Portal,
-} from "./layout";
+import { doors, pairs, type Destination, type Portal } from "./layout";
 
 type Visit = (id: Portal) => void;
 
 export function DoorMarkers({
+  age,
   campus,
   approach,
   visit,
   startTour,
 }: {
+  age: Destination["age"];
   campus: boolean;
   approach: boolean;
   visit: Visit;
   startTour: () => void;
 }) {
   if (!campus)
-    return exitDoors.map(({ id }) => (
+    return (
       <button
-        key={id}
         hidden
         className="marker featured doorway"
-        data-anchor={id}
-        aria-label="Exit to hallway"
-        onClick={() => visit(id)}
+        data-anchor="exit"
+        aria-label={
+          age === "12-18y" ? "Exit to hallway downstairs" : "Exit to hallway"
+        }
+        onClick={() => visit("exit")}
       >
         <span className="dot" />
         <span className="label">
-          <DoorOpen /> Hallway
+          <DoorOpen /> {age === "12-18y" ? "Downstairs" : "Hallway"}
         </span>
       </button>
-    ));
+    );
   if (approach)
     return (
       <>
@@ -64,7 +61,7 @@ export function DoorMarkers({
           onClick={() => visit("guide")}
         >
           <span className="dot" />
-          <span className="label">Meet Olivia</span>
+          <span className="label">Meet {tourHost}</span>
         </button>
       </>
     );
@@ -81,18 +78,6 @@ export function DoorMarkers({
         <span className="label">
           <DoorOpen /> Front entrance
         </span>
-      </button>
-      <button
-        hidden
-        className="marker doorway staff-marker"
-        data-anchor="clara"
-        aria-label={
-          "Meet " + staff.clara.title + ", " + staff.clara.role.toLowerCase()
-        }
-        onClick={() => visit("clara")}
-      >
-        <span className="dot" />
-        <span className="label">{staff.clara.title}</span>
       </button>
       {doors.map(({ age, name, ages }) => (
         <button

@@ -1,7 +1,11 @@
 import { useEffect } from "react";
 import type { PourAction } from "./model";
-export default function usePouring(dispatch: (action: PourAction) => void) {
+export default function usePouring(
+  dispatch: (action: PourAction) => void,
+  flowing: boolean,
+) {
   useEffect(() => {
+    if (!flowing) return;
     let last = performance.now();
     const timer = window.setInterval(() => {
       const now = performance.now();
@@ -10,5 +14,5 @@ export default function usePouring(dispatch: (action: PourAction) => void) {
       last = now;
     }, 100);
     return () => window.clearInterval(timer);
-  }, [dispatch]);
+  }, [dispatch, flowing]);
 }

@@ -141,7 +141,7 @@ jobs:
         run: |
           # Pages can briefly serve the previous build after deployment.
           check_site() {
-            for file in index.html walkthrough/index.html assets/main-*.js guide/guide.glb audio/tours/welcome.mp3; do
+            for file in index.html walkthrough/index.html assets/main-*.js guide/clara.glb guide/guide.glb audio/presentations/welcome.mp3 audio/tours/welcome.mp3; do
               url="${SITE%/}/${file%index.html}"
               curl --fail --silent --show-error --location --max-time 15 "$url" -o "$RUNNER_TEMP/live-file" || return 1
               cmp "$file" "$RUNNER_TEMP/live-file" || return 1

@@ -1,3 +1,4 @@
+import { actors, costumes } from "../../walkthrough/people/cast";
 import { expect, test } from "vitest";
 import { createBlink } from "../../walkthrough/people/blink";
 
@@ -47,4 +48,16 @@ test("pausing on a frame is stable, but a seek or long gap clears closure", () =
     } while (blink(start + count / 3) !== 1);
     expect(blink(start + count / 3)).toBe(1);
   }
+});
+
+test("neighbouring teachers blink separately, including on slow devices", () => {
+  const olivia = sample(costumes[actors.Olivia].phase, 30);
+  const luca = sample(costumes[actors.Luca].phase, 30);
+  expect(Math.abs(olivia.indexOf(1) - luca.indexOf(1))).toBeGreaterThan(10);
+  // A single missed frame should still leave a visible closure on a phone.
+  for (const frames of [olivia, luca]) {
+    const first = frames.indexOf(1);
+    expect(frames.slice(first, first + 3)).toEqual([1, 1, 1]);
+  }
+  expect(sample(costumes[actors.Olivia].phase, 1.5)).toContain(1);
 });

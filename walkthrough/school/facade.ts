@@ -5,6 +5,7 @@ import type { housePlants } from "../interior/plant";
 import { paint, randomSequence } from "../textures";
 import { limestone } from "./gardenTextures";
 import { threshold as wall } from "./layout";
+import { upperWing } from "./upperWing";
 
 const oak = "#aa7347";
 const cream = "#fff4db";
@@ -205,58 +206,66 @@ function classrooms(
   const uv = floor.geometry.attributes.uv;
   for (let i = 0; i < uv.count; i++)
     uv.setXY(i, uv.getX(i) * 8, uv.getY(i) * 5);
-  box(mid, 3.51, wall + 3, 14.9, 0.12, 6, "#e1cfad");
+  // Leave the return stair open through the ceiling below the upper wing.
+  if (side < 0) box(mid, 3.51, wall + 3, 14.9, 0.12, 6, "#e1cfad");
+  else {
+    box(13.6, 3.51, wall + 3, 7.7, 0.12, 6, "#e1cfad");
+    box(6.15, 3.51, wall + 0.934, 7.2, 0.12, 1.868, "#e1cfad");
+  }
   box(mid, 1.75, wall + 6, 14.9, 3.5, 0.15, "#d7cdb5");
   // The wall beside the hallway already contains a working doorway.
   for (const end of [9.76, 17.4])
     box(side * end, 1.75, wall + 3.1, 0.1, 3.5, 5.88, "#d0c8b7");
-  // A low work table is also visible from the open hallway door.
-  box(side * 9.69, 0.068, wall + 3.1, 0.058, 0.136, 5.88, oak, wood);
-  frame(
-    side * 9.68,
-    1.84,
-    wall + 3.1,
-    1.32,
-    1.44,
-    side > 0 ? "fern" : "pines",
-    (-side * Math.PI) / 2,
-  );
-  space.contact(side * 6.11, 0, wall + 3.1, 2.15, 3.32);
-  box(side * 6.11, 0.69, wall + 3.1, 1.08, 0.068, 2.1, "#e2af7b", wood);
-  for (const end of [-1, 1]) {
-    for (const leg of [-1, 1])
+  if (side < 0) {
+    // A low work table is also visible from the open hallway door.
+    box(side * 9.69, 0.068, wall + 3.1, 0.058, 0.136, 5.88, oak, wood);
+    frame(
+      side * 9.68,
+      1.84,
+      wall + 3.1,
+      1.32,
+      1.44,
+      "pines",
+      (-side * Math.PI) / 2,
+    );
+    space.contact(side * 6.11, 0, wall + 3.1, 2.15, 3.32);
+    box(side * 6.11, 0.69, wall + 3.1, 1.08, 0.068, 2.1, "#e2af7b", wood);
+    for (const end of [-1, 1]) {
+      for (const leg of [-1, 1])
+        box(
+          side * 6.11 + leg * 0.445,
+          0.33,
+          wall + 3.1 + end * 0.96,
+          0.082,
+          0.66,
+          0.082,
+          oak,
+          wood,
+        );
       box(
-        side * 6.11 + leg * 0.445,
-        0.33,
-        wall + 3.1 + end * 0.96,
-        0.082,
-        0.66,
-        0.082,
-        oak,
+        side * 6.11,
+        0.738,
+        wall + 3.1 + end * 0.484,
+        0.69,
+        0.031,
+        0.416,
+        "#d2a35e",
         wood,
       );
-    box(
-      side * 6.11,
-      0.738,
-      wall + 3.1 + end * 0.484,
-      0.69,
-      0.031,
-      0.416,
-      "#d2a35e",
-      wood,
-    );
-    for (let i = 0; i < 4; i++)
-      box(
-        side * 6.11 - 0.22 + 0.144 * i,
-        0.786,
-        wall + 3.1 + end * 0.484,
-        0.116,
-        0.067,
-        0.25,
-        i % 2 ? pine : "#b77450",
-      );
+      for (let i = 0; i < 4; i++)
+        box(
+          side * 6.11 - 0.22 + 0.144 * i,
+          0.786,
+          wall + 3.1 + end * 0.484,
+          0.116,
+          0.067,
+          0.25,
+          i % 2 ? pine : "#b77450",
+        );
+    }
   }
   for (const [index, v] of windows.entries()) {
+    if (side > 0 && index < 2) continue;
     const x = side * v;
     const z = wall + 5.54;
     const shade = index % 2 ? "#bba46d" : "#cc9a5d";
@@ -326,8 +335,18 @@ function roof(space: Space, finishes: Finishes, side: number) {
   const pitch = -0.34;
   const slate = "#4d726c";
   const z = wall - 0.415;
+  // Stop the lean-to at the east upstairs wall, beneath the windows.
+  const run = side > 0 ? 2 : 6.6;
   const sheet = (cx: number, w: number, y: number, h: number, tint: string) => {
-    const m = box(cx, y, z + 3.3 * Math.cos(pitch), w, h, 6.6, tint);
+    const m = box(
+      cx,
+      y + (3.3 - run / 2) * Math.sin(pitch),
+      z + (run / 2) * Math.cos(pitch),
+      w,
+      h,
+      run,
+      tint,
+    );
     m.rotation.x = pitch;
   };
   sheet(x, 15.08, 4.995, 0.14, slate);
@@ -557,4 +576,5 @@ export function facade(
     roof(space, finishes, side);
   }
   entrance(space, finishes, plant);
+  upperWing(space, finishes, -1);
 }

@@ -1,11 +1,11 @@
-export const tablets = [
-  { id: 0, color: "red", hex: "#bd6056" },
-  { id: 1, color: "yellow", hex: "#d5b557" },
-  { id: 2, color: "blue", hex: "#668ca5" },
-  { id: 3, color: "red", hex: "#bd6056" },
-  { id: 4, color: "yellow", hex: "#d5b557" },
-  { id: 5, color: "blue", hex: "#668ca5" },
-] as const;
+import { tabletColors } from "../../content/materialColors";
+
+const primaries = ["red", "yellow", "blue"] as const;
+export const tablets = [...primaries, ...primaries].map((color, id) => ({
+  id,
+  color,
+  hex: tabletColors[color],
+}));
 export interface ColorState {
   pairs: [number, number][];
   selected: number | null;

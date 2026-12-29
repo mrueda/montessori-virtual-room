@@ -402,18 +402,7 @@ export function garden(space: Space, finishes: Finishes, leaves: Foliage) {
     b.rotation.z = -x * Math.atan2(1.33, 2.8);
   }
   beam(0, 2.38, front + 0.101, 1.96, 0.122, 0.18, trim);
-  // A small bed of cut flowers and planters at the threshold.
-  for (let i = 0; i < 76; i++) {
-    const x = 4.02 + rand() * 2.36,
-      z = -13.25 + (rand() - 0.5) * 1.01;
-    bloom(
-      x,
-      0.36,
-      z,
-      0.34 + rand() * 0.28,
-      colors[Math.floor((x - 4) * 1.95) % 5],
-    );
-  }
+  // The vegetable bed by the terrace has its own changing crops.
   for (const side of [-1, 1]) {
     const x = side * 2.28;
     block(x, -13.97, 0.78, 0.78);

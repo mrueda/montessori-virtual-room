@@ -1,4 +1,5 @@
 import type { ActivityViewProps } from "../../domain/activity";
+import { red, blue } from "../../content/materialColors";
 import type { CSSProperties } from "react";
 import type {
   OrderedSequenceAction,
@@ -35,7 +36,7 @@ function Piece({
   );
 }
 
-export function SequenceControls({
+function SequenceControls({
   state,
   dispatch,
   variant,
@@ -63,44 +64,6 @@ export function SequenceControls({
   );
 }
 
-export function SequenceKeyboardChoices({
-  state,
-  dispatch,
-  variant,
-}: {
-  state: OrderedSequenceState;
-  dispatch: (action: OrderedSequenceAction) => void;
-  variant: OrderedVariant;
-}) {
-  const noun = labels[variant].singular;
-  return (
-    <div
-      className="sequence-spatial-choices"
-      aria-label={`${labels[variant].plural} controls`}
-    >
-      {state.loose.map((size) => (
-        <button
-          key={`select-${size}`}
-          className="material-choice"
-          aria-pressed={state.selected === size}
-          onClick={() => dispatch({ type: "select", size })}
-        >
-          Select {noun} {size}
-        </button>
-      ))}
-      {state.placed.map((size) => (
-        <button
-          key={`return-${size}`}
-          className="material-choice"
-          onClick={() => dispatch({ type: "return", size })}
-        >
-          Return {noun} {size}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export default function OrderedSequenceView({
   state,
   dispatch,
@@ -117,7 +80,10 @@ export default function OrderedSequenceView({
   return (
     <section>
       <p className="activity-instruction">{instruction}</p>
-      <div className={`ordered-sequence-work work-surface ${variant}`}>
+      <div
+        className={`ordered-sequence-work work-surface ${variant}`}
+        style={{ "--rod-red": red, "--rod-blue": blue } as CSSProperties}
+      >
         <div
           className="sequence-work-area"
           aria-label={`Placed ${labels[variant].plural}`}

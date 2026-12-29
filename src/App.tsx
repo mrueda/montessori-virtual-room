@@ -1,13 +1,8 @@
 import { DataPlots } from "./activities/data-plots/DataPlots";
 import { Community } from "./activities/community/Community";
-import {
-  startFlat,
-  rememberView,
-  walkthroughLink,
-} from "./navigation/roomView";
+import { walkthroughLink } from "./navigation/roomView";
 import SoilStudy from "./activities/soil-study/SoilStudy";
 import {
-  Component,
   Suspense,
   lazy,
   useCallback,
@@ -15,19 +10,12 @@ import {
   useEffect,
   useRef,
 } from "react";
-import type { ReactNode } from "react";
 import {
-  ArrowDown,
   ArrowUpRight,
   BookOpen,
   ChevronDown,
-  Compass,
   DoorOpen,
-  PanelsTopLeft,
-  Leaf,
-  Maximize2,
-  Move,
-  RotateCcw,
+  Rabbit,
   Sprout,
   X,
 } from "lucide-react";
@@ -45,7 +33,6 @@ import { useLocation } from "./navigation/useLocation";
 import { materialLocation } from "./navigation/location";
 import MaterialPanel from "./components/MaterialPanel";
 import { activityRegistry, hasActivity } from "./activities/registry";
-const RoomRenderer = lazy(() => import("./room/RoomRenderer"));
 const areas: ("All materials" | Area)[] = [
   "All materials",
   "Practical Life",
@@ -56,50 +43,23 @@ const areas: ("All materials" | Area)[] = [
   "Art",
   "Grace and Courtesy",
 ];
-class SceneBoundary extends Component<
-  { children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    return this.state.failed ? (
-      <div className="room-fallback">
-        <Leaf size={32} />
-        <p>The room preview is unavailable on this device.</p>
-        <p>All materials are accessible in the collection below.</p>
-      </div>
-    ) : (
-      this.props.children
-    );
-  }
-}
+const Rabbits = lazy(() => import("./activities/rabbits/Rabbits"));
+const Garden = lazy(() => import("./activities/garden/Garden"));
 export default function App() {
+  const [outside, showOutside] = useState<"rabbits" | "planting">();
   const [plotting, setPlotting] = useState(false);
   const [lab, setLab] = useState(false);
-  const [flat, setFlat] = useState(startFlat);
   const [location, navigate] = useLocation();
   const [area, setArea] = useState<(typeof areas)[number]>("All materials");
-  const [resetKey, setResetKey] = useState(0),
-    [expanded, setExpanded] = useState(false),
-    [about, setAbout] = useState(false);
+  const [about, setAbout] = useState(false);
   const age = location.age,
     room = rooms[age];
-  const scene =
-    room.scenes.find((candidate) => candidate.id === location.scene) ??
-    room.scenes[0];
-  const selected =
-    location.kind === "material" ? (location.material ?? null) : null;
-  const activity =
-    location.kind === "activity" ? (location.material ?? null) : null;
+  const selected = location.kind === "material" ? location.material : null;
+  const activity = location.kind === "activity" ? location.material : null;
   const returnToRoom = (replace = false) =>
-    navigate({ kind: "room", age, scene: scene.id }, replace);
+    navigate({ kind: "room", age }, replace);
   const setSelected = (id: MaterialId | null) =>
-    id
-      ? navigate(materialLocation(id, "material", age, scene.id))
-      : returnToRoom(true);
+    id ? navigate(materialLocation(id, "material", age)) : returnToRoom(true);
   const previous = useRef(location);
   const aboutButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -111,7 +71,7 @@ export default function App() {
     ) {
       requestAnimationFrame(() => {
         const card =
-          before.material &&
+          before.kind === "activity" &&
           document.querySelector<HTMLButtonElement>(
             `.material-card.${before.material}`,
           );
@@ -121,21 +81,16 @@ export default function App() {
       });
     }
     setAbout(false);
+    showOutside(undefined);
   }, [location]);
   const roomMaterials = materialsForRoom(room);
-  const sceneScoped = !flat && scene.id !== room.defaultSceneId;
-  const sceneMaterialIds = new Set(scene.placements.map((p) => p.materialId));
-  const collection = sceneScoped
-    ? roomMaterials.filter((m) => sceneMaterialIds.has(m.id))
-    : roomMaterials;
-  const collectionMaterials = collection.filter(
+  const collectionMaterials = roomMaterials.filter(
     (m) => area === "All materials" || m.area === area,
   );
   useEffect(() => {
-    if (area !== "All materials" && !collection.some((m) => m.area === area)) {
+    if (area !== "All materials" && !roomMaterials.some((m) => m.area === area))
       setArea("All materials");
-    }
-  }, [age, scene.id, area]);
+  }, [age, area]);
   const roomAreaNames = new Set(roomMaterials.map((material) => material.area));
   const visibleAreas = areas.filter(
     (candidate) =>
@@ -150,12 +105,6 @@ export default function App() {
   const material = materials.find((m) => m.id === selected),
     ActiveActivity =
       activity && hasActivity(activity) ? activityRegistry[activity] : null;
-  const scrollTo = (id: string) =>
-    document.getElementById(id)?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
-    });
   return (
     <>
       <a
@@ -188,10 +137,11 @@ export default function App() {
             )
               return;
             event.preventDefault();
-            navigate({ kind: "room", age, scene: room.defaultSceneId });
+            navigate({ kind: "room", age });
             setArea("All materials");
             window.scrollTo(0, 0);
           }}
+          title="Back to materials"
           aria-label="Montessori Virtual Room home"
         >
           <img
@@ -201,7 +151,6 @@ export default function App() {
             width="48"
             height="48"
           />
-          <span>Montessori Virtual Room</span>
         </a>
         <nav aria-label="Main navigation">
           <button
@@ -237,7 +186,7 @@ export default function App() {
                 : "nav-link guide-link"
             }
             onClick={() => {
-              navigate({ kind: "parents", age, scene: scene.id });
+              navigate({ kind: "parents", age });
             }}
           >
             <BookOpen size={16} /> Parent guide
@@ -245,11 +194,18 @@ export default function App() {
         </nav>
         <a
           className="walkthrough-link"
-          href={walkthroughLink(age) + "&resume=1"}
-          title="Walk through the 3D classroom"
+          href={walkthroughLink(age, activity ?? undefined)}
+          aria-label={activity ? "Open in the 3D classroom" : "Back to 3D"}
         >
           <DoorOpen size={20} aria-hidden="true" />
-          {ActiveActivity ? "3D classroom" : "Back to 3D"}
+          {activity ? (
+            <>
+              <span className="long-label">Open in the 3D classroom</span>
+              <span className="short-label">Open in 3D</span>
+            </>
+          ) : (
+            "Back to 3D"
+          )}
         </a>
       </header>
       {about && (
@@ -299,7 +255,7 @@ export default function App() {
         <main id="main">
           <section className="intro">
             <div>
-              <p className="eyebrow">{flat ? "2D view" : "Room overview"}</p>
+              <p className="eyebrow">2D classroom</p>
               <h1 tabIndex={-1}>{room.name}</h1>
             </div>
             <div className="age-control">
@@ -314,10 +270,8 @@ export default function App() {
                     navigate({
                       kind: "room",
                       age: nextAge,
-                      scene: rooms[nextAge].defaultSceneId,
                     });
                     setArea("All materials");
-                    setResetKey((k) => k + 1);
                   }}
                 >
                   {Object.entries(rooms).map(([id, environment]) => (
@@ -328,17 +282,6 @@ export default function App() {
                 </select>
                 <ChevronDown size={15} />
               </div>
-              <button
-                className="room-preview-toggle"
-                onClick={() => {
-                  setFlat(!flat);
-                  setExpanded(false);
-                  rememberView(flat ? "overview" : "flat");
-                }}
-              >
-                <PanelsTopLeft size={17} aria-hidden="true" />
-                {flat ? "Show room overview" : "Lightweight 2D"}
-              </button>
             </div>
           </section>
           {age === "12-18y" && (
@@ -358,94 +301,31 @@ export default function App() {
           {age === "12-18y" && plotting && (
             <DataPlots close={() => setPlotting(false)} />
           )}
-          {!flat && (
-            <section
-              className={`room-section ${expanded ? "expanded" : ""}`}
-              aria-label="Interactive Montessori classroom"
-            >
-              <div className="room-topline">
-                <span className="room-label">
-                  <span /> {scene.name.toUpperCase()}
-                </span>
-              </div>
-              {room.scenes.length > 1 && (
-                <div className="room-scene-navigation">
-                  <div role="group" aria-label="Classroom views">
-                    {room.scenes.map((candidate) => (
-                      <button
-                        key={candidate.id}
-                        type="button"
-                        aria-pressed={candidate.id === scene.id}
-                        onClick={() => {
-                          navigate({ kind: "room", age, scene: candidate.id });
-                          setArea("All materials");
-                          setResetKey((key) => key + 1);
-                        }}
-                      >
-                        {candidate.shortName}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              <div className="room-canvas">
-                <SceneBoundary>
-                  <Suspense
-                    fallback={
-                      <div className="room-fallback">
-                        <Sprout size={28} />
-                        <p>Preparing the classroom…</p>
-                      </div>
-                    }
-                  >
-                    <RoomRenderer
-                      scene={scene}
-                      onSelect={setSelected}
-                      resetKey={resetKey}
-                    />
-                  </Suspense>
-                </SceneBoundary>
-              </div>
-              <div className="room-bottom">
-                <span className="room-instructions">
-                  <Move size={15} /> Drag to look around <span>·</span>{" "}
-                  {room.guide
-                    ? "Select a material or a numbered place"
-                    : "Select a material to explore"}
-                </span>
-                <div className="room-controls">
-                  <button
-                    className="icon-button"
-                    aria-label="Reset room view"
-                    onClick={() => setResetKey((k) => k + 1)}
-                  >
-                    <RotateCcw size={17} />
-                  </button>
-                  <button
-                    className="icon-button"
-                    aria-label={
-                      expanded ? "Reduce room view" : "Expand room view"
-                    }
-                    aria-pressed={expanded}
-                    onClick={() => setExpanded(!expanded)}
-                  >
-                    {expanded ? <X size={18} /> : <Maximize2 size={17} />}
-                  </button>
-                </div>
-              </div>
-              <button
-                className="room-discover"
-                onClick={() =>
-                  scrollTo(
-                    roomMaterials.length ? "materials" : "environment-guide",
-                  )
-                }
-              >
-                <Compass size={18} />{" "}
-                {roomMaterials.length ? "Materials" : "Room guide"}
-                <ArrowDown size={15} />
+          <div className="outdoor-links">
+            <button onClick={() => showOutside("rabbits")}>
+              <Rabbit />
+              {age === "12-18y"
+                ? "Rabbit care and genetics"
+                : "Visit the rabbits"}
+            </button>
+            {(age === "9-12y" || age === "12-18y") && (
+              <button onClick={() => showOutside("planting")}>
+                <Sprout />
+                School garden
               </button>
-            </section>
+            )}
+          </div>
+          {outside && (
+            <Suspense fallback={<p role="status">Preparing the schoolyard…</p>}>
+              {outside === "rabbits" ? (
+                <Rabbits age={age} onClose={() => showOutside(undefined)} />
+              ) : (
+                <Garden
+                  adolescent={age === "12-18y"}
+                  onClose={() => showOutside(undefined)}
+                />
+              )}
+            </Suspense>
           )}
           {room.guide && (
             <section
@@ -502,24 +382,6 @@ export default function App() {
               <div className="section-heading">
                 <h2>Materials</h2>
               </div>
-              {sceneScoped && (
-                <div className="room-collection-heading">
-                  <p>Materials in {scene.name.replace(/^The /, "the ")}</p>
-                  <button
-                    className="text-button"
-                    onClick={() => {
-                      navigate({
-                        kind: "room",
-                        age,
-                        scene: room.defaultSceneId,
-                      });
-                      setArea("All materials");
-                    }}
-                  >
-                    Show all materials
-                  </button>
-                </div>
-              )}
               <div
                 className="material-filters"
                 aria-label="Filter materials by classroom area"
@@ -529,15 +391,7 @@ export default function App() {
                     key={a}
                     aria-pressed={a === area}
                     className={a === area ? "filter active" : "filter"}
-                    onClick={() => {
-                      setArea(a);
-                      if (sceneScoped)
-                        navigate({
-                          kind: "room",
-                          age,
-                          scene: room.defaultSceneId,
-                        });
-                    }}
+                    onClick={() => setArea(a)}
                   >
                     {a}
                   </button>
@@ -575,42 +429,16 @@ export default function App() {
                   </button>
                 ))}
               </div>
-              {area !== "All materials" &&
-                !roomMaterials.some((m) => m.area === area) && (
-                  <div className="empty-area">
-                    <BookOpen size={28} />
-                    <h3>This shelf is still taking shape.</h3>
-                    <p>
-                      {area} materials will join the classroom in a future
-                      chapter.
-                    </p>
-                    <button
-                      className="text-button"
-                      onClick={() => setArea("All materials")}
-                    >
-                      Explore the current collection <ArrowUpRight size={16} />
-                    </button>
-                  </div>
-                )}
             </section>
           )}
         </main>
       )}
       <footer>
-        <span className="footer-brand">
-          <img
-            className="footer-mark"
-            src={`${import.meta.env.BASE_URL}brand/mark.svg`}
-            alt=""
-            width="28"
-            height="28"
-          />{" "}
-          Montessori Virtual Room
-        </span>
+        <span className="footer-brand">Montessori Virtual Room</span>
 
         <button
           className="text-button"
-          onClick={() => navigate({ kind: "parents", age, scene: scene.id })}
+          onClick={() => navigate({ kind: "parents", age })}
         >
           Parent guide
         </button>
@@ -623,7 +451,7 @@ export default function App() {
           onSelectRelated={setSelected}
           onClose={() => setSelected(null)}
           onStart={() => {
-            navigate(materialLocation(material.id, "activity", age, scene.id));
+            navigate(materialLocation(material.id, "activity", age));
             window.scrollTo(0, 0);
           }}
         />

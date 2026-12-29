@@ -1,6 +1,8 @@
 import * as T from "three";
+import type { AgeGroupId } from "../../src/domain/material";
 import { loadPerson, mountGuide, release } from "../school/guide";
-import { actors } from "./cast";
+import { handShadows } from "./handShadows";
+import { actors, costumes } from "./cast";
 import { MAT } from "../room";
 import { cylinders } from "./cylinders";
 import { colorPairs } from "./colorPairs";
@@ -12,11 +14,11 @@ import { fractionLesson } from "./fractionLesson";
 import { cellLesson } from "./cellLesson";
 import { speechFace, speechCues, type Speech } from "./speech";
 import {
-  presentations,
+  presentationFor,
   type PresentationId,
 } from "../../src/content/en/presentations";
 
-const lessons = {
+export const tourLessons = {
   "cylinder-blocks": cylinders,
   "color-tablets": colorPairs,
   nido: nidoLesson,
@@ -26,6 +28,14 @@ const lessons = {
   "fraction-insets": fractionLesson,
   "cell-model": cellLesson,
 };
+
+function commonLesson(id: PresentationId): id is keyof typeof tourLessons {
+  return Object.hasOwn(tourLessons, id);
+}
+
+function onRug(id: PresentationId) {
+  return id === "red-rods" || id === "number-rods" || id === "broad-stair";
+}
 
 // A shot specifies a focus offset, viewing direction and minimum visible
 // height/width. Fit these inside the space above the transcript.
@@ -50,8 +60,15 @@ function framing(id: PresentationId, pair: boolean) {
     ];
   if (id === "pink-tower")
     return [
-      shot([0.02, 0.4, -0.06], [-0.24, 0.34, 0.91], 1.42, 1.5),
+      shot([0.02, 0.4, -0.06], [-0.24, 0.34, 0.91], 1.49, 1.5),
       shot([-0.04, 0.26, 0.195], [-0.4, 0.71, 0.64], 0.86, 0.92),
+    ];
+  if (onRug(id))
+    return [
+      shot([0.02, 0.39, -0.035], [-0.12, 0.31, 1], 1.43, 1.34),
+      id === "broad-stair"
+        ? shot([0, 0.011, 0.205], [0.93, 0.36, 0.33], 0.36, 0.51)
+        : shot([0, 0.02, 0.195], [0.04, 1, 0.34], 0.46, 0.84),
     ];
   if (id === "nido")
     return [
@@ -60,7 +77,13 @@ function framing(id: PresentationId, pair: boolean) {
     ];
   return [
     shot([0.04, 0.31, -0.34], [0.1, 0.18, 1], 1.38, 1.36),
-    shot([0, 0.035, -0.045], [0.08, 0.98, 0.46], 0.45, 0.68),
+    id === "pouring"
+      ? shot([0, 0.215, -0.063], [0.24, 0.67, 0.91], 0.656, 0.74)
+      : id === "metal-insets"
+        ? shot([0, 0.04, -0.086], [0.44, 0.84, 0.5], 0.46, 0.72)
+        : commonLesson(id)
+          ? shot([0, 0.035, -0.045], [0.08, 0.98, 0.46], 0.45, 0.68)
+          : shot([0, 0.038, -0.063], [0.02, 1, 0.28], 0.51, 0.73),
   ];
 }
 
@@ -91,37 +114,50 @@ function stool(root: T.Group, wood: T.Texture) {
 // props and people. Seeking a lesson never changes a child's activity state.
 export async function presentationScene(
   id: PresentationId,
+  age: AgeGroupId,
   scene: T.Scene,
   desk: T.Vector3,
   wood: T.Texture,
   redraw: () => void,
   signal: AbortSignal,
 ) {
-  const actor = actors[presentations[id].presenter];
-  const gltf = await loadPerson(actor, signal);
+  const script = presentationFor(id, age);
+  if (!script) return;
+  const actor = actors[script.presenter];
+  // Touring only needs the original classroom presentations. Load the
+  // other props on the first request while the guide is being prepared.
+  const [create, gltf] = await Promise.all([
+    commonLesson(id)
+      ? tourLessons[id]
+      : import("./lessons").then((m) => m.additionalLessons[id]),
+    loadPerson(actor, signal),
+  ]);
   if (!gltf) throw new Error("Guide unavailable");
   if (signal.aborted) {
     release(gltf.scene);
     return;
   }
   const guide = gltf.scene;
+  guide.userData.blinkPhase = costumes[actor].phase;
   const pair = id === "color-tablets" || id === "cylinder-blocks";
   const assistant = pair ? mountGuide(scene, redraw, true) : undefined;
   const origin =
-    id === "pink-tower"
+    id === "pink-tower" || onRug(id)
       ? MAT
       : id === "nido"
         ? new T.Vector3(-1.2, 0.03, -0.3)
         : desk;
-  const lesson = lessons[id](gltf, origin, wood);
+  const lesson = create(gltf, origin, wood);
   // The elementary desks and laboratory need an extra seat.
-  if (
-    id === "world-puzzle-map" ||
-    id === "fraction-insets" ||
-    id === "cell-model"
-  )
+  if (age === "6-9y" || age === "9-12y" || age === "12-18y")
     stool(lesson.root, wood);
   scene.add(guide, lesson.root);
+  const shadows = handShadows(guide, lesson.root, id);
+  function pose(seconds: number) {
+    lesson.pose(seconds);
+    shadows();
+  }
+  shadows();
   const speak = speechFace(guide);
   const shots = framing(id, pair);
   const target = new T.Vector3();
@@ -158,6 +194,7 @@ export async function presentationScene(
   }
   signal.addEventListener("abort", dispose);
   return {
+    onMat: origin === MAT,
     duration: lesson.duration,
     split: lesson.split,
     // The tour borrows this exact setup for the wide shot. Only the
@@ -178,7 +215,7 @@ export async function presentationScene(
       if (disposed) return;
       const { smoothstep } = T.MathUtils;
       const at = reduced ? undefined : responseTime;
-      // Meet Olivia's eyes, acknowledge her question, then address the family.
+      // Meet Clara's eyes, acknowledge her question, then address the family.
       const listen =
         at === undefined
           ? 0
@@ -192,11 +229,12 @@ export async function presentationScene(
       guide.userData.addressViewer = true;
       guide.userData.viewer = gaze;
       guide.userData.idleSeconds = reduced ? 0 : (t - started) / 1000;
+      guide.userData.faceSeconds = t / 1000;
       guide.userData.greeting = nod;
       guide.userData.shoulders = Math.sign(host.x - origin.x) * listen * 0.25;
       guide.userData.emphasis = reduced ? 0 : voice.emphasis;
       guide.userData.phraseTime = Math.max(0, at ?? 0);
-      lesson.pose(0);
+      pose(0);
       speak(voice);
     },
     narration(audio: HTMLAudioElement | null) {
@@ -213,8 +251,11 @@ export async function presentationScene(
       if (at !== time) phraseTime = 0;
       at = time;
       guide.userData.addressViewer = !detail && !pair;
-      if (detail) delete guide.userData.idleSeconds;
-      lesson.pose(time);
+      if (detail) {
+        delete guide.userData.idleSeconds;
+        delete guide.userData.faceSeconds;
+      }
+      pose(time);
       redraw();
     },
     draw(
@@ -228,11 +269,13 @@ export async function presentationScene(
       const width = Math.max(100, Math.min(w, area.width));
       const height = Math.max(100, Math.min(h, area.height));
       const frame = shots[closeUp ? 1 : 0];
+      // Move the eye back with the longer lens to soften foreshortening.
+      // Let a narrow phone widen its field of view before hitting a wall.
       const span = 2 * Math.tan((camera.fov * Math.PI) / 360);
-      const distance = Math.min(
-        2.85,
-        Math.max(frame.height, (frame.width * height) / width) / span,
-      );
+      const coverage = Math.max(frame.height, (frame.width * height) / width);
+      const focalLength = closeUp ? 43 : 32;
+      const distance = Math.min(2.85, (coverage * focalLength) / 24);
+      camera.zoom = (distance * span) / coverage;
       target.copy(origin).add(frame.offset);
       camera.position.copy(target).addScaledVector(frame.direction, distance);
       camera.lookAt(target);
@@ -245,6 +288,7 @@ export async function presentationScene(
       if (visible) {
         if (!started) started = t;
         guide.userData.idleSeconds = animate ? (t - started) / 1000 : 0;
+        guide.userData.faceSeconds = t / 1000;
         if (!pair) {
           guide.userData.viewer = camera.position;
           guide.userData.emphasis = animate ? level.emphasis : 0;
@@ -252,7 +296,7 @@ export async function presentationScene(
           else if (phraseTime > 0 && phraseTime < 3.54) phraseTime += 0.1;
           guide.userData.phraseTime = animate ? phraseTime : 0;
         }
-        lesson.pose(at);
+        pose(at);
       }
       assistant?.draw(
         t / 1000,
@@ -263,7 +307,8 @@ export async function presentationScene(
       else speak(level);
       if (visible && track && !track.paused)
         idleTimer = window.setTimeout(redraw, 34);
-      else if (animate) idleTimer = window.setTimeout(redraw, 65);
+      else if (visible)
+        idleTimer = window.setTimeout(redraw, animate ? 45 : 95);
     },
   };
 }

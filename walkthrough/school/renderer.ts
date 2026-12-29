@@ -1,5 +1,6 @@
 import * as T from "three";
-import { createFinishes } from "../architecture";
+import { doorRecordings } from "./doorSound";
+import { createFinishes, type PointId } from "../architecture";
 import { roomSound } from "../sound";
 import { mountGuide } from "./guide";
 
@@ -20,7 +21,7 @@ export function createSchool(canvas: HTMLCanvasElement) {
   // The host is detached before releasing each room's scene.
   const host = new T.Group();
   let wake: (() => void) | undefined;
-  const olivia = mountGuide(
+  const hostGuide = mountGuide(
     host,
     () => wake?.(),
     false,
@@ -29,22 +30,24 @@ export function createSchool(canvas: HTMLCanvasElement) {
     true,
   );
   let audio: ReturnType<typeof roomSound> | undefined;
+  const recordings = doorRecordings();
   let sound = true;
   // Browsers require a gesture for Web Audio. Keep the entrance quiet
   // until the visitor first interacts, including by touch or keyboard.
   function unlockSound() {
     if (!sound || typeof AudioContext === "undefined") return;
-    audio ??= roomSound();
+    audio ??= roomSound(recordings);
     audio.enable(true);
   }
   return {
     renderer,
     finishes,
-    olivia,
+    arrivalDoor: undefined as PointId | undefined,
+    hostGuide,
     attachHost(scene: T.Scene, redraw: () => void) {
       wake = redraw;
       scene.add(host);
-      olivia.visible(true);
+      hostGuide.visible(true);
     },
     get audio() {
       return audio;
@@ -85,7 +88,7 @@ export function createSchool(canvas: HTMLCanvasElement) {
       renderer.renderLists.dispose();
     },
     dispose() {
-      olivia.dispose();
+      hostGuide.dispose();
       finishes.dispose();
       renderer.dispose();
       audio?.dispose();

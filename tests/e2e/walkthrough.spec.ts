@@ -92,7 +92,7 @@ test("work with the color tablets, cylinder blocks and Pink Tower and put them a
     await expect(cube).toBeHidden();
   }
   await press("Put away");
-  await page.getByRole("link", { name: "Classroom overview" }).click();
+  await page.getByRole("link", { name: "Lightweight 2D" }).click();
   await expect(page.locator("#age-group")).toHaveValue("3-6y");
   expect(errors).toEqual([]);
 });

@@ -164,3 +164,5 @@ export function linePath(points: (Point | null)[]) {
     })
     .join(" ");
 }
+
+export const restoreState = (state: State) => ({ ...state, active: false });

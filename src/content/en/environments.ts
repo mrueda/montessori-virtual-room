@@ -23,17 +23,7 @@ export const environmentRooms = {
     ageLabel: "0–18 months",
     ageGroup: "0-18m",
     introduction: "A quiet beginning, shaped by movement and human connection.",
-    defaultSceneId: "nido",
-    scenes: [
-      {
-        id: "nido",
-        name: "The Nido",
-        shortName: "Nido",
-        description: "Space to move. Time to connect.",
-        renderer: "nido",
-        placements: [],
-      },
-    ],
+    materials: [],
     guide: {
       audience: "A room tour for adults",
       introduction:
@@ -70,47 +60,13 @@ export const environmentRooms = {
     ageLabel: "6–9 years",
     ageGroup: "6-9y",
     introduction: "Questions grow into stories, shared work, and discoveries.",
-    defaultSceneId: "lower-elementary",
-    scenes: [
-      {
-        id: "lower-elementary",
-        name: "Lower Elementary",
-        shortName: "Lower Elementary",
-        description: "From concrete exploration to wider questions",
-        renderer: "lower-elementary",
-        placements: [
-          {
-            materialId: "checkerboard",
-            position: [-1.2, 1.23, -2.65],
-            shelf: "Mathematics",
-          },
-          {
-            materialId: "stamp-game",
-            position: [-3.25, 0.7, -2.65],
-            shelf: "Mathematics",
-          },
-          {
-            materialId: "cards-counters",
-            position: [-1.9, 0.7, -2.65],
-            shelf: "Mathematics",
-          },
-          {
-            materialId: "world-puzzle-map",
-            position: [-2.8, 0.1, 1.1],
-            shelf: "Culture",
-          },
-          {
-            materialId: "fraction-insets",
-            position: [0.4, 1.0, 0.7],
-            shelf: "Mathematics",
-          },
-          {
-            materialId: "constructive-triangles",
-            position: [-2.6, 1.23, -2.65],
-            shelf: "Mathematics",
-          },
-        ],
-      },
+    materials: [
+      "checkerboard",
+      "stamp-game",
+      "cards-counters",
+      "world-puzzle-map",
+      "fraction-insets",
+      "constructive-triangles",
     ],
     guide: {
       audience: "Explore the elementary environment",
@@ -149,33 +105,7 @@ export const environmentRooms = {
     ageGroup: "9-12y",
     introduction:
       "A home base for research, reasoning, and growing independence.",
-    defaultSceneId: "upper-elementary",
-    scenes: [
-      {
-        id: "upper-elementary",
-        name: "Upper Elementary",
-        shortName: "Upper Elementary",
-        description: "Investigate, record, discuss, and connect",
-        renderer: "upper-elementary",
-        placements: [
-          {
-            materialId: "checkerboard",
-            position: [-2.8, 0.7, -2.65],
-            shelf: "Mathematics",
-          },
-          {
-            materialId: "fraction-insets",
-            position: [1.1, 1.13, 0.65],
-            shelf: "Mathematics",
-          },
-          {
-            materialId: "constructive-triangles",
-            position: [-2.75, 1.13, 0.4],
-            shelf: "Mathematics",
-          },
-        ],
-      },
-    ],
+    materials: ["checkerboard", "fraction-insets", "constructive-triangles"],
     guide: {
       audience: "Explore the elementary environment",
       introduction:
@@ -213,17 +143,7 @@ export const environmentRooms = {
     ageGroup: "12-18y",
     introduction:
       "Upstairs, a shared study connects the science lab, computer workspace and music room.",
-    defaultSceneId: "adolescent",
-    scenes: [
-      {
-        id: "adolescent",
-        name: "The Adolescent Community",
-        shortName: "Adolescent Community",
-        description: "Land, practical work, and community life",
-        renderer: "adolescent",
-        placements: [],
-      },
-    ],
+    materials: [],
     guide: {
       audience: "Understanding adolescent Montessori",
       introduction:

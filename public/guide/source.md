@@ -1,6 +1,6 @@
 # School guides and assistants
 
-## Olivia, the entrance assistant
+## Olivia, adolescent teacher
 
 `guide.glb` is adapted from [Olivia Smart in Avatar Studio](https://github.com/memoriesrohit/avatar-studio/blob/2fd9ec82fbe1613d40ae38aadcca3f410725f740/models/olivia_smart.glb).
 The [conversion script](https://github.com/memoriesrohit/avatar-studio/blob/2fd9ec82fbe1613d40ae38aadcca3f410725f740/tools/rocketbox/build_all.sh)
@@ -50,7 +50,16 @@ The conversion script identifies her as `Female_Adult_01` in the Microsoft
 Rocketbox Avatar Library. The model retains the original blonde ponytail,
 short-sleeved blouse and jeans.
 
-## Clara, the garden assistant
+## Luca, the adolescent guide
+
+`luca.glb` is adapted from [Luca Smart in Avatar Studio](https://github.com/memoriesrohit/avatar-studio/blob/2fd9ec82fbe1613d40ae38aadcca3f410725f740/models/luca_smart.glb).
+The conversion script identifies him as `Male_Adult_11` in the Microsoft
+Rocketbox Avatar Library. The model keeps the head, exposed skin, shirt,
+trousers and shoes. The export retains the Idle animation, packs 17 facial
+expressions as sparse vertex offsets and resizes the embedded WebP textures.
+The school supplies the shirt and trouser colours and the speaking gesture.
+
+## Clara, school assistant and tour host
 
 `clara.glb` is adapted from [Hannah Casual in Avatar Studio](https://github.com/memoriesrohit/avatar-studio/blob/2fd9ec82fbe1613d40ae38aadcca3f410725f740/models/hannah_casual.glb).
 The conversion script identifies her as `Female_Adult_17` in the Microsoft
@@ -64,6 +73,18 @@ texture optimizations as Olivia.
 Clara also retains the Think clip. The root positions, thigh rotations and
 ankle rotations in Wave and Think were aligned with the idle stance to
 reduce foot sliding.
+
+## School wardrobe
+
+The classroom colours the original garment panels at runtime. The weave,
+stitching, buttons and folds come from the models above. Clara has a camel
+jacket, ivory top and dark trousers. Sofia wears olive and indigo, Mia
+wears navy and stone, and Ella wears slate blue and espresso. Anna's
+belted tunic sits over a cream knit. Aisha wears terracotta and olive,
+Olivia wears deep green and taupe, and Luca wears a blue shirt with
+navy trousers. The same palette is used for the demonstration cuffs.
+The hems of Luca's shirt and the sleeves under Anna's tunic were fitted
+to the existing skeletons.
 
 ## Animation and speech
 

@@ -1,8 +1,15 @@
 import { expect, test } from "vitest";
 import * as T from "three";
 import { ageGroups } from "../domain/material";
-import { presentations, roomLessons } from "../content/en/presentations";
-import { topics } from "../content/en/assistant";
+import { materialsForRoom, rooms } from "../content/materials";
+import {
+  presentations,
+  otherRooms,
+  roomLessons,
+  presentationFor,
+  roomPresenter,
+} from "../content/en/presentations";
+import { staff, topics } from "../content/en/assistant";
 import { tours } from "../content/en/tours";
 import envelopes from "../content/en/speech.json";
 import { speechCues, speechFace } from "../../walkthrough/people/speech";
@@ -12,19 +19,33 @@ import { hosts } from "../../walkthrough/room";
 test("each room has its own presentation and each recording has motion data", () => {
   for (const age of ageGroups)
     expect(presentations[roomLessons[age]].age).toBe(age);
-  const names = Object.values(presentations).flatMap(({ steps }) =>
-    steps.map((step) => step.audio.split("/").pop()!),
-  );
+  const names = [
+    ...Object.values(presentations),
+    ...Object.values(otherRooms),
+  ].flatMap(({ steps }) => steps.map((step) => step.audio.split("/").pop()!));
   names.push(
     "welcome.mp3",
-    "ella.mp3",
-    "clara.mp3",
+    ...Object.keys(staff).map((id) => id + ".mp3"),
     ...Object.keys(topics).map((id) => "ask-" + id + ".mp3"),
     ...tours[0].route.map((id) => "tour-" + id + ".mp3"),
   );
   expect(names.sort()).toEqual(Object.keys(envelopes).sort());
   for (const samples of Object.values(envelopes))
     expect(samples).toMatch(/^(?:[0-9a-f]{2})+$/);
+});
+
+test("every classroom material has a complete lesson from its own guide", () => {
+  for (const age of ageGroups) {
+    for (const { id } of materialsForRoom(rooms[age])) {
+      const lesson = presentationFor(id, age);
+      expect(lesson?.presenter, id).toBe(roomPresenter(age));
+      expect(lesson?.age).toBe(age);
+      expect(lesson?.steps).toHaveLength(4);
+      expect(lesson?.steps.every((s) => s.caption.trim() && s.audio)).toBe(
+        true,
+      );
+    }
+  }
 });
 
 test("voice shapes follow the media position and release on silence or mute", () => {

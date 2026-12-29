@@ -1,3 +1,4 @@
+import { materialVersion } from "../shared/materialSession";
 import type {
   ActivityDefinition,
   ActivityViewProps,
@@ -133,8 +134,7 @@ function View({ state, dispatch, guidance }: ActivityViewProps<State, Action>) {
   );
 }
 const definition: ActivityDefinition<State, Action> = {
-  id: "movable-alphabet",
-  version: 1,
+  ...materialVersion("movable-alphabet"),
   requiredAssets: [],
   initialState,
   reduce,

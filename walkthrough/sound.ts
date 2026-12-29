@@ -1,7 +1,10 @@
+import { doorRecordings } from "./school/doorSound";
+
 // Filter the noise source only during footsteps, fabric movements and pouring.
 // The first visitor interaction unlocks audio.
-export function roomSound() {
+export function roomSound(recordings = doorRecordings()) {
   const ctx = new AudioContext();
+  const doors = recordings(ctx);
   const noise = ctx.createBufferSource();
   const buffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
   const data = buffer.getChannelData(0);
@@ -38,7 +41,9 @@ export function roomSound() {
   }
   let flow = 0;
   return {
+    door: doors.play,
     enable(on: boolean) {
+      if (!on) doors.stop();
       if (on && ctx.state !== "running") void ctx.resume().catch(() => {});
       if (!on && ctx.state === "running") void ctx.suspend();
     },
@@ -73,6 +78,9 @@ export function roomSound() {
         o.stop(time + 0.14);
       }
     },
-    dispose: () => void ctx.close(),
+    dispose() {
+      doors.stop();
+      void ctx.close();
+    },
   };
 }

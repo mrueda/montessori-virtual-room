@@ -1,17 +1,11 @@
-import { readFile } from "node:fs/promises";
+import { escortActor } from "../../walkthrough/people/cast";
+import { guideFixture } from "./guideFixture";
 import * as T from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { expect, test } from "vitest";
 import { createDoorReach } from "../../walkthrough/school/doorReach";
 
 async function guide() {
-  const file = await readFile("public/guide/guide.glb");
-  const { scene, animations } = await new GLTFLoader()
-    .register(() => ({
-      name: "untextured",
-      loadMaterial: async () => new T.MeshBasicMaterial(),
-    }))
-    .parseAsync(Uint8Array.from(file).buffer, "");
+  const { scene, animations } = await guideFixture(escortActor);
   const mixer = new T.AnimationMixer(scene);
   mixer.clipAction(T.AnimationClip.findByName(animations, "Idle")!).play();
   mixer.update(0);
@@ -23,7 +17,7 @@ test.each(["Left", "Right"] as const)(
   async (side) => {
     const { scene, reach } = await guide();
     const sign = side === "Right" ? 1 : -1;
-    const skin = scene.getObjectByName("Skin_shirt") as T.SkinnedMesh;
+    const skin = scene.getObjectByName("Hands") as T.SkinnedMesh;
     const indices = skin.geometry.attributes.skinIndex;
     const finger = new RegExp("^mixamorig" + side + "Hand([A-Za-z]+)[123]$");
     const point = new T.Vector3();

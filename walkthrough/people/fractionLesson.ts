@@ -40,7 +40,7 @@ export function fractionLesson(gltf: GLTF, origin: T.Vector3, wood: T.Texture) {
       const piece = insert(
         (count === 2 ? "Half " : "Fourth ") + (i + 1),
         arc,
-        "#c63e38",
+        "#dc2826",
         grip,
         seat(x + grip[0], z + grip[1]),
       );

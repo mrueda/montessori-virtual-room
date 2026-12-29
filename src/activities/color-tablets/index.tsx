@@ -1,5 +1,7 @@
+import { materialVersion } from "../shared/materialSession";
+import { movementExample } from "../shared/example";
+import { movements } from "../../content/en/movements";
 import { colorCheck } from "../shared/checkWork";
-import { lazy } from "react";
 import type {
   ActivityDefinition,
   ActivityViewProps,
@@ -73,19 +75,20 @@ function View({
   );
 }
 const definition: ActivityDefinition<ColorState, ColorAction> = {
-  id: "color-tablets",
-  version: 1,
+  ...materialVersion("color-tablets"),
   requiredAssets: [],
-  demonstration: () =>
-    import("../../content/demonstrations").then(
-      (m) => m.demonstrations["color-tablets"],
-    ),
+  example: movementExample(initialState, reduce, (step) => {
+    const c = movements.tablets;
+    for (let id = 0; id < 3; id++) {
+      step(c.choose(tablets[id].color), { type: "choose", id });
+      step(id === 2 ? c.finish : c.fit, { type: "choose", id: id + 3 });
+    }
+  }),
   initialState,
   reduce,
   isComplete,
   checkWork: colorCheck,
   guidance: copy.guidance,
   View,
-  View3D: lazy(() => import("./View3D")),
 };
 export default definition;

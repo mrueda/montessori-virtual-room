@@ -55,3 +55,40 @@ it("opens a door only once and can cancel the swing before changing rooms", () =
   door.open("3-6y", true);
   expect(visits).toEqual(["3-6y", "3-6y"]);
 });
+
+it("a pair of leaves has one latch and closes behind the visitor without trapping them", () => {
+  const hit = new T.Mesh();
+  const hinge = new T.Group(),
+    opposite = new T.Group();
+  hit.userData = { id: "front-door", hinge, opposite, swing: 1 };
+  const cues: string[] = [],
+    visits: string[] = [];
+  const door = passages(
+    [hit],
+    { style: {} } as HTMLCanvasElement,
+    (id) => visits.push(id),
+    (cue, front, side) => {
+      expect(front).toBe(true);
+      expect(side).toBe(0);
+      cues.push(cue);
+    },
+  );
+  door.open("front-door", false);
+  const start = performance.now();
+  for (const ms of [125, 125, 330, 330, 600, 725, 976, 1100])
+    door.draw(start + ms);
+  expect(cues).toEqual(["handle", "hinge", "return"]);
+  expect(visits).toEqual(["front-door"]);
+  door.closeBehind("front-door");
+  expect(door.active).toBe(false);
+  expect(hinge.rotation.y).toBeLessThan(-1);
+  expect(opposite.rotation.y).toBe(-hinge.rotation.y);
+  const arrival = performance.now();
+  for (const ms of [0, 400, 400, 800, 1150, 1300]) door.draw(arrival + ms);
+  expect(Math.abs(hinge.rotation.y)).toBe(0);
+  expect(Math.abs(opposite.rotation.y)).toBe(0);
+  expect(cues).toEqual(["handle", "hinge", "return", "hinge", "close"]);
+  expect(visits).toEqual(["front-door"]);
+  door.open("front-door", true);
+  expect(cues).toHaveLength(5);
+});

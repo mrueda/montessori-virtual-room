@@ -1,3 +1,4 @@
+import { materialVersion } from "../shared/materialSession";
 import { checkWork } from "./model";
 import type {
   ActivityDefinition,
@@ -45,14 +46,14 @@ function View({ state, dispatch, guidance }: ActivityViewProps<State, Action>) {
               width="236"
               height="236"
               rx="7"
-              fill="#498166"
+              fill="#18764a"
             />
             <circle r="102" fill="#eee8d8" />
             {Array.from({ length: num }, (_, i) => (
               <path
                 key={i}
                 d={sector(1 / den, i / den)}
-                fill="#be5049"
+                fill="#dc2826"
                 stroke="#f0d8bd"
                 strokeWidth="1.5"
               />
@@ -72,7 +73,7 @@ function View({ state, dispatch, guidance }: ActivityViewProps<State, Action>) {
               width="236"
               height="236"
               rx="7"
-              fill="#498166"
+              fill="#18764a"
             />
             <circle r="102" fill="#eee8d8" />
             <path d={sector(num / den)} fill="#cfc6ae" />
@@ -83,7 +84,7 @@ function View({ state, dispatch, guidance }: ActivityViewProps<State, Action>) {
                 <g key={i} className="fraction-piece">
                   <path
                     d={sector(1 / d, start)}
-                    fill="#be5049"
+                    fill="#dc2826"
                     stroke="#f0d8bd"
                     strokeWidth="1.5"
                   />
@@ -116,7 +117,7 @@ function View({ state, dispatch, guidance }: ActivityViewProps<State, Action>) {
                   fill={
                     j < state.pieces.filter((x) => x === d).length
                       ? "#e2dac5"
-                      : "#be5049"
+                      : "#dc2826"
                   }
                   stroke="#e2dac5"
                   strokeWidth="2"
@@ -157,8 +158,7 @@ function View({ state, dispatch, guidance }: ActivityViewProps<State, Action>) {
   );
 }
 const definition: ActivityDefinition<State, Action> = {
-  id: "fraction-insets",
-  version: 1,
+  ...materialVersion("fraction-insets"),
   requiredAssets: [],
   initialState,
   reduce,

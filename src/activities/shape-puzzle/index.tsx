@@ -1,5 +1,7 @@
+import { materialVersion } from "../shared/materialSession";
+import { movementExample } from "../shared/example";
+import { movements } from "../../content/en/movements";
 import { puzzleCheck } from "../shared/checkWork";
-import { lazy } from "react";
 import type {
   ActivityDefinition,
   ActivityViewProps,
@@ -7,6 +9,7 @@ import type {
 import type { PuzzleState, PuzzleAction, PuzzleShape } from "./model";
 import { initialState, reduce, isComplete, shapes } from "./model";
 import { activityContent } from "../../content/en/activities";
+import { shapeColors } from "../../content/materialColors";
 const copy = activityContent["shape-puzzle"];
 function Piece({
   shape,
@@ -18,8 +21,8 @@ function Piece({
   return (
     <svg viewBox="0 0 110 110" aria-hidden="true" className="puzzle-piece">
       <g
-        fill={hole ? "#ad8a56" : "#d7b278"}
-        stroke={hole ? "#9d7c49" : "#bc955d"}
+        fill={hole ? "#ad8a56" : shapeColors[shape]}
+        stroke={hole ? "#9d7c49" : "#00000024"}
         strokeWidth="2"
       >
         {shape === "circle" ? (
@@ -32,49 +35,6 @@ function Piece({
       </g>
       {!hole && <circle cx="55" cy="58" r="7" fill="#aa7e45" />}
     </svg>
-  );
-}
-export function PuzzleControls({
-  state,
-  dispatch,
-}: {
-  state: PuzzleState;
-  dispatch: (a: PuzzleAction) => void;
-}) {
-  return (
-    <div className="spatial-controls">
-      <div className="compact-choices">
-        {shapes.map((shape) => (
-          <span key={shape} className="socket-control">
-            {state.seated.includes(shape) ? (
-              <button
-                className="material-choice"
-                onClick={() => dispatch({ type: "lift", shape })}
-              >
-                Lift {shape}
-              </button>
-            ) : (
-              <>
-                <button
-                  className="material-choice"
-                  aria-pressed={state.selected === shape}
-                  onClick={() => dispatch({ type: "select", shape })}
-                >
-                  Select {shape}
-                </button>
-                <button
-                  className="material-choice"
-                  disabled={state.selected === null}
-                  onClick={() => dispatch({ type: "fit", shape })}
-                >
-                  Try {shape} opening
-                </button>
-              </>
-            )}
-          </span>
-        ))}
-      </div>
-    </div>
   );
 }
 function View({
@@ -141,19 +101,21 @@ function View({
   );
 }
 const definition: ActivityDefinition<PuzzleState, PuzzleAction> = {
-  id: "shape-puzzle",
-  version: 1,
+  ...materialVersion("shape-puzzle"),
   requiredAssets: [],
-  demonstration: () =>
-    import("../../content/demonstrations").then(
-      (m) => m.demonstrations["shape-puzzle"],
-    ),
+  example: movementExample(initialState, reduce, (step) => {
+    const c = movements.puzzle;
+    for (const shape of shapes) step(c.lift(shape), { type: "lift", shape });
+    for (const shape of shapes) {
+      step(c.choose(shape), { type: "select", shape });
+      step(c.fit(shape), { type: "fit", shape });
+    }
+  }),
   initialState,
   reduce,
   isComplete,
   checkWork: puzzleCheck,
   guidance: copy.guidance,
   View,
-  View3D: lazy(() => import("./View3D")),
 };
 export default definition;

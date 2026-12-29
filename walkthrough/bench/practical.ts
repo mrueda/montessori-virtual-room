@@ -8,7 +8,8 @@ import {
   puzzleCheck,
   sequenceCheck,
 } from "../../src/activities/shared/checkWork";
-import { wood, ivory, red, blue, type Surface } from "./surface";
+import { rodColors, shapeColors } from "../../src/content/materialColors";
+import { wood, ivory, red, type Surface } from "./surface";
 import { lesson } from "./lesson";
 function sequence(
   p: Surface,
@@ -35,7 +36,7 @@ function sequence(
     p.piece("rod" + size, x + w / 2, z, selected ? 44 : 4, () => {
       if (mode === "number")
         for (let i = 0; i < size; i++)
-          p.box(-w / 2 + i * 43 + 21.5, 0, 43, d, d, i % 2 ? blue : red);
+          p.box(-w / 2 + i * 43 + 21.5, 0, 43, d, d, rodColors[i % 2]);
       else p.box(0, 0, w, d, d, stair ? "#86492e" : red);
     });
     p.hit(
@@ -112,7 +113,7 @@ export const numberRods = lesson<
       const n = s.countingRod;
       for (let index = 0; index < n; index++) {
         const x = 530 + index * 44;
-        p.box(x, 535, 44, 40, 12, index % 2 ? blue : red, 6);
+        p.box(x, 535, 44, 40, 12, rodColors[index % 2], 6);
         if (s.touches.includes(index)) p.disk(x, 535, 7, 3, ivory, 20);
         p.hit(
           "Touch section " + (index + 1),
@@ -218,7 +219,7 @@ export const shapes = lesson(
         home ? 150 : 420,
         s.selected === shape ? 65 : home ? 28 : 2,
         () => {
-          form(["#cb6756", "#478c87", "#e2a947"][i], 24);
+          form(shapeColors[shape], 24);
           p.disk(0, 0, 16, 30, wood, 24);
           p.ball(0, 0, 20, wood, 40);
         },

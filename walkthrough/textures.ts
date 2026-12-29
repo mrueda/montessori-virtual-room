@@ -63,34 +63,68 @@ export function grain(cloth = false) {
   if (cloth) return linen();
   const rand = randomSequence(921);
   return paint(768, 512, (c) => {
-    c.fillStyle = "#fff9ee";
+    c.fillStyle = "#fffdf7";
     c.fillRect(0, 0, 768, 512);
     const bands = c.createLinearGradient(0, 0, 0, 512);
-    for (let i = 0; i <= 24; i++)
-      bands.addColorStop(i / 24, i % 2 ? "#9f775515" : "#fff7e700");
+    for (let i = 0; i < 30; i++) {
+      const offset = (i + rand() * 0.76) / 30;
+      bands.addColorStop(offset, i % 2 ? "#985a331a" : "#fff3dc00");
+    }
     c.fillStyle = bands;
     c.fillRect(0, 0, 768, 512);
     // Finer growth rings bend around small knots. Each plank samples a
     // different slice of this same wood texture.
     const knots = [
-      [213, 105],
-      [355, 331],
-      [582, 470],
+      [213, 105, 1],
+      [395, 307, 0.64],
+      [597, 458, 0.84],
     ];
     for (let i = 0; i < 540; i++) {
       const y = rand() * 512;
-      c.strokeStyle = i % 4 ? "#85563217" : "#ffffffaa";
+      c.strokeStyle = i % 4 ? "#7745201e" : "#ffffff8c";
       c.lineWidth = 0.25 + rand() * 1.33;
       c.beginPath();
       for (let x = 0; x <= 768; x += 6) {
         let curve =
-          2.8 * Math.sin(x / 90 + y * 0.04) + 1.9 * Math.cos(x / 64 + y * 0.07);
-        for (const [a, b] of knots) {
-          const distance = ((x - a) / 95) ** 2 + ((y - b) / 31) ** 2;
+          3.1 * Math.sin((x * Math.PI) / 128 + y * 0.04) +
+          2.4 * Math.cos((x * Math.PI) / 384 + y * 0.07);
+        for (const [a, b, scale] of knots) {
+          const distance =
+            ((x - a) / (95 * scale)) ** 2 + ((y - b) / (27 * scale)) ** 2;
           if (distance < 8) curve += 1.18 * (y - b) * Math.exp(-distance);
         }
         c.lineTo(x, y + curve + rand() * 0.45);
       }
+      c.stroke();
+    }
+    for (const [x, y, scale] of knots) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(0.055 - rand() * 0.105);
+      c.scale(scale, scale * 0.36);
+      for (let ring = 0; ring < 9; ring++) {
+        const r = 3 + 2.7 * ring;
+        c.lineWidth = 1 + rand();
+        c.beginPath();
+        c.ellipse(ring - 5, 0, r, r * (1 + 0.12 * rand()), 0, 0, Math.PI * 2);
+        if (!ring) {
+          c.fillStyle = "#78492474";
+          c.fill();
+        }
+        c.strokeStyle = ring % 2 ? "#fff1c859" : "#70452e49";
+        c.stroke();
+      }
+      c.restore();
+    }
+    // A few fine scuffs across the grain catch light at different angles.
+    for (let i = 0; i < 125; i++) {
+      const x = rand() * 768,
+        y = rand() * 512;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + 4 + rand() * 21, y + (rand() - 0.5) * 12);
+      c.strokeStyle = i % 2 ? "#faffed85" : "#8c664531";
+      c.lineWidth = 0.37 + 0.6 * rand();
       c.stroke();
     }
     for (let i = 0; i < 22500; i++) {
@@ -113,26 +147,27 @@ export function shade() {
 
 // Keep an inexpensive landscape in the windows while the compressed
 // panorama loads, or if the visitor loses their connection.
-export function viewOutside() {
+export function viewOutside(outlook?: "upper-yard" | "upper-entrance") {
+  const front = outlook === "upper-entrance";
   const view = paint(320, 192, (c) => {
     const tint = c.createLinearGradient(0, 0, 0, 192);
     tint.addColorStop(0, "#96c4e1");
     tint.addColorStop(0.42, "#e7f2e9");
     tint.addColorStop(0.54, "#86a45e");
     tint.addColorStop(0.63, "#b5c976");
-    tint.addColorStop(0.68, "#efcca2");
+    tint.addColorStop(0.68, front ? "#487539" : "#efcca2");
     tint.addColorStop(1, "#e6c6a9");
     c.fillStyle = tint;
     c.fillRect(0, 0, 320, 192);
-    const rand = randomSequence(590);
+    const rand = randomSequence(front ? 342 : 590);
     for (let i = 0; i < 26; i++) {
       const x = rand() * 320,
-        y = 48 + rand() * 36;
+        y = (outlook ? 84 : 48) + rand() * 29;
       c.fillStyle = "#926748";
       c.fillRect(x - 1, y, 2, 106 - y);
       c.fillStyle = i % 2 ? "#8db36f" : "#76965c";
       c.beginPath();
-      c.arc(x, y, 10 + rand() * 12, 0, 2 * Math.PI);
+      c.arc(x, y, (front ? 21 : 10) + rand() * 12, 0, 2 * Math.PI);
       c.fill();
     }
   });

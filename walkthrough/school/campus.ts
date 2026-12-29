@@ -1,6 +1,7 @@
 import * as T from "three";
 import {
   buildSpace,
+  floorGrain,
   roomTints,
   type Space,
   type Finishes,
@@ -13,9 +14,11 @@ import { porch } from "./porch";
 import { classroomLeaves, frontDoor } from "./frontDoor";
 import { entrance } from "./entrance";
 import { skyDome } from "./grounds";
-import { mountGuide, staffSpots, type StaffId } from "./guide";
+import { type mountGuide, guideSpot } from "./guide";
 import { loadPanorama } from "../interior/finishes";
+import { planting } from "./planting";
 import { buildYard } from "./yard";
+import { sidelight, sidelightWidth, stairs } from "./stairs";
 
 function plaque(name: string, ages: string) {
   const canvas = document.createElement("canvas");
@@ -29,7 +32,7 @@ function plaque(name: string, ages: string) {
   c.font = "bold 60px Georgia, serif";
   c.fillText(name, 384, 94, 710);
   c.font = "46px system-ui";
-  c.fillText(ages, 384, 173);
+  c.fillText(ages, 384, 173, 710);
   const texture = new T.CanvasTexture(canvas);
   texture.colorSpace = T.SRGBColorSpace;
   texture.anisotropy = 4;
@@ -40,9 +43,9 @@ function hallway(space: Space, finishes: Finishes, approach = false) {
   const { wood, cloth } = finishes;
   const plant = housePlants(space, finishes);
   const { box, board, mesh, target, frame, cyl, block, contact } = space;
-  const trim = "#fbf0d7",
-    oak = "#af8055",
-    green = "#92a68c";
+  const trim = "#fffdf7",
+    oak = "#895634",
+    green = "#517160";
   box(0, -0.07, 0, hallWidth * 2, 0.1, 17, oak);
   for (let i = 0; i < 24; i++) {
     const plank = box(
@@ -52,15 +55,13 @@ function hallway(space: Space, finishes: Finishes, approach = false) {
       17,
       0.028,
       5.1 / 24 - 0.002,
-      ["#ddba89", "#e3c195", "#edc994"][i % 3],
+      ["#bd9067", "#bd9371", "#cea578"][i % 3],
       wood,
     );
     plank.rotation.y = Math.PI / 2;
-    const uv = plank.geometry.attributes.uv;
-    for (let n = 0; n < uv.count; n++)
-      uv.setXY(n, uv.getX(n) * 5.7 + i * 0.411, (uv.getY(n) + (i % 4)) / 4);
+    floorGrain(plank, 17);
   }
-  box(0, 0.008, 0, 1.66, 0.012, 15.3, "#aa7253", cloth);
+  box(0, 0.008, 0, 1.66, 0.012, 15.3, "#8c402c", cloth);
   for (const s of [-1, 1]) {
     box(s * 0.74, 0.016, 0, 0.045, 0.009, 15.25, trim);
     box(s * 0.68, 0.016, 0, 0.016, 0.009, 15.25, trim);
@@ -73,12 +74,22 @@ function hallway(space: Space, finishes: Finishes, approach = false) {
       box(s * (hallWidth + 0.087), 1.81, mid, 0.17, 3.62, d, trim);
       box(s * 2.52, 0.46, mid, 0.06, 0.92, d, green);
       for (const y of [0.08, 0.95])
-        board(s * 2.47, y, mid, 0.1, 0.095, d, "#758c75");
+        board(s * 2.47, y, mid, 0.1, 0.095, d, "#385746");
     };
     for (const door of doors.filter((door) => door.x * s > 0).reverse()) {
       wallTo(door.z - 0.76);
       box(s * (hallWidth + 0.087), 2.99, door.z, 0.17, 1.26, 1.52, trim);
       edge = door.z + 0.76;
+      if (door.age === "12-18y") {
+        const width = sidelightWidth + 0.07,
+          mid = edge + width / 2;
+        box(hallWidth + 0.087, 2.99, mid, 0.17, 1.26, width, trim);
+        box(hallWidth + 0.057, 0.43, mid, 0.24, 0.86, width, green);
+        board(2.47, 0.08, mid, 0.1, 0.095, width, "#385746");
+        sidelight(space, finishes, door.z, false);
+        stairs(space, finishes, door.z, false);
+        edge += width;
+      }
     }
     wallTo(8.5);
     // The northern pair already opens onto the rooms seen from the garden.
@@ -117,24 +128,82 @@ function hallway(space: Space, finishes: Finishes, approach = false) {
     box(s * 1.72, 3.54, 0, 1.75, 0.15, 17, trim);
     box(s * 0.85, 3.56, 0, 0.12, 0.25, 17, oak, wood);
     for (const z of [-3.02, 2.1, 7.05]) {
-      frame(
-        s * 2.49,
-        1.88,
-        z,
-        0.94,
-        1.13,
-        z < 0 ? "fern" : z > 5 ? "poppy" : "pines",
-        (-s * Math.PI) / 2,
-      );
+      const art =
+        s < 0
+          ? z < 0
+            ? "poppy"
+            : z > 5
+              ? "fern"
+              : "pines"
+          : z < 0
+            ? "pines"
+            : z > 5
+              ? "poppy"
+              : "fern";
+      const angle = (-s * Math.PI) / 2;
+      if (s > 0 && z > 0 && z < 5) {
+        frame(2.49, 1.65, z - 0.38, 0.55, 0.7, "poppy", angle);
+        frame(2.49, 1.65, z + 0.38, 0.55, 0.7, "fern", angle);
+      } else frame(s * 2.49, 1.8, z, 0.94, 1.13, art, angle);
       if (z > 6) continue;
       const x = s * 2.22;
-      board(x, 0.46, z, 0.5, 0.08, 1.72, "#c9935f");
+      const shelf = s > 0 && z > 0;
+      const height = shelf ? 0.81 : 0.46;
+      board(x, height, z, 0.5, 0.068, 1.72, "#b47f50");
       for (const end of [-0.77, 0, 0.77])
-        board(x, 0.21, z + end, 0.43, 0.42, 0.055);
+        board(x, (height - 0.034) / 2, z + end, 0.43, height - 0.034, 0.055);
+      if (shelf) {
+        for (const y of [0.1, 0.45]) board(x, y, z, 0.42, 0.04, 1.54);
+        const jackets = ["#2d5556", "#963928", "#c98428", "#60612d", "#29405a"];
+        for (let i = 0; i < 9; i++) {
+          const h = 0.2 + ((i * 3) % 5) * 0.021;
+          box(
+            x,
+            0.47 + h / 2,
+            z + 0.11 + i * 0.068,
+            0.295,
+            h,
+            0.064,
+            jackets[i % 5],
+          );
+          box(
+            x - 0.149,
+            0.5,
+            z + 0.11 + i * 0.068,
+            0.006,
+            0.02,
+            0.062,
+            "#d4a961",
+          );
+        }
+        for (const y of [0.12, 0.47]) {
+          box(x, y + 0.105, z - 0.39, 0.37, 0.21, 0.56, "#c08c4b", cloth, 0.02);
+          box(
+            x - 0.18,
+            y + 0.158,
+            z - 0.39,
+            0.03,
+            0.046,
+            0.16,
+            "#684734",
+            undefined,
+            0.02,
+          );
+        }
+        plant(x, 0.844, z + 0.54, 0.89, "#506653");
+      } else {
+        const offset = s < 0 && z < 0 ? -1.31 : 1.31;
+        plant(
+          s * 2.16,
+          0,
+          z + offset,
+          s < 0 ? 1.5 : 1.18,
+          s < 0 ? "#ae5939" : "#c29965",
+        );
+        block(x, z + offset, 0.45, 0.45);
+      }
       contact(x, 0, z, 1.05, 2.34);
       block(x, z, 0.53, 1.72);
-      plant(s * 2.16, 0, z + 1.31, 1.45);
-      block(x, z + 1.31, 0.45, 0.45);
     }
   }
   const leaf = classroomLeaves(space, finishes);
@@ -152,7 +221,9 @@ function hallway(space: Space, finishes: Finishes, approach = false) {
     board(s * 2.4, 2.43, z, 0.2, 0.13, 1.72, "#926442");
     const sign = mesh(
       new T.PlaneGeometry(1.13, 0.33),
-      new T.MeshLambertMaterial({ map: plaque(name, ages) }),
+      new T.MeshLambertMaterial({
+        map: plaque(name, age === "12-18y" ? "↑ Upstairs · " + ages : ages),
+      }),
       -s * 0.1,
       1.65,
       0.74,
@@ -175,7 +246,7 @@ function hallway(space: Space, finishes: Finishes, approach = false) {
     box(2.07 * s, 1.81, 8.42, 1.3, 3.62, 0.2, trim);
     box(1.985 * s, 0.46, 8.29, 1.13, 0.92, 0.06, green);
     for (const y of [0.08, 0.95])
-      board(1.985 * s, y, 8.263, 1.13, 0.095, 0.102, "#758c75");
+      board(1.985 * s, y, 8.263, 1.13, 0.095, 0.102, "#385746");
     plant(2.03 * s, 0, 7.79, 1.72);
     block(2.03 * s, 7.79, 0.51, 0.51);
   }
@@ -189,10 +260,11 @@ export function prepareCampus(
   finishes: Finishes,
   redraw: () => void,
   approach: boolean,
-  olivia: ReturnType<typeof mountGuide>,
+  hostGuide: ReturnType<typeof mountGuide>,
 ) {
   const space = buildSpace(scene, finishes);
   hallway(space, finishes, approach);
+  let rabbits = null;
   if (approach) {
     entrance(space, finishes);
     skyDome(space, finishes, 15);
@@ -214,24 +286,22 @@ export function prepareCampus(
       -9.5,
     ).castShadow = false;
   } else {
-    buildYard(space, finishes, redraw);
+    rabbits = buildYard(space, finishes, redraw);
     porch(space, finishes, redraw);
   }
+  const gardenBed = approach ? null : planting(space, finishes);
   const irrigation = approach ? null : buildIrrigation(space, finishes);
-  const people: StaffId[] = approach ? ["guide"] : ["clara"];
+  // Only Clara stands outside. A classroom teacher belongs to that
+  // classroom, even when the hallway and the yard share the same scene.
+  const staff = approach ? [hostGuide] : [];
   let visitorSpot: (typeof space.obstacles)[number] | undefined;
   let visitorTarget: T.Mesh | undefined;
-  const staff = people.map((id) => {
-    const { x, z } = staffSpots[id];
+  if (approach) {
+    const { x, z } = guideSpot;
     space.block(x, z, 0.6, 0.5);
-    const target = space.target(id, x, 0.91, z, 0.64, 1.82, 0.48);
-    if (id === "guide") {
-      visitorSpot = space.obstacles.at(-1);
-      visitorTarget = target;
-      return olivia;
-    }
-    return mountGuide(scene, redraw, false, id);
-  });
+    visitorSpot = space.obstacles.at(-1);
+    visitorTarget = space.target("guide", x, 0.91, z, 0.64, 1.82, 0.48);
+  }
   space.finish(7);
   const atmosphere = campusLighting(scene, approach);
   return {
@@ -247,6 +317,8 @@ export function prepareCampus(
       visitorSpot.maxZ = z + 0.43;
     },
     irrigation,
+    rabbits,
+    gardenBed,
     atmosphere,
   };
 }

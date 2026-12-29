@@ -6,6 +6,12 @@ import { isTableId } from "../../walkthrough/table";
 import { lesson } from "../../walkthrough/bench/lesson";
 import type { Surface } from "../../walkthrough/bench/surface";
 import * as puzzle from "./shape-puzzle/model";
+import { materialVersion } from "./shared/materialSession";
+import {
+  restoreActivitySession,
+  saveActivitySession,
+  forgetActivitySession,
+} from "./shared/activitySession";
 import { puzzleCheck } from "./shared/checkWork";
 
 describe("In-room activities", () => {
@@ -25,6 +31,44 @@ describe("In-room activities", () => {
       ).toHaveLength(1);
     }
     for (const id of Object.keys(lessons)) expect([...catalog]).toContain(id);
+  });
+  it("preserves shared work when leaving a classroom during a demonstration", () => {
+    const definition = {
+      ...puzzle,
+      ...materialVersion("shape-puzzle"),
+      checkWork: puzzleCheck,
+    };
+    const before = puzzle.reduce(puzzle.initialState(), {
+      type: "lift",
+      shape: "triangle",
+    });
+    saveActivitySession(definition, before);
+    let shown = puzzle.initialState();
+    let act: (a: puzzle.PuzzleAction) => void = () => {};
+    const create = lesson<puzzle.PuzzleState, puzzle.PuzzleAction>(
+      definition,
+      (_, s, dispatch) => {
+        shown = s;
+        act = dispatch;
+      },
+      [[{ type: "lift", shape: "square" }]],
+    );
+    const session = create(
+      {} as Surface,
+      () => session.render(false),
+      undefined,
+      "shape-puzzle",
+    );
+    session.render(false);
+    expect(shown).toEqual(before);
+    act({ type: "lift", shape: "circle" });
+    const after = shown;
+    session.demo();
+    session.tick(session.nextStep);
+    expect(shown.lifted).toEqual(["square"]);
+    session.dispose?.();
+    expect(restoreActivitySession(definition).state).toEqual(after);
+    forgetActivitySession(definition);
   });
   it("isolates a movement example and restores the learner's arrangement", () => {
     let state = puzzle.initialState();

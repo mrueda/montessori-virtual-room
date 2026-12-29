@@ -131,12 +131,10 @@ test("keyboard focus, examples and adult notes preserve learner work", async ({
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".stack-cube")).toHaveCount(1);
-  if (test.info().project.name === "desktop") {
-    await page.getByRole("button", { name: "3D", exact: true }).click();
-    await expect(page.locator(".activity-stage canvas")).toBeVisible();
-    await page.getByRole("button", { name: "2D", exact: true }).click();
-    await expect(page.locator(".stack-cube")).toHaveCount(1);
-  }
+  await expect(
+    page.getByRole("link", { name: "Open in the 3D classroom" }),
+  ).toHaveAttribute("href", /walkthrough\/\?age=3-6y&activity=pink-tower$/);
+  await expect(page.locator("canvas")).toHaveCount(0);
   await page.reload();
   await expect(page.locator(".stack-cube")).toHaveCount(1);
   await page.getByRole("button", { name: "Start again", exact: true }).click();
@@ -294,35 +292,25 @@ test("drawing supports a keyboard pencil and exports the learner's marks", async
   expect(await readFile(file!, "utf8")).toContain(`d="${stroke}"`);
 });
 
-test("scene selection follows its shelf and browser Back restores location", async ({
+test("browser Back keeps the area filter and restores focus to the material", async ({
   page,
 }, info) => {
   test.skip(
     info.project.name !== "desktop",
     "Navigation semantics only need one viewport",
   );
-  await page.goto("#/room/3-6y/overview");
-  await page
-    .getByLabel("Classroom views")
-    .getByRole("button", { name: "Art", exact: true })
-    .click();
-  await expect(page.locator(".material-card")).toHaveCount(1);
-  await expect(page.locator(".material-card.metal-insets")).toBeVisible();
-  await page.screenshot({
-    path: info.outputPath("art-shelf.png"),
-    fullPage: true,
-  });
-  await page.locator(".material-card.metal-insets").click();
+  await page.goto("#/room/3-6y");
+  const language = page.getByRole("button", { name: "Language", exact: true });
+  await language.click();
+  await expect(page.locator(".material-card")).toHaveCount(2);
+  const insets = page.locator(".material-card.metal-insets");
+  await expect(page.locator(".material-card.movable-alphabet")).toBeVisible();
+  await insets.click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.locator(".material-card.metal-insets")).toBeFocused();
-  await page.reload();
-  await expect(
-    page
-      .getByLabel("Classroom views")
-      .getByRole("button", { name: "Art", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(insets).toBeFocused();
+  await expect(language).toHaveAttribute("aria-pressed", "true");
 });
 
 test("the collection remains usable when WebGL is unavailable", async ({
@@ -343,7 +331,7 @@ test("the collection remains usable when WebGL is unavailable", async ({
     } as typeof HTMLCanvasElement.prototype.getContext;
   });
   await page.goto("#/room/3-6y");
-  await expect(page.locator(".room-fallback")).toBeVisible();
+  await expect(page.locator("canvas")).toHaveCount(0);
   await page.locator(".material-card.pink-tower").click();
   await page
     .getByRole("button", { name: "Begin the activity", exact: true })

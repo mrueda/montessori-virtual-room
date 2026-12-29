@@ -128,7 +128,9 @@ export function nidoLesson(gltf: GLTF, origin: T.Vector3, _wood: T.Texture) {
     hand.y += 0.0025 * Math.sin(t * 2.7) * wait;
     focus.copy(ball.position);
     focus.z += wait * 0.085;
-    reach(t, hand, grip, 0, focus, 1.17);
+    reach(t, hand, grip, 0, focus, 1.17, {
+      lean: 0.116 * approach * (1 - away),
+    });
   }
   pose(0);
   return { root, pose, duration, split };

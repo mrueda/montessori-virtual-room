@@ -1,6 +1,9 @@
+import { materialSession } from "../../src/activities/shared/materialSession";
+import type { MaterialId } from "../../src/domain/material";
 import type { Surface } from "./surface";
 type Model<S, A> = {
   initialState: (order?: number) => S;
+  restoreState?: (state: S) => S;
   restart?: (s: S) => S;
   reduce: (s: S, a: A) => S;
   isComplete: (s: S) => boolean;
@@ -12,9 +15,16 @@ export function lesson<S, A>(
   draw: (p: Surface, state: S, act: (...actions: A[]) => void) => void,
   steps: A[][] | ((s: S) => A[][]),
 ) {
-  return (surface: Surface, refresh: () => void, order?: number) => {
+  return (
+    surface: Surface,
+    refresh: () => void,
+    order?: number,
+    id?: MaterialId,
+  ) => {
+    const work = id ? materialSession(id, model) : undefined;
+    const session = model.session ?? work;
     // A demonstration starts fresh and must never overwrite shared work.
-    let state = model.session?.read() ?? model.initialState(order),
+    let state = session?.read() ?? model.initialState(order),
       step = -1,
       saved = state,
       at = 0;
@@ -24,7 +34,7 @@ export function lesson<S, A>(
     function act(...actions: A[]) {
       if (step !== -1) return;
       state = actions.reduce(model.reduce, state);
-      model.session?.write(state);
+      session?.write(state);
       refresh();
     }
     function demo() {
@@ -43,10 +53,11 @@ export function lesson<S, A>(
     }
     return {
       demo,
+      dispose: work?.flush,
       reset() {
         step = -1;
         state = startOver();
-        model.session?.write(state);
+        session?.write(state);
         refresh();
       },
       tick(t: number) {

@@ -1,5 +1,7 @@
+import { materialVersion } from "../shared/materialSession";
+import { movementExample } from "../shared/example";
+import { showSequence } from "../ordered-sequence/example";
 import { sequenceCheck } from "../shared/checkWork";
-import { lazy } from "react";
 import type {
   ActivityDefinition,
   ActivityViewProps,
@@ -31,20 +33,17 @@ const definition: ActivityDefinition<
   OrderedSequenceState,
   OrderedSequenceAction
 > = {
-  id: "red-rods",
-  version: 1,
+  ...materialVersion("red-rods"),
   requiredAssets: [],
-  demonstration: () =>
-    import("../../content/demonstrations").then(
-      (module) => module.demonstrations["red-rods"],
-    ),
+  example: movementExample(initialState, reduce, (step) => {
+    showSequence(step, "rods");
+  }),
   initialState,
   reduce,
   isComplete,
   checkWork: sequenceCheck,
   guidance: copy.guidance,
   View,
-  View3D: lazy(() => import("./View3D")),
 };
 
 export default definition;

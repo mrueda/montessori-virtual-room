@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { shade } from "../textures";
 import { seatedGuide } from "./seatedGuide";
+import { towerColors } from "../../src/content/materialColors";
 
 const { smoothstep, clamp, lerp } = T.MathUtils;
 const first = 1,
@@ -28,7 +29,7 @@ export function pinkTower(gltf: GLTF, origin: T.Vector3, wood: T.Texture) {
   root.position.copy(origin);
   const reach = seatedGuide(gltf, origin, "cube");
   const paint = new T.MeshStandardMaterial({
-    color: "#f081a5",
+    color: towerColors.walkthrough,
     roughness: 0.64,
     map: wood,
   });
@@ -55,13 +56,13 @@ export function pinkTower(gltf: GLTF, origin: T.Vector3, wood: T.Texture) {
     root.add(contact);
     return contact;
   }
-  shadow(0.03, -0.28, 1.03, 0.7, 0.54);
-  shadow(0.03, -0.348, 0.55, 0.44, 0.89);
-  shadow(0, -0.165, 0.78, 0.44, 0.67);
-  shadow(0.09, -0.07, 0.42, 0.18, 0.7);
-  shadow(-0.14, -0.28, 0.57, 0.17, 0.76).rotation.y = 0.52;
-  shadow(0.23, -0.28, 0.57, 0.17, 0.76).rotation.y = -0.52;
-  shadow(-0.034, -0.282, 0.36, 0.17, 0.83);
+  shadow(0.012, -0.27, 0.96, 0.84, 0.59);
+  shadow(0.012, -0.348, 0.59, 0.5, 0.78);
+  for (const x of [-0.152, 0.176]) {
+    shadow(x, -0.21, 0.25, 0.69, 0.93);
+    shadow(x, -0.028, 0.21, 0.19, 0.82);
+    shadow(x, -0.527, 0.19, 0.28, 0.72);
+  }
   let base = 0;
   const cubes = loose.map(([x, z], i) => {
     const side = (10 - i) * 0.01;

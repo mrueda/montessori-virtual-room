@@ -5,6 +5,7 @@ import {
   type PuzzleShape,
 } from "../../src/activities/shape-puzzle/model";
 import { insetLesson } from "./insetLesson";
+import { shapeColors } from "../../src/content/materialColors";
 
 function outline(path: T.Path, shape: PuzzleShape, x = 0, gap = 0) {
   if (shape === "circle") path.absarc(x, 0, 0.053 + gap, 0, Math.PI * 2, true);
@@ -32,14 +33,19 @@ export function shapeLesson(gltf: GLTF, origin: T.Vector3, wood: T.Texture) {
   );
   const x = -0.018,
     z = -0.123;
-  const colors = ["#cb6756", "#478c87", "#e2a947"];
   const holes = shapes.map((name, i) => {
     const dx = (i - 1) * 0.154;
     const socket = new T.Path(),
       piece = new T.Shape();
     outline(socket, name, dx, 0.003);
     outline(piece, name);
-    const form = insert(name, piece, colors[i], [0, 0], seat(x + dx, z));
+    const form = insert(
+      name,
+      piece,
+      shapeColors[name],
+      [0, 0],
+      seat(x + dx, z),
+    );
     transfer(form, seat(x + dx, 0.044, true), 1 + 4 * i, 15 + 4 * i);
     return socket;
   });

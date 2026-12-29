@@ -1,4 +1,6 @@
 import type { AgeGroupId } from "../../domain/material";
+import { staff } from "./assistant";
+import { materialLessons } from "./materialLessons";
 
 // Spoken lessons for families. The captions are also the recording scripts.
 // Keep the interaction and room separate so a visitor can try a lesson
@@ -9,11 +11,12 @@ export const classroomGuides = {
   Aisha: { role: "Montessori guide" },
   Ella: { role: "Elementary guide" },
   Anna: { role: "Upper Elementary guide", home: "Vienna" },
-  Clara: { role: "Assistant" },
+  Olivia: { role: staff.olivia.role },
+  Luca: { role: staff.luca.role },
 } as const;
 export type Presenter = keyof typeof classroomGuides;
 
-type Presentation = {
+export type Presentation = {
   title: string;
   age: AgeGroupId;
   presenter: Presenter;
@@ -28,7 +31,7 @@ export const presentations = {
       {
         title: "A place to choose",
         caption:
-          "I’m Olivia, the assistant. Aisha, the Montessori guide, has prepared a table where a child can choose to work with the cylinder block.",
+          "I’m Clara, the assistant. Aisha, the Montessori guide, has prepared a table where a child can choose to work with the cylinder block.",
         audio: "audio/presentations/cylinders-choice.mp3",
       },
       {
@@ -59,7 +62,7 @@ export const presentations = {
       {
         title: "An invitation to look",
         caption:
-          "I’m Olivia, the assistant. Aisha, the Montessori guide, has laid out color tablets so a child can choose to explore matching colors.",
+          "I’m Clara, the assistant. Aisha, the Montessori guide, has laid out color tablets so a child can choose to explore matching colors.",
         audio: "audio/presentations/colors-choice.mp3",
       },
       {
@@ -240,12 +243,12 @@ export const presentations = {
   "cell-model": {
     title: "Inside a plant cell",
     age: "12-18y",
-    presenter: "Clara",
+    presenter: "Olivia",
     steps: [
       {
         title: "A leaf cell in relief",
         caption:
-          "I’m Clara, the assistant. This enlarged model shows details of a leaf cell. The colours help us tell the structures apart.",
+          "I’m Olivia. I teach in the adolescent community. This enlarged model shows details of a leaf cell. The colours help us tell the structures apart.",
         audio: "audio/presentations/cell-choice.mp3",
       },
       {
@@ -268,6 +271,7 @@ export const presentations = {
       },
     ],
   },
+  ...materialLessons,
 } satisfies Record<string, Presentation>;
 export type PresentationId = keyof typeof presentations;
 export const presentationIds = Object.keys(presentations) as PresentationId[];
@@ -279,10 +283,55 @@ export const roomLessons = {
   "9-12y": "fraction-insets",
   "12-18y": "cell-model",
 } as const satisfies Record<AgeGroupId, PresentationId>;
-export function roomPresenter(age: AgeGroupId) {
+export function roomPresenter(age: AgeGroupId, activity?: string) {
+  if (age === "12-18y" && activity === "market") return "Luca";
   return presentations[roomLessons[age]].presenter;
 }
 
 export function isPresentation(id: string): id is PresentationId {
   return Object.hasOwn(presentations, id);
+}
+
+// The same material can stay in a second room. Use its own guide for
+// the introduction, voice, gestures and return to independent work.
+function inRoom(id: PresentationId, age: AgeGroupId, firstLine?: string) {
+  const { title, steps } = presentations[id];
+  return {
+    age,
+    title,
+    presenter: roomPresenter(age),
+    steps: steps.map(({ title, caption }, i) => ({
+      title,
+      caption: i === 0 && firstLine ? firstLine : caption,
+      audio: "audio/presentations/" + id + "-" + age + "-" + (i + 1) + ".mp3",
+    })),
+  } satisfies Presentation;
+}
+
+export const otherRooms: Partial<Record<PresentationId, Presentation>> = {
+  "table-setting": inRoom("table-setting", "3-6y"),
+  pouring: inRoom("pouring", "18m-3y"),
+  "world-puzzle-map": inRoom(
+    "world-puzzle-map",
+    "3-6y",
+    "I’m Aisha. Here are two pieces of the world map, on opposite sides of the Atlantic Ocean. Let’s find the pink one first.",
+  ),
+  "cards-counters": inRoom("cards-counters", "6-9y"),
+  "fraction-insets": inRoom(
+    "fraction-insets",
+    "6-9y",
+    "I’m Ella. These two circles are the same size, but one is divided into halves and the other into quarters.",
+  ),
+  "constructive-triangles": inRoom("constructive-triangles", "9-12y"),
+  checkerboard: inRoom("checkerboard", "6-9y"),
+};
+
+export function presentationFor(
+  id: PresentationId,
+  age: AgeGroupId,
+): Presentation | undefined {
+  const main = presentations[id];
+  if (main.age === age) return main;
+  const other = otherRooms[id];
+  if (other?.age === age) return other;
 }

@@ -12,20 +12,6 @@ export function isAgeGroup(age: string | null): age is AgeGroupId {
   return ageGroups.some((id) => age === id);
 }
 
-export type RoomSceneRendererId =
-  | "childrens-house-overview"
-  | "toddler-community-overview"
-  | "practical-life-corner"
-  | "sensorial-corner"
-  | "language-corner"
-  | "mathematics-corner"
-  | "culture-corner"
-  | "art-studio"
-  | "grace-courtesy-space"
-  | "nido"
-  | "lower-elementary"
-  | "upper-elementary"
-  | "adolescent";
 export type Area =
   | "Practical Life"
   | "Sensorial"
@@ -50,20 +36,11 @@ export type MaterialId =
   | "red-rods"
   | "broad-stair"
   | "number-rods"
-  | "sandpaper-letters"
   | "transferring"
   | "shape-puzzle"
-  | "continent-globe"
   | "world-puzzle-map"
   | "land-water-forms"
-  | "botany-cabinet"
-  | "animal-classification"
-  | "life-cycle-sequencing"
-  | "color-mixing"
-  | "line-design"
-  | "greeting-practice"
-  | "table-setting"
-  | "walking-around-mat";
+  | "table-setting";
 export type AssetReference =
   | { kind: "procedural"; modelKey: string }
   | { kind: "gltf"; url: string; thumbnail: string };
@@ -107,8 +84,7 @@ export interface RoomDefinition {
   ageLabel: string;
   introduction: string;
   ageGroup: AgeGroupId;
-  defaultSceneId: string;
-  scenes: RoomSceneDefinition[];
+  materials: MaterialId[];
   guide?: {
     introduction: string;
     audience: string;
@@ -120,18 +96,4 @@ export interface RoomDefinition {
       position: [number, number, number];
     }[];
   };
-}
-export interface RoomSceneDefinition {
-  id: string;
-  name: string;
-  shortName: string;
-  description: string;
-  renderer: RoomSceneRendererId;
-  placements: {
-    materialId: MaterialId;
-    position: [number, number, number];
-    shelf: Area;
-    rotation?: number;
-    labelHeight?: number;
-  }[];
 }

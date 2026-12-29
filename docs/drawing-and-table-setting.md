@@ -18,12 +18,12 @@ References: [Montessori Services' classroom activity](https://www.montessoriserv
 
 The old fixed-answer cards are replaced by individually movable dishes, utensils, and a napkin. A four-object snack setting and five-object meal setting share one module. Both use an optional outline mat, rotation, folding, restoration, and natural correction of misplaced objects. A round plate or glass does not acquire a hidden orientation error. The completed setting is compared with one explicitly identified example arrangement; it is not a universal etiquette rule.
 
-The 2D surface supports dragging, select-and-place, keyboard movement, and ordinary HTML controls. The optional 3D renderer uses the same state and actual plate, vessel, utensil, and cloth representations. Object contact, fabric, and carrying remain simplified. The 3D outline mats are original SVG illustrations generated with `scripts/build-table-outlines.py`.
+The 2D surface supports dragging, select-and-place, keyboard movement, and ordinary HTML controls. The worktable inside the 3D school uses the same state. Object contact, fabric, and carrying remain simplified.
 
-The material appears in the toddler community and in the Children's House Practical Life and Courtesy scenes. The toddler scene has a separate low table for it. An adult may offer the toddler only one part of the real meal routine; the app does not establish readiness from age alone.
+The material appears in the toddler community and in the Children's House. The toddler scene has a separate low table for it. An adult may offer the toddler only one part of the real meal routine; the app does not establish readiness from age alone.
 
 ## Shared framework and verification
 
 Both modules provide independent moving examples, narration with visible transcripts, reset, and optional check-work observations through the existing activity interface. `src/content/en/drawing-table.ts` contains the educational drafts, interaction copy, source links, and example captions. Audio uses the existing local Piper voice. The withdrawn invented Line Design remains unavailable and is not relabeled as Metal Insets.
 
-`src/activities/drawing-table.test.ts` checks edge coverage, interrupted traces, free marks, bounded input, placement, dish rotational symmetry, restoration, independent examples, and scene availability. `scripts/browser-drawing-table-check.py` exercises the real UI, export, keyboard drawing, pointer and touch movement, 3D, and responsive layouts. Browser checks validate behavior, not Montessori pedagogy.
+`src/activities/drawing-table.test.ts` checks edge coverage, interrupted traces, free marks, bounded input, placement, dish rotational symmetry, restoration, independent examples, and room availability. `tests/e2e/classroom.spec.ts` checks keyboard drawing and export. `tests/e2e/worktable.spec.ts` covers table setting inside the school.

@@ -72,3 +72,5 @@ export const checkWork = (s: State) =>
       : s.spill
         ? c.checkWipe
         : c.checkCompare;
+
+export const restoreState = (state: State) => ({ ...state, tilt: 0 });

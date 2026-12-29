@@ -1,3 +1,4 @@
+import { materialSession } from "../src/activities/shared/materialSession";
 import type { Touch } from "./people/workHand";
 import type { AgeGroupId } from "../src/domain/material";
 import * as dressingModel from "../src/activities/dressing-frame/model";
@@ -113,6 +114,7 @@ export function createTable(
     id: Id,
     model: {
       initialState: () => S;
+      restoreState?: (state: S) => S;
       reduce: (state: S, action: A) => S;
       isComplete: (state: S) => boolean;
     },
@@ -127,6 +129,7 @@ export function createTable(
         ? new V(0.941, 0.62, -2.79)
         : shelves[id];
     root.position.copy(shelf);
+    const work = materialSession(id, model);
     let state = model.initialState(),
       saved: S | null = null,
       checking = false,
@@ -146,6 +149,7 @@ export function createTable(
     function act(action: A) {
       if (saved || active?.root !== root) return;
       state = model.reduce(state, action);
+      work.write(state);
       checking = false;
       if (id !== "pouring" || !api.details(state).pour?.held) sound(6);
       publish();
@@ -183,10 +187,13 @@ export function createTable(
       animate: (_s: S, _amount: number) => false,
       layout: (_s: S) => {},
       enter() {
+        state = work.read();
         move(root, tabletop, 0.48, 900);
         publish();
       },
+      flush: work.flush,
       leave() {
+        work.flush();
         saved = null;
         checking = false;
         state = model.initialState();
@@ -195,6 +202,7 @@ export function createTable(
       },
       reset() {
         state = model.initialState();
+        work.write(state);
         saved = null;
         checking = false;
         publish();
@@ -225,6 +233,7 @@ export function createTable(
           const updated = api.advance(state, dt);
           if (updated !== state) {
             state = updated;
+            if (!saved) work.write(state);
             publish();
             next = t + 620;
           }
@@ -567,7 +576,7 @@ export function createTable(
     api.layout = (s) => {
       if (active !== api) tray.update(s, 1);
     };
-    api.flowing = (s) => s.held && s.source > 0 && s.tilt > 25;
+    api.flowing = tray.canPour;
     api.advance = (s, dt) => pourModel.reduce(s, { type: "tick", seconds: dt });
     tray.update(api.state, 1);
     return api;
@@ -652,6 +661,7 @@ export function createTable(
       return moving || playing;
     },
     dispose() {
+      active?.flush();
       controls.forEach((c) => c.button.remove());
     },
   };

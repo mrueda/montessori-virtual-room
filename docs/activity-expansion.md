@@ -28,8 +28,8 @@ This batch brings the collection to **18 unique accessible prototypes**: two new
 
 ## Implementation and review
 
-Each module has its own typed reducer, view, check-work observation, and separate moving example. Source links, educational notes, captions, and introductions live in editable content files. Optional 3D is provided for tray volumes; the alphabet and checkerboard use focused 2D work surfaces. Examples preserve learner state and retain the chosen 2D/3D renderer.
+Each module has its own typed reducer, view, check-work observation, and separate moving example. Source links, educational notes, captions, and introductions live in editable content files. The 2D collection and the worktables inside the 3D school share each material’s arrangement. An example runs on a separate arrangement.
 
 The three introductions use the existing local Piper `en_US-ljspeech-high` voice, with static MP3s and visible transcripts. The new source code and illustrations are original; linked source pages and their artwork are not copied into the application.
 
-`src/activities/expansion.test.ts` covers letter stock and restoration, complementary geometry, water conservation, overflow, multiplication conservation, exchanges, and room placement. `scripts/browser-expansion-check.py` exercises the public UI, correction, completion, example isolation, 3D geometry, touch controls, and tablet/phone layouts. These checks establish software behavior, not educator approval.
+`src/activities/expansion.test.ts` covers letter stock and restoration, complementary geometry, water conservation, overflow, multiplication conservation, exchanges, and room placement. `tests/e2e/worktable.spec.ts` covers the worktables and `tests/e2e/guide-links.spec.ts` checks the links to the matching classroom.

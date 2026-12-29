@@ -1,0 +1,447 @@
+dialog.field-work {
+  position: fixed;
+  inset: 0 max(14px, env(safe-area-inset-right)) 0 auto;
+  margin: auto 0;
+  width: min(360px, 43vw);
+  max-width: 100%;
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid #fff9eb;
+  border-radius: 23px;
+  background: #fffdf6f7;
+  color: #233e34;
+  font:
+    500 16px/1.42 "DM Sans",
+    system-ui,
+    sans-serif;
+  box-shadow:
+    0 12px 45px #1826193d,
+    0 2px 6px #1826191a;
+}
+dialog.field-work::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+dialog.field-work.lightweight {
+  inset: 0;
+  margin: auto;
+  width: min(438px, calc(100% - 24px));
+}
+dialog.field-work.lightweight::backdrop {
+  background: #1d2c256b;
+  backdrop-filter: blur(4px);
+}
+.field-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px 6px 17px;
+  border-bottom: 1px solid #dfded1;
+}
+.field-bar strong {
+  flex: 1;
+  font:
+    400 24px/1.12 Georgia,
+    serif;
+  letter-spacing: -0.4px;
+}
+.field-content {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 12px 16px 16px;
+  scrollbar-width: thin;
+}
+.field-work :is(h2, h3) {
+  margin: 12px 0;
+  font:
+    400 23px/1.15 Georgia,
+    serif;
+}
+.field-work p {
+  font: inherit;
+  margin: 10px 0;
+  color: #31493c;
+}
+.field-work small {
+  display: block;
+  color: #546256;
+  font:
+    500 14px/1.4 system-ui,
+    sans-serif;
+}
+.field-work :is(button, input, select) {
+  min-height: 44px;
+  font: inherit;
+  color: inherit;
+  max-width: 100%;
+}
+.field-work button {
+  border: 0;
+  cursor: pointer;
+  padding: 6px;
+  min-width: 42px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.24;
+  gap: 6px;
+  background: #edece2;
+}
+.field-work button[aria-pressed="true"]:not(.piece),
+.field-work .field-action {
+  background: #245740;
+  color: #fff;
+}
+.field-work button:hover:not(:disabled) {
+  background: #d8e6d9;
+  color: #203e34;
+}
+.field-work button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.field-work :is(input, select, button, summary):focus-visible {
+  outline: 3px solid #326498;
+  outline-offset: 1px;
+}
+.field-work svg,
+.outdoor-links svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  stroke-width: 1.8;
+}
+.field-work .field-action {
+  padding: 9px 14px;
+  margin: 6px 0;
+}
+.field-work .field-bar button {
+  background: transparent;
+  flex-shrink: 0;
+}
+.field-work select,
+.field-work input[type="number"] {
+  background: #faf9f2;
+  border: 1px solid #9fae9a;
+  border-radius: 10px;
+  padding: 0 5px;
+}
+.field-select,
+.field-slider {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  gap: 6px;
+}
+.field-select select {
+  max-width: 68%;
+  min-width: 0;
+}
+.field-work details {
+  margin-top: 12px;
+}
+.field-work summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.field-note {
+  border-top: 1px solid #dddccc;
+  color: #476552;
+  font-size: 15px;
+}
+.field-note a {
+  display: block;
+  min-height: auto;
+  padding: 7px 0;
+  text-decoration: underline;
+}
+.field-tabs,
+.rabbit-pairs,
+.rabbit-days,
+.rabbit-entry,
+.grow-row,
+.yield {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  margin: 10px 0;
+}
+.field-tabs button,
+.rabbit-pairs button,
+.rabbit-days button,
+.rabbit-pairs label {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  padding-inline: 3px;
+}
+.field-tabs button {
+  font-size: clamp(14px, 1.3vw, 15px);
+}
+.field-tabs button svg {
+  width: 15px;
+}
+.rabbit-pairs :is(button, label) {
+  flex-direction: column;
+  display: flex;
+  gap: 6px;
+  text-align: center;
+}
+.field-work .coat {
+  height: 60px;
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.field-work .specimen,
+.field-work .rabbit-chart {
+  width: 100%;
+  height: auto;
+  max-height: 160px;
+  display: block;
+  margin: 4px auto;
+  stroke-width: 1;
+}
+.field-work .specimen {
+  max-height: 142px;
+}
+.field-work .rabbit-chart text {
+  font: 13px system-ui;
+  fill: #233e34;
+}
+.field-work .animal {
+  transform-origin: 65px 70px;
+  transition: transform 0.65s ease;
+}
+.field-work .animal.Ears {
+  transform: translate(27px, 39px) scale(1.62);
+}
+.field-work .animal.Nose {
+  transform: translate(86px, -36px) scale(2.4);
+}
+.field-work .animal.Fur {
+  transform: translate(-58px, -35px) scale(1.82);
+}
+.animal.Ears .rabbit-ear {
+  transform-origin: 75px 56px;
+  animation: ear-turn 5s ease-in-out infinite;
+}
+.animal.Nose .rabbit-nose {
+  animation: sniff 2s infinite;
+}
+.rabbit-still .animal :is(.rabbit-ear, .rabbit-nose) {
+  animation-play-state: paused;
+}
+@keyframes ear-turn {
+  30%,
+  48% {
+    transform: rotate(12deg);
+  }
+}
+@keyframes sniff {
+  10%,
+  30%,
+  50% {
+    transform: translateY(-1.6px);
+  }
+  20%,
+  40%,
+  60% {
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .field-work .animal {
+    transition: none;
+  }
+}
+.rabbit-days button {
+  font-size: 14px;
+}
+.rabbit-days .logged {
+  color: #246644;
+  background: #d9ebd3;
+}
+.care-actions {
+  display: grid;
+  gap: 5px;
+}
+.care-actions button {
+  justify-content: flex-start;
+  padding: 8px 10px;
+  gap: 10px;
+}
+.care-actions button:disabled {
+  background: #e1ecd9;
+  color: #305838;
+}
+.care-actions button:disabled svg:last-child {
+  margin-left: auto;
+}
+.rabbit-entry {
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.rabbit-entry input {
+  width: 65px;
+}
+.rabbit-swatch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rabbit-swatch span {
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+}
+.rabbit-bar {
+  height: 72px;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  border-bottom: 1px solid #99a599;
+}
+.rabbit-bar i {
+  width: 50%;
+  border-radius: 6px 6px 0 0;
+}
+.field-work table {
+  width: 100%;
+  margin: 12px 0;
+  text-align: center;
+  border-spacing: 4px;
+}
+.field-work td {
+  border-radius: 5px;
+  padding: 6px;
+}
+.field-work :is(.black, .brown) {
+  background: #282726;
+  color: white;
+}
+.field-work .brown {
+  background: #844620;
+}
+.field-slider input {
+  width: 55%;
+  accent-color: #2b654d;
+}
+.grow-row {
+  border: 6px solid #b27b48;
+  border-radius: 12px;
+  background:
+    radial-gradient(#9d6f4f 1px, transparent 1.5px) 0 0/9px 11px,
+    #67402b;
+  padding: 8px;
+  justify-content: space-around;
+}
+.grow-row.tray {
+  border-color: #415643;
+}
+.field-work .grow-row button {
+  border-radius: 50%;
+  width: 56px;
+  height: 50px;
+  background: #362719;
+  position: relative;
+  color: white;
+}
+.field-work .grow-row button:not(:disabled) {
+  border: 1px dashed #ffffce;
+  font-size: 24px;
+}
+.grow-row svg {
+  width: 34px;
+  height: 34px;
+  color: #99cf42;
+}
+.grow-row b {
+  background: #e53550;
+  border-radius: 50%;
+  width: 27px;
+  height: 26px;
+  margin-top: 12px;
+}
+.grow-row b svg {
+  margin: -22px 0 0 -3px;
+}
+.grow-row i {
+  width: 10px;
+  height: 12px;
+  border-radius: 50%;
+  background: #c3864e;
+}
+.grow-row .soil {
+  width: 36px;
+  height: 13px;
+  border-radius: 50%;
+  background: #72492b;
+  box-shadow: inset 0 3px #8f633f;
+}
+.yield {
+  color: #317442;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.garden-receipt {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px;
+  padding: 12px 0;
+  border-block: 1px solid #bec5bb;
+  font-variant-numeric: tabular-nums;
+}
+@media (orientation: portrait) {
+  .field-content {
+    padding: 9px 14px 12px;
+  }
+  .field-work :is(h2, h3, p, .field-tabs, .rabbit-pairs) {
+    margin-block: 7px;
+  }
+  .field-work .coat {
+    height: 45px;
+  }
+  .field-work:not(.lightweight) .field-bar {
+    padding-block: 5px;
+  }
+  dialog.field-work:not(.lightweight) {
+    inset: auto 0 max(8px, env(safe-area-inset-bottom));
+    margin: auto;
+    width: min(440px, calc(100% - 16px));
+    max-height: 54dvh;
+  }
+  .field-work .specimen {
+    max-height: 90px;
+  }
+}
+@media (max-width: 730px) and (orientation: landscape) {
+  dialog.field-work:not(.lightweight) {
+    width: min(360px, 52vw);
+    right: 6px;
+    max-height: calc(100dvh - 12px);
+  }
+}
+@media (max-width: 350px) {
+  .field-tabs {
+    flex-wrap: wrap;
+  }
+  .field-tabs button {
+    flex-basis: 40%;
+  }
+  .field-bar strong {
+    font-size: 20px;
+  }
+  .field-content {
+    padding-inline: 10px;
+  }
+}

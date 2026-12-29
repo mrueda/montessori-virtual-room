@@ -1,5 +1,7 @@
+import { materialVersion } from "../shared/materialSession";
+import { movementExample } from "../shared/example";
+import { movements } from "../../content/en/movements";
 import { cylinderCheck } from "../shared/checkWork";
-import { lazy } from "react";
 import type {
   ActivityDefinition,
   ActivityViewProps,
@@ -99,19 +101,21 @@ function View({
   );
 }
 const definition: ActivityDefinition<CylinderState, CylinderAction> = {
-  id: "cylinder-blocks",
-  version: 1,
+  ...materialVersion("cylinder-blocks"),
   requiredAssets: [],
-  demonstration: () =>
-    import("../../content/demonstrations").then(
-      (m) => m.demonstrations["cylinder-blocks"],
-    ),
+  example: movementExample(initialState, reduce, (step) => {
+    const c = movements.cylinders;
+    for (const size of sizes) step(c.lift, { type: "lift", size });
+    for (const size of [...sizes].reverse()) {
+      step(c.choose, { type: "select", size });
+      step(size === 1 ? c.finish : c.fit, { type: "fit", socket: size });
+    }
+  }),
   initialState,
   reduce,
   isComplete,
   checkWork: cylinderCheck,
   guidance: copy.guidance,
   View,
-  View3D: lazy(() => import("./View3D")),
 };
 export default definition;

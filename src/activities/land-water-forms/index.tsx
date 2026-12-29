@@ -1,4 +1,4 @@
-import { lazy } from "react";
+import { materialVersion } from "../shared/materialSession";
 import type {
   ActivityDefinition,
   ActivityViewProps,
@@ -9,7 +9,13 @@ import {
   expansionActivityContent,
 } from "../../content/en/expansion";
 import { outlines, svgPath, waterPoint } from "./geometry";
-import { initialState, reduce, isComplete, checkWork } from "./model";
+import {
+  initialState,
+  restoreState,
+  reduce,
+  isComplete,
+  checkWork,
+} from "./model";
 import type { State, Action } from "./model";
 import Controls from "./Controls";
 function View(props: ActivityViewProps<State, Action>) {
@@ -98,17 +104,15 @@ function View(props: ActivityViewProps<State, Action>) {
   );
 }
 const definition: ActivityDefinition<State, Action> = {
-  id: "land-water-forms",
-  version: 2,
+  ...materialVersion("land-water-forms"),
   requiredAssets: [],
+  restoreState,
   initialState,
-  restoreState: (state) => ({ ...state, tilt: 0 }),
   reduce,
   isComplete,
   checkWork,
   guidance: expansionActivityContent["land-water-forms"].guidance,
   View,
-  View3D: lazy(() => import("./View3D")),
   example: () => {
     let state = initialState();
     const steps = [{ caption: c.example[0], state }];

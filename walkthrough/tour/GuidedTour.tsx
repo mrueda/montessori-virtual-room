@@ -1,3 +1,5 @@
+import type { TourBookmark } from "./bookmark";
+import { tourHost } from "../../src/content/en/assistant";
 import {
   ArrowLeft,
   ArrowRight,
@@ -22,26 +24,32 @@ import { AskAssistant, type AnswerVoice } from "../people/AskAssistant";
 import { useCaptions } from "../useCaptions";
 import {
   presentationIds,
+  presentationFor,
   presentations,
   roomLessons,
   type PresentationId,
 } from "../../src/content/en/presentations";
 import { rooms } from "../../src/content/materials";
+import {
+  ageGroups,
+  isAgeGroup,
+  type AgeGroupId,
+} from "../../src/domain/material";
 import type { PointId } from "../architecture";
 import type { Destination, Pose } from "../school/layout";
 import type { Visit } from "./escort";
 import { viewpoints } from "./viewpoints";
 import "./tour.css";
 
-const lessons = Object.keys(rooms).flatMap((age) =>
-  presentationIds.filter((id) => presentations[id].age === age),
-);
-
 type Props = {
+  classroom?: AgeGroupId;
   suspended: boolean;
   narrate: boolean;
   setNarrate: (enabled: boolean) => void;
-  startWalk: boolean;
+  start: "menu" | "walk" | "resume";
+  bookmark: TourBookmark | null;
+  localStop?: StopId;
+  onBookmark: (bookmark: TourBookmark) => void;
   sound: boolean;
   toggleSound: () => void;
   busy: boolean;
@@ -52,7 +60,12 @@ type Props = {
     toggle: () => void;
     stop: () => void;
   };
-  onPresent: (id: PresentationId, audio: boolean, atStop: boolean) => void;
+  onPresent: (
+    id: PresentationId,
+    audio: boolean,
+    atStop: boolean,
+    age?: AgeGroupId,
+  ) => void;
   onVisit: (destination: Destination, pose: Pose, walk?: Visit) => void;
   skipWalk: () => void;
   onSpeak: (playing: boolean) => void;
@@ -61,10 +74,14 @@ type Props = {
 };
 
 export function GuidedTour({
+  classroom,
   suspended,
   narrate,
   setNarrate,
-  startWalk,
+  start,
+  bookmark,
+  localStop,
+  onBookmark,
   sound,
   toggleSound,
   busy,
@@ -79,7 +96,13 @@ export function GuidedTour({
 }: Props) {
   // Visitors explicitly launch the walking tour. The menu also offers
   // the same stops without travel, independent of the other room motion.
-  const [walk, setWalk] = useState(true);
+  const [walk, setWalk] = useState(
+    start === "walk" ? true : (bookmark?.walk ?? true),
+  );
+  const resume = localStop;
+  const continuing = !!bookmark && !bookmark.finished;
+  const localIndex = resume ? tours[0].route.indexOf(resume) : -1;
+  const [lessonAge, setLessonAge] = useState<AgeGroupId>(classroom ?? "3-6y");
   const [enRoute, setEnRoute] = useState(false);
   const [tour, setTour] = useState<Tour | null>(null);
   const [index, setIndex] = useState(0);
@@ -120,7 +143,8 @@ export function GuidedTour({
   }, [id, suspended]);
   // The entrance shortcut launches the same tour as the family menu.
   useEffect(() => {
-    if (startWalk) go(tours[0], 0);
+    if (start === "walk") go(tours[0], 0, "restart");
+    else if (start === "resume" && resume) go(tours[0], localIndex, "resume");
   }, []);
 
   function speak(active: boolean) {
@@ -148,12 +172,17 @@ export function GuidedTour({
     answers.stop();
     greeting?.stop();
   }
-  function go(route: Tour, next: number) {
+  function go(
+    route: Tour,
+    next: number,
+    mode: "move" | "resume" | "restart" = "move",
+  ) {
     if (!tour) stopVoices();
     const target = route.route[next];
     const { destination, pose } = viewpoints[target];
     const track = audio.current!;
     track.pause();
+    if (track.currentTime > 0) track.currentTime = 0;
     // Cancel buffered audio as well. A late error for a previous stop must
     // never disable the next recording while visitors read silently.
     if (!narrate && track.hasAttribute("src")) {
@@ -167,10 +196,13 @@ export function GuidedTour({
     setIndex(next);
     if (route === tours[0]) {
       setEnRoute(true);
+      onBookmark({ walk, narrate, finished: false });
       onVisit(destination, pose, {
         stop: target,
-        previous: id,
-        walk,
+        previous: mode === "move" ? id : undefined,
+        // Resuming restores Clara and the presenter at the stop itself.
+        // Subsequent stops still honour the visitor's choice of walks.
+        walk: walk && mode !== "resume",
         audio: track,
         arrive() {
           setEnRoute(false);
@@ -182,12 +214,17 @@ export function GuidedTour({
       if (narrate) listen(target);
     }
   }
-  function present(lesson: PresentationId) {
+  function present(lesson: PresentationId, age?: AgeGroupId) {
     stopVoices();
     if (tour) audio.current?.pause();
-    onPresent(lesson, narrate, !!tour);
+    onPresent(lesson, narrate, !!tour, age);
+  }
+  function finish() {
+    if (tour === tours[0]) onBookmark({ walk, narrate, finished: true });
+    onClose();
   }
   function close() {
+    if (tour === tours[0]) onBookmark({ walk, narrate, finished: false });
     if (!tour) stopVoices();
     onClose();
   }
@@ -250,10 +287,10 @@ export function GuidedTour({
           <small>
             {tour === tours[0] &&
               (enRoute
-                ? "Following Olivia · "
+                ? "Following " + tourHost + " · "
                 : presenter
-                  ? "Olivia & " + presenter + " · "
-                  : "Olivia · ")}
+                  ? tourHost + " & " + presenter + " · "
+                  : tourHost + " · ")}
             Stop {index + 1} of {tour.route.length}
           </small>
           <h2
@@ -268,7 +305,7 @@ export function GuidedTour({
             {stop.reply ? (
               <>
                 <span className={playing && !replying ? "speaking" : undefined}>
-                  <strong>Olivia</strong> {stop.caption}
+                  <strong>{tourHost}</strong> {stop.caption}
                 </span>
                 <span className={playing && replying ? "speaking" : undefined}>
                   <strong>{presenter}</strong> {stop.reply.caption}
@@ -287,9 +324,13 @@ export function GuidedTour({
           {enRoute ? (
             <div className="tour-actions">
               <button
-                aria-label="Footsteps"
+                aria-label="Footsteps and doors"
                 aria-pressed={sound}
-                title={sound ? "Mute footsteps" : "Hear footsteps"}
+                title={
+                  sound
+                    ? "Mute footsteps and doors"
+                    : "Hear footsteps and doors"
+                }
                 onClick={toggleSound}
               >
                 {sound ? <Volume2 /> : <VolumeX />}
@@ -330,7 +371,8 @@ export function GuidedTour({
                   className="tour-try"
                   disabled={busy}
                   onClick={() => {
-                    onClose();
+                    if (index === tour.route.length - 1) finish();
+                    else onClose();
                     onTry(activity.id);
                   }}
                 >
@@ -347,7 +389,7 @@ export function GuidedTour({
                 </button>
               )}
               {index === tour.route.length - 1 ? (
-                <button className="primary" onClick={onClose}>
+                <button className="primary" onClick={finish}>
                   Finish <Check />
                 </button>
               ) : (
@@ -409,11 +451,30 @@ export function GuidedTour({
             </label>
           </div>
           <div className="tour-options">
-            <button disabled={busy} onClick={() => go(tours[0], 0)}>
+            {resume && (
+              <button
+                disabled={busy}
+                onClick={() => go(tours[0], localIndex, "resume")}
+              >
+                <span>
+                  {continuing ? "Resume tour here" : "Start tour here"}
+                  <small>
+                    {tourStop(resume).title} · Stop {localIndex + 1} of{" "}
+                    {tours[0].route.length}
+                  </small>
+                </span>
+                <ChevronRight />
+              </button>
+            )}
+            <button disabled={busy} onClick={() => go(tours[0], 0, "restart")}>
               <span>
-                {tours[0].title}
+                {continuing
+                  ? "Restart tour"
+                  : bookmark?.finished
+                    ? "Retake tour"
+                    : tours[0].title}
                 <small>
-                  {walk ? "Follow Olivia" : "Skip walks"} ·{" "}
+                  {walk ? "From the entrance with " + tourHost : "Skip walks"} ·{" "}
                   {tours[0].route.length} stops
                 </small>
               </span>
@@ -445,20 +506,36 @@ export function GuidedTour({
           />
           <div className="tour-lessons">
             <h3>Watch a Montessori guide</h3>
-            {lessons.map((lesson) => {
-              const { title, age } = presentations[lesson];
+            <label>
+              <select
+                aria-label="Lessons by classroom"
+                value={lessonAge}
+                onChange={(event) => {
+                  const age = event.target.value;
+                  if (isAgeGroup(age)) setLessonAge(age);
+                }}
+              >
+                {ageGroups.map((age) => (
+                  <option key={age} value={age}>
+                    {rooms[age].name.replace(/^The /, "")} ·{" "}
+                    {rooms[age].ageLabel}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {presentationIds.map((lesson) => {
+              const script = presentationFor(lesson, lessonAge);
+              if (!script) return null;
+              const { title, age } = script;
               return (
                 <button
                   key={lesson}
                   aria-label={title}
                   aria-description={rooms[age].ageLabel}
                   disabled={busy}
-                  onClick={() => present(lesson)}
+                  onClick={() => present(lesson, age)}
                 >
-                  <span>
-                    {title}
-                    <small>{rooms[age].ageLabel}</small>
-                  </span>
+                  <span>{title}</span>
                   <Play />
                 </button>
               );

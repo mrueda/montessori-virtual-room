@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { ActivityViewProps } from "../../domain/activity";
 import { quantityCopy as c } from "../../content/en/number-rods";
+import { rodColors } from "../../content/materialColors";
 import type { NumberRodsAction, NumberRodsState } from "./model";
 import type { SequenceSize } from "../ordered-sequence/model";
 export default function QuantityExploration({
@@ -43,7 +44,7 @@ export default function QuantityExploration({
               className="quantity-section"
               style={
                 {
-                  "--piece-color": index % 2 ? "#356f9b" : "#b6443d",
+                  "--piece-color": rodColors[index % 2],
                 } as CSSProperties
               }
               aria-label={c.label(index)}

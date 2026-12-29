@@ -1,4 +1,8 @@
-import { classroomThreshold, exitDoors } from "../../walkthrough/school/layout";
+import {
+  classroomThreshold,
+  classroomExit,
+  doors,
+} from "../../walkthrough/school/layout";
 import { expect, test } from "vitest";
 import { tours, tourStop } from "../content/en/tours";
 import { presentations, roomLessons } from "../content/en/presentations";
@@ -38,7 +42,7 @@ test("the walk only advances on visible frames after the actor is ready", () => 
   expect(clock(9750, true)).toBeLessThan(0.35);
 });
 
-test("one continuous camera follows Olivia through the open entrance to Nido", () => {
+test("one continuous camera follows Clara through the open entrance to Nido", () => {
   const entrance = itinerary("welcome", undefined, true, false);
   expect(entrance).toHaveLength(1);
   const route = routeMotion(entrance[0]);
@@ -65,7 +69,7 @@ test("one continuous camera follows Olivia through the open entrance to Nido", (
     expect(start.pose[key]).toBeCloseTo(prior.pose[key], 4);
 });
 
-test("Olivia reaches, depresses the handle, then steps through each door", () => {
+test("Clara reaches, depresses the handle, then steps through each door", () => {
   const stops = tours[0].route;
   const opened = new Set<string>();
   for (const [index, stop] of stops.entries()) {
@@ -106,13 +110,15 @@ test("Olivia reaches, depresses the handle, then steps through each door", () =>
   expect(opened.size).toBe(7);
 });
 
-test("Olivia crosses each classroom threshold and keeps her feet in view", () => {
+test("Clara crosses each classroom threshold and keeps her feet in view", () => {
   const stops = tours[0].route;
   for (const [index, stop] of stops.entries()) {
     const legs = itinerary(stop, stops[index - 1], !index, false);
     const target = legs.at(-1)!;
     if (target.destination.place === "room")
-      expect(legs.at(-2)?.door).toBe(target.destination.age);
+      expect(legs.filter((leg) => !leg.stairs).at(-2)?.door).toBe(
+        target.destination.age,
+      );
     if (index > 1) expect(legs[0].returning).toBe(true);
     let offset = 0;
     for (const [legIndex, leg] of legs.entries()) {
@@ -134,7 +140,10 @@ test("Olivia crosses each classroom threshold and keeps her feet in view", () =>
         const d = Math.hypot(frame.pose.x - frame.x, frame.pose.z - frame.z);
         minDist = Math.min(minDist, d);
         maxDist = Math.max(maxDist, d);
-        maxAngle = Math.max(maxAngle, Math.atan2(1.54, d) + frame.pose.pitch);
+        maxAngle = Math.max(
+          maxAngle,
+          Math.atan2(frame.pose.y - (frame.y ?? 0), d) + frame.pose.pitch,
+        );
         previous = frame;
       }
       expect(minDist).toBeGreaterThan(2);
@@ -155,9 +164,11 @@ test("each classroom visit starts and ends in the same visible doorway", () => {
   for (const [index, id] of stops.entries()) {
     const visit = itinerary(id, stops[index - 1], false, false).at(-1)!;
     if (visit.destination.place !== "room") continue;
-    const [exit, hall] = itinerary(stops[index + 1], id, false, false);
-    const entry = exitDoors.find(({ id }) => id === visit.entry)!;
-    expect(entry, id).toBeDefined();
+    const [exit, hall] = itinerary(stops[index + 1], id, false, false).filter(
+      (leg) => !leg.stairs,
+    );
+    const entry = classroomExit(visit.destination.age);
+    expect(visit.entry, id).toBe(entry.id);
     expect(exit.entry).toBe(entry.id);
     expect(hall.leaving).toBe(visit.destination.age);
     expect(exit.to).toEqual(visit.from);
@@ -177,5 +188,76 @@ test("each classroom visit starts and ends in the same visible doorway", () => {
       );
       expect(Math.cos(angle - frame.pose.yaw)).toBeGreaterThan(0.99);
     }
+  }
+});
+
+test("Previous stop retraces the garden path, stairs and Nido doorway", () => {
+  const stops = tours[0].route.slice().reverse();
+  for (let i = 1; i < stops.length; i++) {
+    const legs = itinerary(stops[i], stops[i - 1], false, false);
+    const prior = itinerary(stops[i - 1], undefined, false, true)[0];
+    expect(legs[0].from).toEqual(prior.to);
+    expect(legs[0].camera).toEqual(prior.arrive);
+    expect(legs[0].to).toEqual(prior.from);
+    if (i === 1) {
+      expect(legs[1].from).toEqual(prior.from);
+      expect(legs[1].camera).toEqual(prior.camera);
+      expect(legs[1].door).toBe("12-18y");
+      expect(legs[2].stairs).toBe("up");
+    } else {
+      const hall = legs.find((l) => l.destination.place === "hallway")!;
+      const door = doors.find((d) => d.age === prior.destination.age)!;
+      expect(hall.leaving).toBe(door.age);
+      expect(hall.from[1]).toBe(door.z);
+      expect(Math.abs(hall.from[0] - door.x)).toBeLessThan(0.2);
+      if (i === 2) expect(legs[1].stairs).toBe("down");
+    }
+    for (const leg of legs) {
+      const motion = routeMotion(leg);
+      let closest = Infinity;
+      for (let frame = 0; frame <= 180; frame++) {
+        const { x, z, pose } = motion.sample((frame * motion.duration) / 180);
+        closest = Math.min(closest, Math.hypot(pose.x - x, pose.z - z));
+      }
+      expect(closest).toBeGreaterThan(2);
+    }
+    expect(itinerary(stops[i], stops[i - 1], false, true)).toHaveLength(1);
+  }
+});
+
+test("the camera glides through both stair flights and the landing", () => {
+  for (const [stop, from] of [
+    ["leaf", "halves"],
+    ["garden", "leaf"],
+  ] as const) {
+    const leg = itinerary(stop, from, false, false).find((l) => l.stairs)!;
+    const route = routeMotion(leg);
+    const fps = 60;
+    const angle = (delta: number) =>
+      Math.atan2(Math.sin(delta), Math.cos(delta));
+    let before = route.sample(0).pose;
+    let at = route.sample(1 / fps).pose;
+    let linear = 0,
+      angular = 0;
+    for (let frame = 2; frame <= route.duration * fps; frame++) {
+      const after = route.sample(frame / fps).pose;
+      // Use successive displacements so wrapping at ±π isn't a jerk.
+      const acceleration = (axis: "x" | "y" | "z" | "yaw" | "pitch") => {
+        const d = after[axis] - at[axis] - (at[axis] - before[axis]);
+        return (axis === "yaw" ? angle(d) : d) * fps ** 2;
+      };
+      linear = Math.max(
+        linear,
+        Math.hypot(acceleration("x"), acceleration("y"), acceleration("z")),
+      );
+      angular = Math.max(
+        angular,
+        Math.hypot(acceleration("yaw"), acceleration("pitch")),
+      );
+      before = at;
+      at = after;
+    }
+    expect(linear).toBeLessThan(4); // metres/s²
+    expect(angular).toBeLessThan(2.5); // radians/s²
   }
 });

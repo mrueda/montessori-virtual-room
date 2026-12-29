@@ -5,19 +5,19 @@ import { randomSequence } from "../textures";
 // change together, so the low sun really does lengthen the shadows.
 const skies = {
   morning: {
-    sun: "#fff1d4",
-    strength: 2.15,
+    sun: "#fff0d9",
+    strength: 2.49,
     x: -18,
     y: 29,
     z: -24,
     sky: "#eff7ff",
-    ground: "#ecd2bd",
-    ambient: 1.99,
-    bounce: 0.54,
-    horizon: "#f6f0d9",
-    density: 0.014,
+    ground: "#d9c9b6",
+    ambient: 1.75,
+    bounce: 0.58,
+    horizon: "#d6e8ed",
+    density: 0.012,
     dome: "#ffffff",
-    leaves: "#fffdf3",
+    leaves: "#d6eddb",
   },
   evening: {
     sun: "#ffbc70",
@@ -123,10 +123,10 @@ export function campusLighting(scene: T.Scene, approach = false) {
   });
   sun.shadow.normalBias = 0.018;
   sun.shadow.bias = -0.00015;
-  const bounce = new T.DirectionalLight("#fff0d3");
+  const bounce = new T.DirectionalLight("#fff7ec");
   bounce.position.set(2, 2, 4);
   const hemi = new T.HemisphereLight();
-  const mist = new T.FogExp2("#f6f0d9");
+  const mist = new T.FogExp2("#d6e8ed");
   scene.fog = mist;
   scene.background = new T.Color("#c1deec");
   const drops = shower();

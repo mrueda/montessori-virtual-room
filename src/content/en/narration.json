@@ -31,10 +31,6 @@
     "url": "audio/en/materials/number-rods.mp3",
     "transcript": "Number Rods make quantities from one to ten visible through alternating red and blue sections. They connect ordered length, spoken number names, and the act of counting equal units."
   },
-  "sandpaper-letters": {
-    "url": "audio/en/materials/sandpaper-letters.mp3",
-    "transcript": "Sandpaper Letters connect written forms with careful hand movement and spoken sounds. The physical material adds a rough tactile boundary that this digital movement study cannot reproduce."
-  },
   "transferring": {
     "url": "audio/en/materials/transferring.mp3",
     "transcript": "Bowl Transferring gives the young child a clear beginning, repeated purposeful movement, and a visible end. It supports hand coordination, concentration, and care for the prepared space."
@@ -42,10 +38,6 @@
   "shape-puzzle": {
     "url": "audio/en/materials/shape-puzzle.mp3",
     "transcript": "The Three-Shape Puzzle invites the young child to lift, observe, and replace familiar geometric forms. The matching openings provide a simple and visible control of error."
-  },
-  "continent-globe": {
-    "url": "audio/en/materials/continent-globe.mp3",
-    "transcript": "The Continent Globe offers a first sensorial impression of land, water, and the continents of the world. This digital study connects the colored land areas with their continent names."
   },
   "world-puzzle-map": {
     "url": "audio/en/materials/world-puzzle-map-v2.mp3",
@@ -55,37 +47,9 @@
     "url": "audio/en/land-water-forms-introduction-v2.mp3",
     "transcript": "These paired trays reveal contrasting forms of land and water. Pour a little water into the recesses. On one tray, water surrounds an island. On the other, land surrounds a lake. Compare the outlines, then explore the peninsula and gulf, or the isthmus and strait. Real trays offer careful pouring, observation, and conversation with a guide."
   },
-  "botany-cabinet": {
-    "url": "audio/en/materials/botany-cabinet.mp3",
-    "transcript": "The Botany Cabinet isolates common leaf shapes for careful visual and tactile comparison. It supports observation of the living world and prepares language for describing plants."
-  },
-  "animal-classification": {
-    "url": "audio/en/materials/animal-classification.mp3",
-    "transcript": "Animal Classification helps the child organize familiar animals by observable biological groups. The activity connects precise vocabulary with growing curiosity about living things."
-  },
-  "life-cycle-sequencing": {
-    "url": "audio/en/materials/life-cycle-sequencing.mp3",
-    "transcript": "Life Cycle Sequencing follows change over time. Here, the child orders the stages of a butterfly from egg to caterpillar, chrysalis, and adult butterfly."
-  },
-  "color-mixing": {
-    "url": "audio/en/materials/color-mixing.mp3",
-    "transcript": "Color Mixing invites careful experimentation with primary colors. This virtual preparation predicts the secondary color, while real paint provides the essential physical experience of combining pigments."
-  },
-  "line-design": {
-    "url": "audio/en/materials/line-design.mp3",
-    "transcript": "Line Design explores how simple marks can join to form an ordered composition. The digital study prepares a sequence, while real art work allows open-ended choice and expression."
-  },
-  "greeting-practice": {
-    "url": "audio/en/materials/greeting-practice.mp3",
-    "transcript": "Greeting Practice is a Grace and Courtesy lesson about noticing another person, approaching calmly, greeting with respect, and making space to listen."
-  },
   "table-setting": {
     "url": "audio/en/table-setting-introduction-v2.mp3",
     "transcript": "Preparing a place at the table is a way to care for the community. Carry one object at a time, fold a napkin, and arrange the items needed for the meal. The outline mat shows one example. Homes and schools may use different arrangements and utensils. When the meal is finished, clearing and restoring the objects continues the work."
-  },
-  "walking-around-mat": {
-    "url": "audio/en/materials/walking-around-mat.mp3",
-    "transcript": "Walking Around a Mat helps protect another person’s concentration and work. The child notices the boundary, slows down, leaves space, and continues along a respectful path."
   },
   "cards-counters": {
     "url": "audio/en/materials/cards-counters.mp3",

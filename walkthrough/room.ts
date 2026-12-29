@@ -1,9 +1,21 @@
 import { upperFloor } from "./interior/upperFloor";
+import { staffSpots } from "./school/guide";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { AgeGroupId, MaterialId } from "../src/domain/material";
-import { buildSpace, roomTints, type Finishes } from "./architecture";
-import { classroomDoors } from "./interior/doors";
+import {
+  red,
+  rodColors,
+  shapeColors,
+  towerColors,
+} from "../src/content/materialColors";
+import {
+  buildSpace,
+  floorGrain,
+  roomTints,
+  type Finishes,
+} from "./architecture";
+import { classroomDoor } from "./interior/doors";
 import { plaster } from "./textures";
 import { workRug } from "./interior/rug";
 import { housePlants } from "./interior/plant";
@@ -47,8 +59,8 @@ export const hosts = {
     destination: [-0.68, 1.2, 0.82],
   },
   "12-18y": {
-    x: -0.87,
-    z: 0.16,
+    x: -0.72,
+    z: -0.44,
     yaw: 0.22,
     destination: [-0.9, -1.85, 0.81],
   },
@@ -109,9 +121,9 @@ export function prepareRoom(
     rand,
     finish,
   } = space;
-  const birch = "#eac18a",
-    edge = "#d4a36a",
-    cream = "#faf0db",
+  const birch = "#dca969",
+    edge = "#ab703b",
+    cream = "#f6efe0",
     sage = roomTints[age];
   const baseRing = mesh(
     new T.RingGeometry(0.105, 0.11, 64),
@@ -133,7 +145,10 @@ export function prepareRoom(
     const s = side(i + 1);
     const m = mesh(
       new RoundedBoxGeometry(s, s, s, 2, 0.0014),
-      new T.MeshStandardMaterial({ color: "#f081a5", roughness: 0.61 }),
+      new T.MeshStandardMaterial({
+        color: towerColors.walkthrough,
+        roughness: 0.61,
+      }),
       0,
       0,
       0,
@@ -189,6 +204,9 @@ export function prepareRoom(
     locateHost,
   };
   if (age === "12-18y") {
+    const { x, z } = staffSpots.luca;
+    target("luca", x, 0.91, z, 0.6, 1.82, 0.42);
+    space.block(x, z, 0.5, 0.42);
     upperFloor(space, finishes, redraw);
     finish(5);
     lightRoom(scene, true);
@@ -197,10 +215,10 @@ export function prepareRoom(
   // The windows are openings in the wall. Their mullions cast the sun pattern across the floor.
   const back = -3.2,
     front = 4.8;
-  const wall = "#fffbf1";
+  const wall = "#fffef9";
   const limewash = finishes.texture(plaster);
   box(0, 1.75, back - 0.08, 8.52, 3.5, 0.16, wall, limewash);
-  classroomDoors(space, finishes, limewash, sage);
+  classroomDoor(space, finishes, limewash, age);
   box(4.28, 1.75, 0.8, 0.16, 3.5, 8, wall, limewash);
   box(-4.28, 0.4, 0.8, 0.16, 0.8, 8, wall);
   box(-4.28, 3.21, 0.8, 0.16, 0.58, 8, wall);
@@ -214,7 +232,7 @@ export function prepareRoom(
         front - z,
         z === back ? 0.52 + rand() * 1.7 : 1.75 + rand() * 0.95,
       );
-      const tint = ["#deba91", "#e4c098", "#e9caa4", "#e9c49b", "#dfbd93"][
+      const tint = ["#bc906b", "#bf9572", "#cfa782", "#c59a74", "#b68c66"][
         Math.floor(rand() * 5)
       ];
       const plank = box(
@@ -228,28 +246,24 @@ export function prepareRoom(
         wood,
       );
       plank.rotation.y = Math.PI / 2;
-      const uv = plank.geometry.attributes.uv;
-      const row = (i * 17 + Math.floor((z - back) * 39)) % 4;
-      for (let j = 0; j < uv.count; j++) {
-        uv.setXY(j, uv.getX(j) * length * 0.33, (uv.getY(j) + row) / 4);
-      }
+      floorGrain(plank, length);
       z += length;
     }
   }
   box(0, 0.428, back + 0.01, 8.42, 0.856, 0.036, sage);
   for (let i = 0; i < 14; i++)
-    box(i * 0.64 - 4.16, 0.41, back + 0.033, 0.038, 0.8, 0.04, "#b2b99a");
-  box(0, 0.865, back + 0.013, 8.42, 0.06, 0.114, "#c1c6a9", undefined, 0.008);
-  box(0, 0.07, back + 0.038, 8.45, 0.14, 0.08, "#daddc2");
+    box(i * 0.64 - 4.16, 0.41, back + 0.033, 0.038, 0.8, 0.04, sage);
+  box(0, 0.865, back + 0.013, 8.42, 0.06, 0.114, "#af7949", undefined, 0.008);
+  box(0, 0.07, back + 0.038, 8.45, 0.14, 0.08, "#754d34");
   for (const z of [back + 0.01, front - 0.01])
     box(0, 3.42, z, 8.42, 0.14, 0.16, cream);
   for (const s of [-1, 1]) {
     const x = s * 4.18;
     box(x, 0.42, 0.8, 0.05, 0.84, 8, sage);
     for (let i = 0; i < 13; i++)
-      box(x - s * 0.02, 0.4, -3.04 + i * 0.64, 0.045, 0.8, 0.038, "#b2b99a");
-    box(x, 0.865, 0.8, 0.14, 0.06, 8, "#c1c6a9", undefined, 0.008);
-    box(x - s * 0.02, 0.07, 0.8, 0.08, 0.14, 8, "#daddc2");
+      box(x - s * 0.02, 0.4, -3.04 + i * 0.64, 0.045, 0.8, 0.038, sage);
+    box(x, 0.865, 0.8, 0.14, 0.06, 8, "#af7949", undefined, 0.008);
+    box(x - s * 0.02, 0.07, 0.8, 0.08, 0.14, 8, "#754d34");
     box(x, 3.42, 0.8, 0.16, 0.14, 8, cream);
   }
   for (const [z, d] of [
@@ -574,7 +588,7 @@ export function prepareRoom(
           0.158,
           0.068,
           0.07,
-          j % 2 ? "#366b9c" : "#be4147",
+          rodColors[j % 2],
         );
     target("number-rods", -1, 0.69, 4.51, 0.88, 0.47, 0.12);
 
@@ -619,7 +633,7 @@ export function prepareRoom(
         0.14 * (10 - i),
         0.029,
         0.029,
-        "#bc3f2a",
+        red,
         0.002,
       );
     target("red-rods", -2.286, 0.305, -2.75, 1.54, 0.33, 0.32);
@@ -873,7 +887,7 @@ export function prepareRoom(
       board(x + 0.275, y + 0.01, z, 0.015, 0.017, 0.24, "#d39338");
     }
     if (age === "0-18m") {
-      rug(-1.2, -0.3, 3.55, 2.38, "#b7c8b7");
+      rug(-1.2, -0.3, 3.55, 2.38, "#648777");
       lowShelf(-2.04, 2.33, 0.43);
       books(-3, 0.114, -2.72, 6);
       for (let i = 0; i < 3; i++)
@@ -914,8 +928,8 @@ export function prepareRoom(
         );
       }
       rug(2.52, -1.7, 1.83, 1.92, "#e4c59c");
-      box(2.5, 0.32, -1.85, 0.89, 0.54, 0.85, "#b17754", cloth, 0.1);
-      box(2.5, 0.86, -2.18, 0.92, 0.99, 0.22, "#ce9269", cloth, 0.09);
+      box(2.5, 0.32, -1.85, 0.89, 0.54, 0.85, "#945137", cloth, 0.1);
+      box(2.5, 0.86, -2.18, 0.92, 0.99, 0.22, "#a05a39", cloth, 0.09);
       for (const side of [-1, 1])
         box(
           2.5 + side * 0.43,
@@ -959,7 +973,7 @@ export function prepareRoom(
       board(0.45, 0.149, -2.77, 0.91, 0.06, 0.36);
       for (let i = 0; i < 3; i++) {
         const x = 0.16 + i * 0.29;
-        if (i === 1) box(x, 0.2, -2.77, 0.19, 0.045, 0.19, "#538d89");
+        if (i === 1) box(x, 0.2, -2.77, 0.19, 0.045, 0.19, shapeColors.square);
         else
           cyl(
             x,
@@ -968,7 +982,7 @@ export function prepareRoom(
             0.113,
             0.113,
             0.045,
-            i ? "#dfad4c" : "#ca6e59",
+            i ? shapeColors.triangle : shapeColors.circle,
             undefined,
             i ? 3 : 32,
           );
@@ -1120,8 +1134,10 @@ export function prepareRoom(
 
 function lightRoom(scene: T.Scene, upstairs: boolean) {
   scene.background = new T.Color("#cae2ea");
-  const sky = new T.HemisphereLight("#f1f8ff", "#e7d2c2", 2.24);
-  const sun = new T.DirectionalLight("#fff6e2", 1.75);
+  // Cool daylight from the open sky, warm diffuse reflection from the
+  // floor, and a softer fill from the opposite plaster wall.
+  const sky = new T.HemisphereLight("#eef6ff", "#e7c6a9", 1.79);
+  const sun = new T.DirectionalLight("#fff1da", 2.34);
   sun.position.set(-7, 5.1, 3.5);
   sun.target.position.set(0.1, 0.45, -0.96);
   sun.castShadow = true;
@@ -1148,9 +1164,9 @@ function lightRoom(scene: T.Scene, upstairs: boolean) {
       far: 36,
     });
     sun.shadow.normalBias = 0.006;
-    sky.intensity = 2.45;
+    sky.intensity = 1.88;
   }
-  const bounce = new T.DirectionalLight("#f7f3ed", 0.54);
-  bounce.position.set(1, 3, 4);
+  const bounce = new T.DirectionalLight("#fff6e8", 0.74);
+  bounce.position.set(2.5, 2.2, 4);
   scene.add(sky, sun, sun.target, bounce);
 }

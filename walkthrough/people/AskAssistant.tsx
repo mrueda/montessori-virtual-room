@@ -1,6 +1,6 @@
 import { ArrowRight, Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { topics } from "../../src/content/en/assistant";
+import { topics, tourHost } from "../../src/content/en/assistant";
 import type { TopicId } from "../../src/people/director";
 import "./AskAssistant.css";
 
@@ -38,14 +38,14 @@ export function AskAssistant({
         }
       }}
     >
-      <summary>Questions for Olivia</summary>
+      <summary>Questions for {tourHost}</summary>
       <div className="ask-options">
         {(Object.keys(topics) as TopicId[]).map((id) => (
           <button
             key={id}
             type="button"
             aria-pressed={id === selected}
-            aria-controls="olivia-answer"
+            aria-controls="assistant-answer"
             onClick={() => {
               if (selected) answers.stop();
               select(id);
@@ -57,7 +57,7 @@ export function AskAssistant({
         ))}
       </div>
       <div ref={result} className="ask-result">
-        <div id="olivia-answer" role="status" aria-atomic="true">
+        <div id="assistant-answer" role="status" aria-atomic="true">
           {topic && (
             <p>
               <strong>{topic.title}</strong> {topic.answer}

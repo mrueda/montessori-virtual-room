@@ -10,9 +10,9 @@ type Stop = {
 };
 
 // Editorial drafts for families. The captions are also the full recording scripts.
-// Kokoro 1.0, 0.98×, -18 LUFS. Olivia uses af_heart. The replies use the same
+// Kokoro 1.0, 0.98×, -18 LUFS. Clara uses af_heart. The replies use the same
 // voices as the lessons. US English uses af_sarah (Aisha), af_bella (Ella),
-// af_kore (Clara). UK English uses bf_emma (Sofia), bf_lily (Mia), bf_alice (Anna).
+// af_kore (Olivia). UK English uses bf_emma (Sofia), bf_lily (Mia), bf_alice (Anna).
 export const stops = {
   welcome: {
     title: "One school, six rooms",
@@ -66,9 +66,9 @@ export const stops = {
   },
   leaf: {
     title: "Inside a plant cell",
-    caption: "Clara, what are the students studying from the garden?",
+    caption: "Olivia, what are the students studying from the garden?",
     reply: {
-      at: 3.001,
+      at: 3.23,
       caption:
         "A leaf. This model of a single cell helps us find details we look for under a microscope.",
     },

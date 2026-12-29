@@ -44,7 +44,8 @@ for (const [age, id] of Object.entries(roomLessons)) {
     await checkStep(0);
     await press("Watch " + presenter);
     await checkStep(1);
-    // Some mobile browsers require another tap after the model has loaded.
+    // “Watch” is an explicit choice to see the hands, also with reduced
+    // motion. A speaking guide with a stationary slider was a regression.
     if (await button("Listen to narration").isVisible())
       await press("Listen to narration");
     await expect
@@ -54,16 +55,25 @@ for (const [age, id] of Object.entries(roomLessons)) {
         ),
       )
       .toContain(steps[1].audio);
+    await expect(movement).not.toHaveValue("0");
+    await press("Pause demonstration");
+    await expect(audio).toHaveJSProperty("paused", true);
+    const position = await audio.evaluate(
+      (clip: HTMLAudioElement) => clip.currentTime,
+    );
+    expect(
+      Math.abs(Number(await movement.inputValue()) - position),
+    ).toBeLessThan(0.06);
     await press("Mute narration");
     await expect(audio).toHaveJSProperty("paused", true);
-    await expect(movement).toHaveValue("0");
     await movement.press("End");
-    await expect(button("Replay movement")).toBeVisible();
+    await expect(button("Replay demonstration")).toBeVisible();
     await press("Next");
     await checkStep(2);
-    await expect(movement).toHaveValue("0");
+    await expect(movement).not.toHaveValue("0");
+    await expect(audio).toHaveJSProperty("paused", true);
     await movement.press("End");
-    await expect(button("Replay movement")).toBeVisible();
+    await expect(button("Replay demonstration")).toBeVisible();
     await press(
       ["nido", "shape-puzzle", "pink-tower"].includes(id)
         ? "At home"

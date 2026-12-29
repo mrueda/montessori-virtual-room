@@ -93,8 +93,12 @@ export function saveActivitySession<S>(
       checksum: checksum(payload),
     });
     memory.set(key, snapshot);
-    storage?.setItem(key, snapshot);
-    return storage !== null;
+    if (!storage) return false;
+    storage.setItem(key, snapshot);
+    // Keep an in-memory copy only as a fallback. A page restored from
+    // browser history must see work written in the other view.
+    memory.delete(key);
+    return true;
   } catch {
     // Session memory remains available when browser storage is full or blocked.
     return false;

@@ -10,12 +10,14 @@ export default function Controls({
   state,
   dispatch,
   guidance,
+  demonstrating,
 }: ActivityViewProps<State, Action>) {
   useEffect(() => {
-    if (!state.held || state.tilt <= 25 || state.source === 0) return;
+    if (demonstrating || !state.held || state.tilt <= 25 || state.source === 0)
+      return;
     const timer = window.setInterval(() => dispatch({ type: "tick" }), 140);
     return () => clearInterval(timer);
-  }, [state.held, state.tilt, state.source, dispatch]);
+  }, [state.held, state.tilt, state.source, dispatch, demonstrating]);
   return (
     <>
       <p className="work-instruction">

@@ -8,10 +8,10 @@ import {
 describe("portable classroom links", () => {
   it("round trips the selected room, material and activity", () => {
     for (const kind of ["material", "activity"] as const) {
-      const location = materialLocation("metal-insets", kind, "3-6y", "art");
+      const location = materialLocation("metal-insets", kind, "3-6y");
       expect(parseLocation(locationHash(location))).toEqual(location);
     }
-    expect(parseLocation("#/room/18m-3y/toddler-overview").age).toBe("18m-3y");
+    expect(parseLocation("#/room/18m-3y").age).toBe("18m-3y");
     expect(parseLocation("#/parents").kind).toBe("parents");
   });
   it("selects a room containing a directly shared material", () => {
@@ -28,8 +28,6 @@ describe("portable classroom links", () => {
       "#/activity/pink-tower/extra",
     ])
       expect(parseLocation(hash)).toEqual(defaultLocation());
-    expect(parseLocation("#/room/3-6y/unknown").scene).toBe(
-      defaultLocation().scene,
-    );
+    expect(parseLocation("#/room/3-6y/unknown")).toEqual(defaultLocation());
   });
 });

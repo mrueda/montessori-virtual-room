@@ -1,5 +1,7 @@
+import { materialVersion } from "../shared/materialSession";
+import { movementExample } from "../shared/example";
+import { movements } from "../../content/en/movements";
 import { dressingCheck } from "../shared/checkWork";
-import { lazy } from "react";
 import type {
   ActivityDefinition,
   ActivityViewProps,
@@ -69,19 +71,24 @@ function View({
   );
 }
 const definition: ActivityDefinition<DressingState, DressingAction> = {
-  id: "dressing-frame",
-  version: 1,
+  ...materialVersion("dressing-frame"),
   requiredAssets: [],
-  demonstration: () =>
-    import("../../content/demonstrations").then(
-      (m) => m.demonstrations["dressing-frame"],
-    ),
+  example: movementExample(initialState, reduce, (step) => {
+    const c = movements.dressing;
+    const buttons = (text: string) =>
+      initialState().closed.forEach((_, index) =>
+        step(text, { type: "toggle-button", index }),
+      );
+    buttons(c.open);
+    step(c.separate, { type: "separate" });
+    step(c.join, { type: "join" });
+    buttons(c.close);
+  }),
   initialState,
   reduce,
   isComplete,
   checkWork: dressingCheck,
   guidance: copy.guidance,
   View,
-  View3D: lazy(() => import("./View3D")),
 };
 export default definition;

@@ -30,11 +30,11 @@ export default function AboutCredits() {
         <div>
           <dt>Montessori Virtual Room</dt>
           <dd>
-            A free resource for families and educators by{" "}
+            A free resource for families and educators, co-developed by{" "}
             <CreditLink href="https://github.com/mrueda">
               Manuel Rueda
-            </CreditLink>
-            .{" "}
+            </CreditLink>{" "}
+            and Leo Rueda.{" "}
             <CreditLink href="https://github.com/mrueda/montessori-virtual-room/blob/main/LICENSE">
               MIT license
             </CreditLink>
@@ -43,11 +43,12 @@ export default function AboutCredits() {
         <div>
           <dt>Guides and assistants</dt>
           <dd>
-            Our fictional team includes Olivia at the entrance, Sofia from{" "}
+            Our fictional team includes Clara at the entrance, Sofia from{" "}
             {classroomGuides.Sofia.home} in Nido, Mia from{" "}
             {classroomGuides.Mia.home} in Toddler, Aisha in Children’s House,
             Ella in Lower Elementary, Anna from {classroomGuides.Anna.home} in
-            Upper Elementary and Clara in the adolescent community.
+            Upper Elementary, and guide Luca and teacher Olivia in the
+            adolescent community.
           </dd>
           <dd>
             Character models and animations are adapted from{" "}
@@ -89,6 +90,19 @@ export default function AboutCredits() {
             </CreditLink>{" "}
             by Akum20 (
             <CreditLink href={base + "audio/garden.txt"}>CC0</CreditLink>).
+          </dd>
+          <dd>
+            Door recordings by{" "}
+            <CreditLink href="https://freesound.org/people/Sadiquecat/sounds/801839/">
+              Sadiquecat
+            </CreditLink>{" "}
+            and{" "}
+            <CreditLink href="https://freesound.org/people/Pfannkuchn/sounds/342873/">
+              Pfannkuchn
+            </CreditLink>{" "}
+            (
+            <CreditLink href={base + "audio/doors/credits.txt"}>CC0</CreditLink>
+            ).
           </dd>
         </div>
         <div>
@@ -180,13 +194,7 @@ export default function AboutCredits() {
             ,{" "}
             <CreditLink href="https://github.com/mrdoob/three.js">
               Three.js
-            </CreditLink>
-            ,{" "}
-            <CreditLink href="https://github.com/pmndrs/react-three-fiber">
-              React Three Fiber
-            </CreditLink>
-            ,{" "}
-            <CreditLink href="https://github.com/pmndrs/drei">Drei</CreditLink>{" "}
+            </CreditLink>{" "}
             and{" "}
             <CreditLink href="https://github.com/vitejs/vite">Vite</CreditLink>{" "}
             (MIT), with icons by{" "}

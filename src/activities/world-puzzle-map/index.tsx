@@ -1,3 +1,4 @@
+import { materialVersion } from "../shared/materialSession";
 import { checkWork } from "./model";
 import type {
   ActivityDefinition,
@@ -191,8 +192,7 @@ function View({ state, dispatch, guidance }: ActivityViewProps<State, Action>) {
   );
 }
 const definition: ActivityDefinition<State, Action> = {
-  id: "world-puzzle-map",
-  version: 2,
+  ...materialVersion("world-puzzle-map"),
   requiredAssets: [],
   initialState,
   reduce,

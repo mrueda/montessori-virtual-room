@@ -1,15 +1,15 @@
 import * as T from "three";
 import continents from "../../src/content/geography/continents.json";
-import { roomTints, type Space, type Finishes } from "../architecture";
+import { floorGrain, type Space, type Finishes } from "../architecture";
 import { paint, plaster } from "../textures";
-import { classroomDoors } from "./doors";
+import { classroomDoor } from "./doors";
 import { loadPanorama } from "./finishes";
 import { housePlants } from "./plant";
 
-const oak = "#cd9760",
-  maple = "#e6bc89",
-  walnut = "#895736",
-  chalk = "#fff4dd",
+const oak = "#b67c44",
+  maple = "#d9a367",
+  walnut = "#633721",
+  chalk = "#f8f6ef",
   dark = "#25363b",
   teal = "#39665d",
   brass = "#d6ac68",
@@ -214,7 +214,7 @@ type Studio = ReturnType<typeof studio>;
 function architecture(s: Studio, finishes: Finishes, redraw: () => void) {
   const { box, mesh, rand, wood, texture } = s;
   const limewash = texture(plaster);
-  classroomDoors(s, finishes, limewash, roomTints["12-18y"]);
+  classroomDoor(s, finishes, limewash, "12-18y");
   box(0, 3.85, 4.88, 8.5, 0.7, 0.16, chalk, limewash);
   box(0, 2.1, -8.08, 18.3, 4.2, 0.16, chalk, limewash);
   box(0, 4.254, -1.6, 18.25, 0.1, 12.95, "#fff8e4").castShadow = false;
@@ -227,7 +227,9 @@ function architecture(s: Studio, finishes: Finishes, redraw: () => void) {
         4.8 - z,
         z === -8 ? 0.5 + rand() * 2.2 : 2 + rand() * 1.25,
       );
-      const tint = ["#dfb886", "#e9c79b", "#e9c296", "#dfbd97"][i % 4];
+      const tint = ["#b28461", "#cca780", "#bf926a", "#b99070"][
+        Math.floor(rand() * 4)
+      ];
       const plank = box(
         (i + 0.5) * 0.225 - 9,
         -0.018,
@@ -239,19 +241,16 @@ function architecture(s: Studio, finishes: Finishes, redraw: () => void) {
         wood,
       );
       plank.rotation.y = half;
-      const uv = plank.geometry.attributes.uv;
-      const row = Math.floor(4 * rand());
-      for (let j = 0; j < uv.count; j++)
-        uv.setXY(j, uv.getX(j) * length * 0.3, (uv.getY(j) + row) / 4);
+      floorGrain(plank, length);
       z += length;
     }
   }
   for (const d of sides) {
     box(d * 6.625, 2.1, 4.88, 4.75, 4.2, 0.16, chalk, limewash);
-    box(d * 6.625, 0.436, 4.78, 4.75, 0.87, 0.04, "#789189");
+    box(d * 6.625, 0.436, 4.78, 4.75, 0.87, 0.04, "#385f5b");
     box(d * 6.625, 0.876, 4.76, 4.75, 0.05, 0.086, oak, wood);
     const x = 9 * d;
-    box(x + d * 0.08, 0.413, -1.6, 0.16, 0.826, 12.8, "#81978b");
+    box(x + d * 0.08, 0.413, -1.6, 0.16, 0.826, 12.8, "#45635a");
     box(x + d * 0.08, 3.8, -1.6, 0.16, 0.8, 12.8, chalk, limewash);
     box(x - d * 0.047, 0.823, -1.6, 0.285, 0.077, 12.8, maple, wood);
     box(x - d * 0.016, 0.082, -1.6, 0.063, 0.17, 12.8, "#587065");
@@ -268,13 +267,18 @@ function architecture(s: Studio, finishes: Finishes, redraw: () => void) {
         box(0, 4.062, z + 1.6, 18, 0.259, 0.245, oak, wood);
     }
     // A view beyond the glass stays still at the skyline as the visitor moves.
-    const sphere = new T.SphereGeometry(16, 44, 28, -Math.PI / 2, Math.PI);
+    const outlook = d < 0 ? "upper-yard" : "upper-entrance";
+    void loadPanorama(finishes, outlook).then(redraw);
+    const sphere = new T.SphereGeometry(16, 56, 28, -Math.PI / 2, Math.PI);
     const uv = sphere.attributes.uv;
     for (let i = 0; i < uv.count; i++)
-      uv.setXY(i, 1 - uv.getX(i), 0.566 + (uv.getY(i) - 0.5) * 1.45);
+      uv.setXY(i, 1 - uv.getX(i), 0.49 + (uv.getY(i) - 0.5) * 1.5);
     const view = mesh(
       sphere,
-      new T.MeshBasicMaterial({ map: finishes.outside(), side: T.BackSide }),
+      new T.MeshBasicMaterial({
+        map: finishes.outside(outlook),
+        side: T.BackSide,
+      }),
       x,
       1.5,
       -1.6,
@@ -289,7 +293,6 @@ function architecture(s: Studio, finishes: Finishes, redraw: () => void) {
       s.block(3.25 * d, pz, 0.235, 0.235);
     }
   }
-  void loadPanorama(finishes).then(redraw);
   box(0, 0.084, -7.955, 18, 0.168, 0.1, oak, wood);
   box(0, 3.89, -7.91, 18, 0.152, 0.19, walnut, wood);
   box(0, 3.89, 4.699, 18, 0.152, 0.19, walnut, wood);

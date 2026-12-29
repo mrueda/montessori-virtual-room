@@ -1,24 +1,27 @@
+import { materialVersion } from "../shared/materialSession";
+import { movementExample } from "../shared/example";
+import { movements } from "../../content/en/movements";
 import { pourCheck } from "../shared/checkWork";
 import PourControls from "./PourControls";
 import usePouring from "./usePouring";
-import { lazy } from "react";
 import { useId } from "react";
 import type {
   ActivityDefinition,
   ActivityViewProps,
 } from "../../domain/activity";
 import { activityContent } from "../../content/en/activities";
-import { initialState, reduce, isComplete } from "./model";
+import { initialState, restoreState, reduce, isComplete } from "./model";
 import type { PourState, PourAction } from "./model";
 const copy = activityContent.pouring;
 function View({
   state,
   dispatch,
   guidance,
+  demonstrating,
 }: ActivityViewProps<PourState, PourAction>) {
   const clip = useId().replaceAll(":", "");
-  usePouring(dispatch);
   const flowing = state.held && state.tilt > 25 && state.source > 0;
+  usePouring(dispatch, flowing && !demonstrating);
   return (
     <section>
       <p className="activity-instruction">{copy.instruction}</p>
@@ -153,20 +156,24 @@ function View({
   );
 }
 const definition: ActivityDefinition<PourState, PourAction> = {
-  id: "pouring",
-  version: 1,
+  ...materialVersion("pouring"),
   requiredAssets: [],
-  demonstration: () =>
-    import("../../content/demonstrations").then(
-      (m) => m.demonstrations["pouring"],
-    ),
+  example: movementExample(initialState, reduce, (step) => {
+    const c = movements.pouring;
+    step(c.lift, { type: "pick-up" });
+    step(c.position, { type: "position", overCup: true });
+    step(c.tilt, { type: "tilt", angle: 65 });
+    const flow: PourAction = { type: "tick", seconds: 0.25 };
+    for (const caption of c.flow) step(caption, flow, flow, flow, flow, flow);
+    step(c.upright, { type: "tilt", angle: 0 });
+    step(c.finish, { type: "return" });
+  }),
   initialState,
-  restoreState: (state) => ({ ...state, tilt: 0 }),
+  restoreState,
   reduce,
   isComplete,
   checkWork: pourCheck,
   guidance: copy.guidance,
   View,
-  View3D: lazy(() => import("./View3D")),
 };
 export default definition;

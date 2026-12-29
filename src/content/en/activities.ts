@@ -2,7 +2,6 @@ import { drawingTableActivityContent } from "./drawing-table";
 import { expansionActivityContent } from "./expansion";
 import { elementaryActivityContent } from "./elementary";
 import type { MaterialId } from "../../domain/material";
-import { studyActivityContent } from "./studies";
 /** Digital interaction copy, separate from the real-world presentation. */
 const coreActivityContent: Partial<
   Record<
@@ -58,14 +57,6 @@ const coreActivityContent: Partial<
     completion:
       "The Number Rods form an ordered progression. You can now explore a quantity below, count again, or restore the arrangement.",
   },
-  "sandpaper-letters": {
-    instruction:
-      "Choose a letter card. Move slowly across the large letter to leave a trace, then explore the other cards.",
-    guidance:
-      "Follow the letter form with a steady movement. The line you leave shows where your hand has traveled.",
-    completion:
-      "You have explored all three letter forms. Return to any card and repeat the movement whenever you like.",
-  },
   "dressing-frame": {
     instruction:
       "Open each button, then separate the fabric. Bring the two sides together and close the buttons again.",
@@ -102,7 +93,6 @@ const coreActivityContent: Partial<
 
 export const activityContent = {
   ...coreActivityContent,
-  ...studyActivityContent,
   ...elementaryActivityContent,
   ...expansionActivityContent,
   ...drawingTableActivityContent,

@@ -3,8 +3,11 @@ import * as board from "../../src/activities/checkerboard/model";
 import * as fractions from "../../src/activities/fraction-insets/model";
 import * as counters from "../../src/activities/cards-counters/model";
 import { lesson } from "./lesson";
-import { ivory, red, blue, wood, ink } from "./surface";
-const places = ["#46855f", blue, red];
+import { ivory, red, wood, ink } from "./surface";
+import {
+  placeColors as places,
+  beadColors as beads,
+} from "../../src/content/materialColors";
 export const stampGame = lesson(
   stamps,
   (p, s, act) => {
@@ -71,17 +74,6 @@ export const stampGame = lesson(
     [{ type: "add", column: 1, row: 0 }],
   ],
 );
-const beads = [
-  red,
-  "#438157",
-  "#e38fb4",
-  "#d8b337",
-  "#72b9d1",
-  "#885d9b",
-  ivory,
-  "#96583d",
-  "#28302c",
-];
 export const checkerboard = lesson(
   board,
   (p, s, act) => {

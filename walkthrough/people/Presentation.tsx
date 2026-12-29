@@ -1,3 +1,4 @@
+import { tourHost } from "../../src/content/en/assistant";
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,17 +10,20 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  presentations,
+  presentationFor,
   type PresentationId,
 } from "../../src/content/en/presentations";
+import type { AgeGroupId } from "../../src/domain/material";
+import { lessonPlayback } from "./lessonPlayback";
 import type { PresentationScene } from "./presentationScene";
 import { useCaptions } from "../useCaptions";
 import "./presentation.css";
 
 type Props = {
   id: PresentationId;
+  age: AgeGroupId;
   present: (
     id: PresentationId,
     signal: AbortSignal,
@@ -35,8 +39,16 @@ type Props = {
 const unavailable =
   "Audio unavailable. The caption contains the full narration.";
 
+function duration(lesson: PresentationScene | undefined, part: number) {
+  if (!lesson) return 0;
+  if (part === 1) return lesson.split;
+  if (part === 2) return lesson.duration - lesson.split;
+  return 0;
+}
+
 export function Presentation({
   id,
+  age,
   present,
   narrate,
   fromTour = false,
@@ -48,11 +60,11 @@ export function Presentation({
   const panel = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
-  const playback = useRef(0);
+  const playback = useRef<ReturnType<typeof lessonPlayback> | null>(null);
   const [lesson, setLesson] = useState<PresentationScene>();
   const [error, setError] = useState(false);
   const [attempt, retry] = useState(0);
-  // Olivia and the presenter already introduced the material at the stop.
+  // The host and the presenter already introduced the material at the stop.
   // Previous part still gives access to the full standalone introduction.
   const firstPart = fromTour ? 1 : 0;
   const [index, setIndex] = useState(firstPart);
@@ -61,10 +73,10 @@ export function Presentation({
   const captions = useCaptions("presentation-caption", !voice || !!audioNotice);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
-  const lessonTime = useRef(0);
-  const { title: name, age, presenter, steps } = presentations[id];
+  const preview = useRef((_: number) => {});
+  const { title: name, presenter, steps } = presentationFor(id, age)!;
   const speaker =
-    id === "cylinder-blocks" || id === "color-tablets" ? "Olivia" : presenter;
+    id === "cylinder-blocks" || id === "color-tablets" ? tourHost : presenter;
   const canTry = id !== "nido";
   const step = steps[index];
   const last = index === steps.length - 1;
@@ -77,34 +89,24 @@ export function Presentation({
       : "Reflect",
     fromTour ? "Back to tour" : "Finish",
   ][index];
-  const split = lesson?.split ?? 0;
-  const from = index === 2 ? split : last ? (lesson?.duration ?? 0) : 0;
-  const length =
-    detail && lesson ? (index === 1 ? split : lesson.duration - split) : 0;
-  const seek = useRef((_: number) => {});
+  const from = index === 2 ? lesson?.split : last ? lesson?.duration : 0;
+  const length = duration(lesson, index);
+  const voiceLabel = voice
+    ? "Mute narration"
+    : detail && !playing && !audioNotice
+      ? "Enable narration"
+      : "Listen to narration";
+  const control = playing
+    ? "Pause demonstration"
+    : progress >= length
+      ? "Replay demonstration"
+      : "Play demonstration";
+
   useEffect(() => {
     const dialog = panel.current!;
-    const track = audio.current!;
     dialog.showModal();
-    const hide = () => {
-      if (document.hidden) {
-        playback.current++;
-        if (!track.paused) setVoice(false);
-        track.pause();
-        setPlaying(false);
-      }
-    };
-    document.addEventListener("visibilitychange", hide);
-    return () => {
-      document.removeEventListener("visibilitychange", hide);
-      playback.current++;
-      track.pause();
-      track.removeAttribute("src");
-      track.load();
-      onSpeak(false);
-      dialog.close();
-    };
-  }, [onSpeak]);
+    return () => dialog.close();
+  }, []);
   useEffect(() => {
     const request = new AbortController();
     setError(false);
@@ -128,11 +130,11 @@ export function Presentation({
       request.abort();
     };
   }, [present, id, attempt]);
-  useEffect(() => {
-    if (!lesson) return;
+  useLayoutEffect(() => {
+    if (!lesson || from === undefined) return;
     const dialog = panel.current!;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const viewport = { width: window.innerWidth, height: window.innerHeight };
+    let position = 0;
     const measure = () => {
       const box = dialog.getBoundingClientRect();
       viewport.width =
@@ -143,16 +145,12 @@ export function Presentation({
         viewport.width < window.innerWidth
           ? window.innerHeight
           : Math.max(box.top, 100);
-      lesson.seek(from + lessonTime.current, detail, viewport);
+      lesson.seek(from + position, detail, viewport);
     };
-    seek.current = (time) => {
-      lessonTime.current = time;
-      lesson.seek(from + time, detail, viewport);
-      setProgress(time);
+    preview.current = (seconds) => {
+      position = seconds;
+      lesson.seek(from + seconds, detail, viewport);
     };
-    lessonTime.current = 0;
-    setProgress(0);
-    setPlaying(detail && !motion.matches && !document.hidden);
     const observer = new ResizeObserver(measure);
     observer.observe(dialog);
     window.addEventListener("resize", measure);
@@ -164,70 +162,55 @@ export function Presentation({
       window.removeEventListener("resize", measure);
     };
   }, [lesson, from, index, detail]);
-  useEffect(() => {
-    if (!playing || !length) return;
-    let frame = 0,
-      previous = performance.now();
-    function draw(now: number) {
-      const seconds = Math.min(
-        length,
-        lessonTime.current + Math.max(0, now - previous) / 1000,
-      );
-      if (now - previous >= 32 || seconds === length) {
-        seek.current(seconds);
-        previous = now;
-      }
-      if (seconds === length) setPlaying(false);
-      else frame = requestAnimationFrame(draw);
-    }
-    frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
-  }, [playing, length, index]);
 
-  function stopSpeaking() {
-    playback.current++;
-    audio.current?.pause();
-    lesson?.narration(null);
-    onSpeak(false);
-  }
-  function speak(next: number) {
-    const track = audio.current!;
-    const request = ++playback.current;
-    setAudioNotice("");
-    setVoice(true);
-    track.src = import.meta.env.BASE_URL + steps[next].audio;
-    void track.play().catch((reason) => {
-      // Changing parts or muting can cancel a pending play request.
-      if (request !== playback.current || audio.current !== track) return;
-      stopSpeaking();
-      setVoice(false);
-      setAudioNotice(
-        reason?.name === "NotAllowedError"
-          ? "Select Listen to narration to start the audio."
-          : unavailable,
-      );
-    });
-  }
   useEffect(() => {
     if (!lesson) return;
     const track = audio.current!;
-    if (narrate && !document.hidden) speak(firstPart);
-    else setVoice(false);
-    lesson.narration(track.paused ? null : track);
+    const player = lessonPlayback(track, {
+      position(seconds) {
+        preview.current(seconds);
+        setProgress(seconds);
+      },
+      running: setPlaying,
+      interrupted: () => setVoice(false),
+      speaking(active) {
+        lesson.narration(active ? track : null);
+        onSpeak(active);
+      },
+      unavailable(blocked) {
+        setVoice(false);
+        setAudioNotice(
+          blocked
+            ? "Select Listen to narration to start the audio."
+            : unavailable,
+        );
+      },
+    });
+    playback.current = player;
+    // From a tour, the visitor has already selected “Watch”. Standalone
+    // lessons open with a still introduction and wait for that same action.
+    player.start(
+      import.meta.env.BASE_URL + steps[firstPart].audio,
+      duration(lesson, firstPart),
+      narrate,
+    );
     return () => {
-      playback.current++;
-      track.pause();
-      lesson.narration(null);
+      playback.current = null;
+      player.dispose();
     };
-  }, [lesson, narrate, firstPart]);
-  const change = (next: number) => {
-    stopSpeaking();
+  }, [lesson, firstPart, steps, narrate, onSpeak]);
+
+  function change(next: number) {
     setAudioNotice("");
-    setPlaying(false);
     setIndex(next);
     // Keep play() within a user gesture on browsers that require one.
-    if (voice) speak(next);
-  };
+    playback.current?.start(
+      import.meta.env.BASE_URL + steps[next].audio,
+      duration(lesson, next),
+      voice,
+    );
+  }
+
   return (
     <dialog
       className="presentation"
@@ -236,25 +219,7 @@ export function Presentation({
       onCancel={onClose}
       onKeyDown={(e) => e.stopPropagation()}
     >
-      <audio
-        ref={audio}
-        preload="none"
-        onPlay={({ currentTarget }) => {
-          if (currentTarget.paused) return;
-          lesson?.narration(currentTarget);
-          onSpeak(true);
-        }}
-        onPause={({ currentTarget }) => {
-          if (!currentTarget.paused) return;
-          lesson?.narration(null);
-          onSpeak(false);
-        }}
-        onError={() => {
-          stopSpeaking();
-          setAudioNotice(unavailable);
-          setVoice(false);
-        }}
-      />
+      <audio ref={audio} preload="none" />
       <button
         className="dismiss"
         aria-label={
@@ -304,17 +269,9 @@ export function Presentation({
             {detail && (
               <div className="lesson-playback">
                 <button
-                  aria-label={
-                    playing
-                      ? "Pause movement"
-                      : progress >= length
-                        ? "Replay movement"
-                        : "Play movement"
-                  }
-                  onClick={() => {
-                    if (progress >= length) seek.current(0);
-                    setPlaying(!playing);
-                  }}
+                  aria-label={control}
+                  title={control}
+                  onClick={() => playback.current?.toggle()}
                 >
                   {playing ? (
                     <Pause />
@@ -332,8 +289,7 @@ export function Presentation({
                   step="0.05"
                   value={progress}
                   onChange={(event) => {
-                    setPlaying(false);
-                    seek.current(event.currentTarget.valueAsNumber);
+                    playback.current?.seek(event.currentTarget.valueAsNumber);
                   }}
                 />
               </div>
@@ -347,14 +303,13 @@ export function Presentation({
                 <ArrowLeft />
               </button>
               <button
-                aria-label={voice ? "Mute narration" : "Listen to narration"}
-                title={voice ? "Mute narration" : "Listen to narration"}
+                aria-label={voiceLabel}
+                title={voiceLabel}
                 onClick={() => {
                   onVoiceChange?.(!voice);
-                  if (voice) {
-                    stopSpeaking();
-                    setVoice(false);
-                  } else speak(index);
+                  setVoice(!voice);
+                  setAudioNotice("");
+                  playback.current?.setVoice(!voice);
                 }}
               >
                 {voice ? <Volume2 /> : <VolumeX />}

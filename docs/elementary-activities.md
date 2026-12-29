@@ -18,7 +18,7 @@ Each module supplies its own typed state, reducer, completion predicate, and 2D 
 
 A shared SVG pointer adapter translates screen coordinates through the current SVG matrix. Map and triangle pieces also accept keyboard actions and offer HTML controls. All educational copy and source links live in `src/content/en/elementary.ts`, separate from reducers.
 
-Flat materials use 2D activity views. There is no compulsory 3D switch. The classroom still depicts them as selectable physical boards or trays, using local SVG illustrations. Use optional activity-level 3D when depth, volume, or handling contributes meaningfully to the material.
+The 2D collection offers keyboard and pointer access. In the 3D school, the same work appears on classroom tables. Switching views reopens the current arrangement.
 
 ## Geography assets
 
@@ -32,8 +32,8 @@ To regenerate, provide both downloaded GeoJSON files (regions, then land) to tha
 
 ## Validation
 
-`src/activities/elementary.test.ts` checks quantity conservation, exact fraction coverage, triangle orientation and placement, map lift/replace history, room distribution, and demonstration final states. `scripts/browser-elementary-check.py` exercises all five completion paths, correction, resets, example state isolation, pointer manipulation, and responsive layouts. Browser and unit checks validate software behavior; they are not Montessori educator approval.
+`src/activities/elementary.test.ts` checks quantity conservation, exact fraction coverage, triangle orientation and placement, map lift/replace history, room distribution, and demonstration final states. `tests/e2e/worktable.spec.ts` covers the classroom versions. These checks cover software behavior. The curriculum still needs educator review.
 
 ## Requested feedback
 
-All accessible modules implement the optional `checkWork(state)` observation contract. The host displays it on request, marks it stale after further interaction, clears it on reset, and automatically confirms completion. Editable feedback copy is in `src/content/en/feedback.ts`. No scores, rewards, or constant correction prompts are added. `scripts/browser-feedback-check.py` checks this flow in both an original material and a new elementary activity.
+All accessible modules implement the optional `checkWork(state)` observation contract. The host displays it on request, marks it stale after further interaction, clears it on reset, and automatically confirms completion. Editable feedback copy is in `src/content/en/feedback.ts`. No scores, rewards, or constant correction prompts are added. See `tests/e2e/classroom.spec.ts` for the Number Rods and Fraction Insets checks.

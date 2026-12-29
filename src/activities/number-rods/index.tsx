@@ -1,4 +1,7 @@
-import { lazy } from "react";
+import { materialVersion } from "../shared/materialSession";
+import { movementExample } from "../shared/example";
+import { movements } from "../../content/en/movements";
+import { showSequence } from "../ordered-sequence/example";
 import type {
   ActivityDefinition,
   ActivityViewProps,
@@ -26,20 +29,23 @@ function View(props: ActivityViewProps<NumberRodsState, NumberRodsAction>) {
 }
 
 const definition: ActivityDefinition<NumberRodsState, NumberRodsAction> = {
-  id: "number-rods",
-  version: 2,
+  ...materialVersion("number-rods"),
   requiredAssets: [],
-  demonstration: () =>
-    import("../../content/demonstrations").then(
-      (module) => module.demonstrations["number-rods"],
-    ),
+  example: movementExample(initialState, reduce, (step) => {
+    showSequence(step, "rods");
+    const c = movements.number;
+    step(c.count, { type: "count-rod", size: 3 });
+    c.touches.forEach((text, index) =>
+      step(text, { type: "touch-section", index }),
+    );
+    step(c.name, { type: "show-name" });
+  }),
   initialState,
   reduce,
   isComplete,
   checkWork,
   guidance: copy.guidance,
   View,
-  View3D: lazy(() => import("./View3D")),
 };
 
 export default definition;

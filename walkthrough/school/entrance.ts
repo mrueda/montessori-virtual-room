@@ -5,6 +5,7 @@ import { paint, plaster, randomSequence } from "../textures";
 import { flowers } from "./garden";
 import { bark, lawnTexture, limestone, terracotta } from "./gardenTextures";
 import { foliage } from "./orchard";
+import { roofTiles, upperWing } from "./upperWing";
 
 const cream = "#fff1d7",
   pine = "#3e655a",
@@ -46,37 +47,6 @@ function schoolName() {
         c.fill();
       }
       c.restore();
-    }
-  });
-}
-
-// Curved terracotta tiles. Paint the overlaps on the slopes and model
-// the curved noses at the eaves, where their silhouette catches the sun.
-function roofTiles() {
-  const rand = randomSequence(922);
-  return paint(512, 512, (c) => {
-    for (let i = 0; i < 8; i++) {
-      const x = i * 64;
-      const glaze = c.createLinearGradient(x, 0, x + 64, 0);
-      [
-        "#c37554",
-        "#823821",
-        "#cb7250",
-        "#ef9b6a",
-        "#da7546",
-        "#71371f",
-        "#c37554",
-      ].forEach((col, j) => glaze.addColorStop(j / 6, col));
-      c.fillStyle = glaze;
-      c.fillRect(x, 0, 64, 512);
-      for (let j = 0; j < 4; j++) {
-        c.fillStyle = rand() < 0.5 ? "#ffbd7922" : "#4622111f";
-        c.fillRect(x, j * 128, 64, 128);
-        c.fillStyle = "#4a180750";
-        c.fillRect(x, j * 128, 64, 7);
-        c.fillStyle = "#ffcc918c";
-        c.fillRect(x, j * 128 + 125, 64, 3);
-      }
     }
   });
 }
@@ -752,7 +722,7 @@ function gardens(space: Space, finishes: Finishes) {
     }
     contact(s * 2.08, -0.04, 17.92, 1.46, 15);
     contact(pot.x, 0.006, pot.z, 0.98, 0.93);
-    olive(4.33 * s, s < 0 ? 14.72 : 14.83, s < 0 ? 1.23 : 1.1);
+    olive(s < 0 ? -4.33 : 5.17, s < 0 ? 14.72 : 16.37, s < 0 ? 1.23 : 1.08);
     olive(10.85 * s, 12.4 + rand() * 2, 1.34, true);
     olive(7.86 * s, 21.14, 1.36, true);
     for (let i = 0; i < 4; i++)
@@ -779,5 +749,6 @@ export function entrance(space: Space, finishes: Finishes) {
   paving(space, finishes);
   wings(space, finishes);
   portico(space, finishes);
+  upperWing(space, finishes, 1);
   gardens(space, finishes);
 }

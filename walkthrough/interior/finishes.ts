@@ -1,5 +1,5 @@
 import * as T from "three";
-import type { Space, Finishes } from "../architecture";
+import type { Space, Finishes, Outlook } from "../architecture";
 import type { AgeGroupId } from "../../src/domain/material";
 import { paint, randomSequence } from "../textures";
 
@@ -7,16 +7,20 @@ import { paint, randomSequence } from "../textures";
 // yard, using scripts/render-yard.mjs. Load it once per visit and keep the
 // classroom interactive during decoding. No outdoor geometry is rendered.
 const gardens = new WeakMap<T.Texture, Promise<void>>();
-export function loadPanorama(finishes: Finishes): Promise<void> {
-  const outside = finishes.outside();
+export function loadPanorama(
+  finishes: Finishes,
+  outlook: Outlook = "classroom-yard",
+): Promise<void> {
+  const outside = finishes.outside(outlook);
   if (!gardens.has(outside)) {
     const photo = new Image();
-    photo.src = import.meta.env.BASE_URL + "assets/classroom-yard.webp";
+    photo.src = import.meta.env.BASE_URL + "assets/" + outlook + ".webp";
     gardens.set(
       outside,
       photo
         .decode()
         .then(() => {
+          if (!finishes.owns(outside)) return;
           // WebGL allocates texture storage at the first image size. Release
           // the small placeholder before uploading the full panorama.
           outside.dispose();

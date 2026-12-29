@@ -1,3 +1,4 @@
+import { materialVersion } from "../shared/materialSession";
 import { checkWork } from "./model";
 import type {
   ActivityDefinition,
@@ -150,8 +151,7 @@ function View({ state, dispatch, guidance }: ActivityViewProps<State, Action>) {
   );
 }
 const definition: ActivityDefinition<State, Action> = {
-  id: "constructive-triangles",
-  version: 1,
+  ...materialVersion("constructive-triangles"),
   requiredAssets: [],
   initialState,
   reduce,

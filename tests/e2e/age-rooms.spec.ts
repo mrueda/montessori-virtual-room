@@ -32,9 +32,8 @@ test("compare two soil samples and switch to the lightweight classroom", async (
   await expect(page.locator(".soil table")).toContainText("30 mm · 60%");
   await expect(page.locator(".soil table")).toContainText("20 mm · 40%");
   await click("Close science lab");
-  await page.getByLabel("Classroom overview").click();
+  await page.getByLabel("Lightweight 2D").click();
   await expect(page.locator("#age-group")).toHaveValue("12-18y");
-  await click("Lightweight 2D");
   await page.reload();
   await expect(page.locator(".environment-guide")).toBeVisible();
   await expect(page.locator("canvas")).toHaveCount(0);
@@ -61,8 +60,11 @@ test("home remembers 2D and keeps guide and activity links accessible", async ({
   await expect(page.getByLabel("Change classroom")).toHaveValue("entrance", {
     timeout: 30_000,
   });
+  await expect(page.locator("#opening")).toHaveCount(0, { timeout: 30_000 });
   await page.getByRole("link", { name: "Lightweight 2D" }).click();
-  await expect(page.locator(".material-card")).toHaveCount(14);
+  await expect(page.locator(".material-card")).toHaveCount(14, {
+    timeout: 30_000,
+  });
   await expect(page.locator("canvas")).toHaveCount(0);
   await page.goto(".");
   await expect(page.locator(".material-card")).toHaveCount(14);
@@ -72,6 +74,11 @@ test("home remembers 2D and keeps guide and activity links accessible", async ({
   await expect(page.locator(".parent-guide")).toBeVisible();
   await page.goto("#/activity/pink-tower?age=3-6y");
   await expect(page.locator(".activity-page")).toBeVisible();
+  await expect(page).toHaveURL(/#\/activity\/pink-tower\?age=3-6y$/);
+  await page.goBack();
+  await expect(page.locator(".parent-guide")).toBeVisible();
+  await page.goForward();
+  await expect(page.locator(".cube-choice")).toHaveCount(10);
 });
 test("home falls back to the material shelf without WebGL", async ({
   page,
@@ -89,6 +96,9 @@ test("home falls back to the material shelf without WebGL", async ({
   });
   await page.goto(".");
   await expect(page.locator(".material-card")).toHaveCount(14);
+  await expect(page.locator("canvas")).toHaveCount(0);
+  await page.goto("walkthrough/?age=3-6y&activity=pink-tower");
+  await expect(page.locator(".cube-choice")).toHaveCount(10);
   await expect(page.locator("canvas")).toHaveCount(0);
 });
 test("garden birds are optional and pause during narration", async ({

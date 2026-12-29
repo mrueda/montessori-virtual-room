@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("school help and the overview credit the project and its character models", async ({
+test("school help and the 2D collection credit the project and its character models", async ({
   page,
   baseURL,
 }) => {
@@ -42,7 +42,7 @@ test("school help and the overview credit the project and its character models",
   }
   await page.keyboard.press("Escape");
   await expect(project).toBeHidden();
-  await page.getByRole("link", { name: "Classroom overview" }).click();
+  await page.getByRole("link", { name: "Lightweight 2D" }).click();
   await expect(project).toBeVisible();
   await expect(project).toHaveAttribute("href", repository);
   const about = page.getByRole("button", { name: "About", exact: true });

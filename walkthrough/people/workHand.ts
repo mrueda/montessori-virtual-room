@@ -12,15 +12,32 @@ export type Touch = {
 
 // Each activity supplies a point on the live object in metres. Loading is
 // independent of the room and never prevents the object demo from playing.
-export function workHand(scene: T.Scene, redraw: () => void, skin: Skin) {
+export function workHand(scene: T.Scene, redraw: () => void) {
   let hand: Hand | undefined;
   let request: AbortController | undefined;
+  let actor: Skin | undefined;
   let started = 0;
-  function show(t: number, touch: Touch | undefined, reduced: boolean) {
+  function dispose() {
+    request?.abort();
+    request = undefined;
+    hand?.dispose();
+    hand = undefined;
+    started = 0;
+  }
+  function show(
+    t: number,
+    touch: Touch | undefined,
+    reduced: boolean,
+    skin: Skin,
+  ) {
     if (!touch) {
       if (hand) hand.root.visible = false;
       started = 0;
       return;
+    }
+    if (actor !== skin) {
+      dispose();
+      actor = skin;
     }
     if (!request) {
       const current = new AbortController();
@@ -58,12 +75,5 @@ export function workHand(scene: T.Scene, redraw: () => void, skin: Skin) {
       redraw();
     }
   }
-  return {
-    show,
-    dispose() {
-      request?.abort();
-      hand?.dispose();
-      hand = undefined;
-    },
-  };
+  return { show, dispose };
 }

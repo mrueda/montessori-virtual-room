@@ -119,7 +119,8 @@ export function createBench(
       active?.dispose?.();
       id = key as Id;
       checking = false;
-      active = lessons[id](surface, update, variant);
+      const material = id === "science-lab" || isProject(id) ? undefined : id;
+      active = lessons[id](surface, update, variant, material);
       update();
     },
     leave() {

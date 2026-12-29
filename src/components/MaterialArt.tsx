@@ -1,6 +1,11 @@
 import type { MaterialId } from "../domain/material";
-import { studyConfigs } from "../activities/studies/config";
-import type { StudyConfig } from "../activities/studies/config";
+import {
+  red,
+  rodColors,
+  shapeColors,
+  towerColors,
+} from "../content/materialColors";
+import { tablets } from "../activities/color-tablets/model";
 export default function MaterialArt({ id }: { id: MaterialId }) {
   if (
     [
@@ -27,15 +32,6 @@ export default function MaterialArt({ id }: { id: MaterialId }) {
         />
       </svg>
     );
-  const study: StudyConfig | undefined = studyConfigs.find(
-    (config) => config.id === id,
-  );
-  const initials = id
-    .split("-")
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join("")
-    .toUpperCase();
   return (
     <svg viewBox="0 0 160 115" aria-hidden="true" className="material-art">
       <ellipse cx="80" cy="101" rx="53" ry="7" fill="#4f4220" opacity=".07" />
@@ -66,9 +62,15 @@ export default function MaterialArt({ id }: { id: MaterialId }) {
       {id === "shape-puzzle" && (
         <g transform="translate(16 34) rotate(-6 65 35)">
           <rect width="128" height="55" rx="4" fill="#c7a875" />
-          <circle cx="24" cy="27" r="15" fill="#e0bf83" />
-          <rect x="48" y="13" width="29" height="29" fill="#e0bf83" />
-          <path d="M103 11L119 42H87Z" fill="#e0bf83" />
+          <circle cx="24" cy="27" r="15" fill={shapeColors.circle} />
+          <rect
+            x="48"
+            y="13"
+            width="29"
+            height="29"
+            fill={shapeColors.square}
+          />
+          <path d="M103 11L119 42H87Z" fill={shapeColors.triangle} />
           {[24, 62, 103].map((x) => (
             <circle key={x} cx={x} cy="28" r="3" fill="#a67e49" />
           ))}
@@ -82,15 +84,15 @@ export default function MaterialArt({ id }: { id: MaterialId }) {
             <g key={i}>
               <path
                 d={`M${80 - w / 2} ${y}l${w / 2} -7 ${w / 2} 7 -${w / 2} 7Z`}
-                fill="#e5a6b0"
+                fill={towerColors.highlight}
               />
               <path
                 d={`M${80 - w / 2} ${y}l${w / 2} 7v12l-${w / 2} -7Z`}
-                fill="#ce8191"
+                fill={towerColors.pink}
               />
               <path
                 d={`M80 ${y + 7}l${w / 2} -7v12L80 ${y + 19}Z`}
-                fill="#b96f80"
+                fill={towerColors.shadow}
               />
             </g>
           );
@@ -147,20 +149,13 @@ export default function MaterialArt({ id }: { id: MaterialId }) {
       )}
       {id === "color-tablets" && (
         <g transform="translate(32 24) rotate(-8 48 40)">
-          {[
-            "#c95d51",
-            "#d0af51",
-            "#789aa9",
-            "#c95d51",
-            "#d0af51",
-            "#789aa9",
-          ].map((c, i) => (
+          {tablets.map(({ hex }, i) => (
             <g
               key={i}
               transform={`translate(${(i % 3) * 33} ${Math.floor(i / 3) * 41})`}
             >
               <rect width="25" height="34" rx="2" fill="#e7d4b2" />
-              <rect x="4" y="4" width="17" height="26" rx="1" fill={c} />
+              <rect x="4" y="4" width="17" height="26" rx="1" fill={hex} />
             </g>
           ))}
         </g>
@@ -175,7 +170,7 @@ export default function MaterialArt({ id }: { id: MaterialId }) {
               width={105 - index * 13}
               height="6"
               rx="1"
-              fill="#b84b42"
+              fill={red}
             />
           ))}
         </g>
@@ -215,72 +210,12 @@ export default function MaterialArt({ id }: { id: MaterialId }) {
                     x={unit * 15}
                     width="15"
                     height="6"
-                    fill={unit % 2 ? "#416f97" : "#b84b42"}
+                    fill={rodColors[unit % 2]}
                   />
                 ))}
               </g>
             );
           })}
-        </g>
-      )}
-      {id === "sandpaper-letters" && (
-        <g transform="translate(21 23) rotate(-4 58 36)">
-          {[
-            [0, "m"],
-            [40, "a"],
-            [80, "s"],
-          ].map(([x, letter]) => (
-            <g key={letter} transform={`translate(${x} 0)`}>
-              <rect width="35" height="62" rx="2" fill="#49779a" />
-              <text
-                x="17.5"
-                y="43"
-                textAnchor="middle"
-                fill="#dfc9a4"
-                fontFamily="Georgia, serif"
-                fontSize="38"
-              >
-                {letter}
-              </text>
-            </g>
-          ))}
-        </g>
-      )}
-      {study && (
-        <g transform="translate(25 23) rotate(-4 55 36)">
-          <rect width="110" height="72" rx="5" fill="#d6bc8f" />
-          <rect x="5" y="5" width="100" height="62" rx="3" fill="#eee8d9" />
-          {study.pieces.slice(0, 6).map((piece, index) => (
-            <g
-              key={piece.id}
-              transform={`translate(${19 + (index % 3) * 34} ${19 + Math.floor(index / 3) * 30})`}
-            >
-              {piece.shape === "circle" ? (
-                <circle r="10" fill={piece.color} />
-              ) : piece.shape === "triangle" ? (
-                <path d="M0 -11L11 9H-11Z" fill={piece.color} />
-              ) : (
-                <rect
-                  x="-12"
-                  y="-8"
-                  width="24"
-                  height="16"
-                  rx="2"
-                  fill={piece.color}
-                />
-              )}
-            </g>
-          ))}
-          <text
-            x="98"
-            y="63"
-            textAnchor="end"
-            fill="#74664f"
-            fontSize="9"
-            fontFamily="system-ui, sans-serif"
-          >
-            {initials}
-          </text>
         </g>
       )}
     </svg>

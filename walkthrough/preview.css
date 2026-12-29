@@ -121,12 +121,17 @@ header {
   pointer-events: auto;
 }
 .identity {
-  padding: 10px 24px 10px 11px;
+  padding: 6px 21px;
+  min-height: 56px;
   gap: 12px;
 }
-.identity img {
-  width: 47px;
-  border-radius: 50%;
+.room header {
+  align-items: center;
+  gap: 8px;
+}
+.room .tools {
+  flex: none;
+  margin-left: auto;
 }
 .identity .back {
   background: #e6eadc;
@@ -358,11 +363,8 @@ dialog p {
     display: none;
   }
   .identity {
-    padding: 6px 15px 6px 6px;
+    padding: 6px 15px;
     gap: 8px;
-  }
-  .identity img {
-    width: 41px;
   }
   h1 {
     font-size: 23px;
@@ -389,9 +391,6 @@ dialog p {
   }
   h1 {
     font-size: 21px;
-  }
-  .identity img {
-    display: none;
   }
   small {
     font-size: 9px;
@@ -482,8 +481,7 @@ dialog p {
   .experience {
     --pad: 10px;
   }
-  .identity small,
-  .identity img {
+  .identity small {
     display: none;
   }
   .identity {
@@ -675,22 +673,40 @@ dialog p {
   }
 }
 
-.identity img {
-  border-radius: 15px;
-}
 .identity .age-picker {
-  font-family: Georgia, serif;
-  font-size: clamp(18px, 2vw, 25px);
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 12px;
+  min-height: 44px;
+  color: #213e34;
+  font:
+    600 clamp(17px, 1.3vw, 20px)/1.16 "DM Sans",
+    "Avenir Next",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.035em;
 }
-.age-picker svg {
-  width: 17px;
+.location-name {
+  display: grid;
+  gap: 3px;
+}
+.location-detail,
+.identity small {
+  color: #556959;
+  font:
+    500 14px/1.2 "DM Sans",
+    "Avenir Next",
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.01em;
 }
 .identity small {
-  font-size: 11px;
-  letter-spacing: 1px;
+  margin-bottom: 2px;
+}
+.age-picker svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
 }
 .tools .exit {
   font-size: 15px;
@@ -699,17 +715,33 @@ dialog p {
   .tools .exit span {
     display: none;
   }
-  .identity small {
-    font-size: 10px;
-  }
 }
 @media (max-width: 610px) {
   .identity .age-picker {
-    font-size: 17px;
-    gap: 3px;
+    font-size: 16px;
+    gap: 6px;
   }
-  .identity small {
-    letter-spacing: 0.3px;
+  .identity small,
+  .location-detail {
+    font-size: 13px;
+  }
+  .location-name {
+    gap: 2px;
+  }
+  .identity .age-picker {
+    overflow-wrap: normal;
+  }
+  .location-name {
+    overflow-wrap: break-word;
+  }
+}
+@media (max-width: 380px), (max-height: 560px) and (orientation: landscape) {
+  .location-detail {
+    display: none;
+  }
+  .identity .age-picker {
+    font-size: 15px;
+    gap: 4px;
   }
 }
 .mobile-help {
@@ -1139,13 +1171,6 @@ dialog.observation::backdrop {
   font-size: 15px;
   letter-spacing: 0.01em;
   margin-bottom: 3px;
-}
-.staff-marker .dot {
-  width: 10px;
-  height: 10px;
-  box-shadow:
-    0 0 0 4px #fff4,
-    0 1px 5px #412a0f75;
 }
 .class-guide .number {
   background: #e4f1de;

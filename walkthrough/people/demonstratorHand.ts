@@ -3,74 +3,15 @@ import { release } from "../school/guide";
 import { costumes, type ClassroomActor } from "./cast";
 
 export type Skin = ClassroomActor;
-type Gesture = "pinch" | "point" | "hold";
-
-// Angular targets in the hand's local frame. Oppose the thumb and flex
-// each phalanx independently as the finger pads approach the material.
-type Bend = [
-  spread: number,
-  roll: number,
-  knuckle: number,
-  middle: number,
-  tip: number,
-  opening: number,
-];
-const digits = ["Index", "Middle", "Thumb", "Ring", "Pinky"];
-const bends: Record<Gesture, Bend[]> = {
-  pinch: [
-    [-0.26, -0.034, 0.657, 1.027, 0.18, 0.11],
-    [0.056, 0.5, 0.743, 1.233, 0.1, 0.11],
-    [-0.049, -2.24, 0.728, 0.076, 0.02, 0.14],
-    [0.12, 0.19, 0.59, 1.24, 0.45, 0.16],
-    [0.2, 0.29, 0.6, 1.1, 0.4, 0.14],
-  ],
-  hold: [
-    [0.216, 0.129, 0.311, 0.647, 0.335, 0.1],
-    [0.302, 0.179, 0.193, 1.195, 0.238, 0.1],
-    [-0.147, -2.474, 1.346, 0.374, 0.156, -0.12],
-    [0.12, 0.19, 0.55, 1.47, 0.63, 0.05],
-    [0.2, 0.29, 0.53, 1.21, 0.48, 0.05],
-  ],
-  point: [
-    [-0.24, 0, 0.32, 0.12, 0.1, 0],
-    [0.04, 0.17, 0.92, 1.7, 0.94, 0.03],
-    [-0.32, -1.66, 0.32, 0.36, 0.55, 0.04],
-    [0.08, 0.15, 0.91, 1.62, 0.85, 0.06],
-    [0.12, 0.22, 0.86, 1.48, 0.72, 0.05],
-  ],
-};
-
+import { digits, bends, frames, type Gesture } from "./grip";
 const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
-const handFrame = new T.Quaternion().setFromRotationMatrix(
-  new T.Matrix4().makeBasis(v(0, 0, 1), v(0, -1), v(1)),
-);
-const orient = (x: number, y: number, z: number) =>
-  new T.Quaternion()
-    .setFromEuler(new T.Euler(x, y, z, "YXZ"))
-    .multiply(handFrame);
-// Position the wrist relative to a fixed contact point, in metres.
-const frames = {
-  pinch: {
-    wrist: v(-0.013, 0.0791, -0.09627),
-    hand: orient(0.1435, -0.01, -0.1904),
-  },
-  hold: {
-    wrist: v(-0.02839, 0.1, -0.06534),
-    hand: orient(0.4248, 0.31, -0.063),
-  },
-  point: {
-    wrist: v(-0.07675, 0.09925, -0.12177),
-    hand: orient(0.36, 0.42, -0.49),
-  },
-};
-
 const rise = 0.06;
 // The rig's wrist and elbow are 240 mm apart. A ribbed cuff covers the
 // forearm mesh, then the fabric fades around the elbow from every angle.
 function sleeve(skin: Skin) {
   // Short sleeves leave more of the forearm visible. Both cuffs must
   // enclose the cut at 174 mm, including when a hand tilts a pitcher.
-  const short = skin !== "mia" && skin !== "clara";
+  const short = skin !== "mia" && skin !== "guide" && skin !== "luca";
   const profile = short
     ? [
         [26, 140, 0.64],

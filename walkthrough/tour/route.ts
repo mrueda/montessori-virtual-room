@@ -3,6 +3,7 @@ import { tourStop, type StopId } from "../../src/content/en/tours";
 import { guideSpot } from "../school/guide";
 import {
   doors,
+  hallWidth,
   type Destination,
   type Pose,
   type Portal,
@@ -10,15 +11,18 @@ import {
 import { walkSpeed } from "../school/walk";
 import { schoolWalk } from "./schoolWalk";
 import { viewpoints } from "./viewpoints";
+import { hallEye, stairLeg, stairMotion } from "./stairWalk";
 
 type Path = NonNullable<(typeof schoolWalk)[StopId]>;
 type Point = Path["from"];
 export type Leg = Path & {
   destination: Destination;
+  stairs?: "up" | "down";
   startYaw?: number;
   door?: Portal;
   leaving?: Portal;
   returning?: boolean;
+  garden?: "out" | "back";
   replyAt?: number;
   // Keep the cadence through a doorway even when rooms use different axes.
   continuing?: boolean;
@@ -35,6 +39,24 @@ function doorFor(age: Destination["age"]) {
   return doors.find((door) => door.age === age)!;
 }
 
+// The return trip uses the same gaps between planters and through the
+// garden doors. Only the last few steps to the handle differ.
+const gardenAisle: Point[] = [
+  [0.24, -6.76],
+  [0, -10.9],
+  [0.2, -14.9],
+  [3.25, -17.29],
+  [7.68, -17.91],
+];
+const gardenCamera: Point[] = [
+  [-1.51, -3.84],
+  [-0.62, -6],
+  [-0.52, -10.33],
+  [-0.4, -12.92],
+  [0.29, -15.04],
+  [3.7, -19.05],
+];
+
 // Rooms use their own coordinates. Retrace the clear aisle before returning
 // through the same door into the shared hallway.
 export function itinerary(
@@ -47,12 +69,17 @@ export function itinerary(
   const path = schoolWalk[stop];
   if (!path) return [];
   const legs: Leg[] = [];
-  const arrival = { ...path, destination, replyAt: tourStop(stop).reply?.at };
+  const arrival: Leg = {
+    ...path,
+    destination,
+    replyAt: tourStop(stop).reply?.at,
+  };
   if (reduced) return [arrival];
   const prior = previous && schoolWalk[previous];
   const origin = previous && viewpoints[previous].destination;
   const source = origin?.place === "room" ? doorFor(origin.age) : undefined;
-  if (prior && origin && source) {
+  const fromGarden = origin?.place === "yard" && prior ? prior : undefined;
+  if (prior && origin && (source || fromGarden)) {
     legs.push({
       destination: origin,
       entry: prior.entry,
@@ -65,6 +92,12 @@ export function itinerary(
       startYaw: facing(prior.to, prior.arrive),
       returning: true,
     });
+    if (source?.age === "12-18y") legs.push(stairLeg(legs[0], true));
+  }
+  if (destination.place === "hallway" && source) {
+    arrival.leaving = source.age;
+    arrival.from = [source.x, source.z];
+    arrival.camera = { ...path.arrive, z: source.z + 2.5 };
   }
   if (outside && stop === "welcome") {
     // The entrance scene includes the entire hallway. Keep the same
@@ -89,43 +122,69 @@ export function itinerary(
     const atNido = previous === "welcome" && destination.age === "0-18m";
     // See her emerge from the previous door, cross the runner and turn
     // into the next doorway. The side view shows the feet trading support.
-    const from: Point = atNido
-      ? schoolWalk.welcome!.to
-      : source
-        ? [source.x, source.z]
-        : [0, z + 2.6];
+    const fromStairs = source?.age === "12-18y";
+    const from: Point = fromGarden
+      ? fromGarden.from
+      : atNido
+        ? schoolWalk.welcome!.to
+        : source
+          ? [fromStairs ? hallWidth + 0.08 : source.x, source.z]
+          : [0, z + 2.6];
     const startZ = from[1];
     const direction = Math.sign(startZ - z) || 1;
-    const camera = atNido
-      ? schoolWalk.welcome!.arrive
-      : {
-          x: 0,
-          z: startZ + direction * 2.85,
-          yaw: 0,
-          pitch: -0.29,
-        };
+    const camera = fromGarden
+      ? fromGarden.camera
+      : fromStairs
+        ? { ...hallEye, z: startZ }
+        : atNido
+          ? schoolWalk.welcome!.arrive
+          : {
+              x: 0,
+              z: startZ + direction * 2.85,
+              yaw: 0,
+              pitch: -0.29,
+            };
+    const upstairs = destination.age === "12-18y";
     legs.push({
       destination: { place: "hallway", age: destination.age },
       door: destination.age,
+      garden: fromGarden ? "back" : undefined,
       leaving: source?.age,
       from,
-      to: [side * 2.67, z],
-      via:
-        atNido || adjacent
+      to: [side * (hallWidth + (upstairs ? 0.08 : 0.12)), z],
+      via: fromGarden
+        ? [...gardenAisle.slice().reverse(), [1.18, z + 0.02]]
+        : atNido || adjacent
           ? undefined
           : [
               [0, startZ - direction * 0.91],
               [0, z + direction * 0.9],
             ],
       camera,
-      arrive: {
-        x: -0.12 * side,
-        z: z + direction * 2.5,
-        yaw: side * 0.89,
-        pitch: -0.23,
-      },
+      cameraVia: fromGarden
+        ? gardenCamera.slice().reverse()
+        : upstairs
+          ? [
+              [-1.21, z + 2.48],
+              [-1.03, z + 0.93],
+            ]
+          : fromStairs
+            ? [
+                [-1.28, startZ + 1.04],
+                [-1.29, z + 2.52],
+              ]
+            : undefined,
+      arrive: upstairs
+        ? { ...hallEye, z }
+        : {
+            x: -0.12 * side,
+            z: z + direction * 2.5,
+            yaw: side * 0.89,
+            pitch: -0.23,
+          },
       startYaw: atNido ? facing(from, camera) : undefined,
     });
+    if (upstairs) legs.push(stairLeg(arrival, false));
   }
   if (destination.place === "yard" && source) {
     // The patio and hall share a floor. Stay on the centre aisle until
@@ -133,24 +192,13 @@ export function itinerary(
     legs.push({
       destination: { place: "hallway", age: destination.age },
       leaving: source.age,
+      garden: "out",
       returning: true,
-      from: [source.x, source.z],
+      from: [hallWidth + 0.08, source.z],
       to: path.from,
-      via: [
-        [0.24, -6.76],
-        [0, -10.9],
-        [0.2, -14.9],
-        [3.25, -17.29],
-        [7.68, -17.91],
-      ],
-      camera: { x: -0.35, z: -3.86, yaw: 1.03, pitch: -0.27 },
-      cameraVia: [
-        [-0.62, -6],
-        [-0.52, -10.33],
-        [-0.4, -12.92],
-        [0.29, -15.04],
-        [3.7, -19.05],
-      ],
+      via: [[1.73, source.z - 0.045], ...gardenAisle],
+      camera: { ...hallEye, z: source.z },
+      cameraVia: gardenCamera,
       arrive: path.camera,
     });
   }
@@ -212,7 +260,7 @@ function doorway(leg: Leg) {
   const approach = before.getLength();
   const passage = after.getLength();
   const stop = strideAt(approach, 0, leg.continuing).duration;
-  const push = stop + 0.88;
+  const push = stop + (front ? 0.88 : 1.04);
   const duration = push + strideAt(passage, 0, false, !front).duration;
   const tangent = new Vector3();
   return {
@@ -238,11 +286,9 @@ function doorway(leg: Leg) {
         (1 - smoothstep(t - push, front ? 0.32 : 0.21, front ? 0.99 : 0.8));
       // The first part of the hinge arc follows her forward step. After
       // her fingers release, the door coasts open and slows at the jamb.
-      const swing = lerp(
-        end.metres / (front ? 1.24 : 1.13),
-        1.48,
-        smoothstep(t - push, front ? 0.39 : 0.21, front ? 1.24 : 0.82),
-      );
+      const swing = front
+        ? lerp(end.metres / 1.24, 1.48, smoothstep(t - push, 0.39, 1.24))
+        : 1.48 * smoothstep(t - push, -0.2, 0.69);
       return {
         metres,
         speed: start.speed + end.speed,
@@ -262,6 +308,7 @@ function doorway(leg: Leg) {
 }
 
 export function routeMotion(leg: Leg) {
+  if (leg.stairs) return stairMotion(leg);
   const { from, to, camera, arrive } = leg;
   const path = curve(from, leg.via, to);
   const threshold = leg.door ? doorway(leg) : undefined;
@@ -300,10 +347,12 @@ export function routeMotion(leg: Leg) {
       yaw = turn(yaw, facing(to, arrive), finish);
       // Wait at the garden doors until she has passed them. The camera
       // path is shorter than the dogleg from the adolescent classroom.
-      const lag =
-        leg.cameraVia && !leg.entry
-          ? 0.098 * smoothstep(s, 0, 0.17) * (1 - smoothstep(s, 0.51, 0.89))
-          : 0;
+      const outward = leg.garden === "back" ? 1 - s : s;
+      const lag = leg.garden
+        ? (leg.garden === "back" ? -0.07 : 0.07) *
+          smoothstep(outward, 0, 0.22) *
+          (1 - smoothstep(outward, 0.51, 0.89))
+        : 0;
       cameraPath.getPointAt(s - lag, eye);
       if (front) {
         // See her right hand on the pull, then pass through the open
@@ -334,6 +383,8 @@ export function routeMotion(leg: Leg) {
               ? 1 - begin
               : finish,
         x: actor.x,
+        y: undefined,
+        stairs: undefined,
         z: actor.z,
         yaw,
         metres,
@@ -343,6 +394,7 @@ export function routeMotion(leg: Leg) {
         door: crossing?.door,
         pose: {
           x: eye.x,
+          y: 1.54,
           z: eye.z,
           yaw: turn(turn(camera.yaw, look, begin), arrive.yaw, finish),
           pitch: lerp(lerp(camera.pitch, pitch, begin), arrive.pitch, finish),

@@ -1,5 +1,6 @@
 import * as T from "three";
 import type { StopId } from "../../src/content/en/tours";
+import { doorMotionSound, type PlayDoor } from "../school/doorSound";
 import { guideSpot, type mountGuide } from "../school/guide";
 import { speechCues } from "../people/speech";
 import type { PresentationScene } from "../people/presentationScene";
@@ -63,13 +64,18 @@ export function escort(
   arrive: (metres: number) => void,
   optedIn: boolean,
   footfall: () => void,
+  playDoor?: PlayDoor,
 ) {
   const enter = hinge(hits, leg.door),
     leave = hinge(hits, leg.leaving);
   // The hall and classroom are separate scenes. Leave the same door pushed
-  // into the room throughout the visit, until Olivia is back in the hall.
+  // into the room throughout the visit, until Clara is back in the hall.
   const inside = hinge(hits, leg.entry);
   inside(-1.48);
+  const opening =
+    leg.door && doorMotionSound(leg.door, leg.to[0], false, playDoor);
+  const closing =
+    leg.leaving && doorMotionSound(leg.leaving, leg.from[0], true, playDoor);
   const route = routeMotion(leg);
   const elapsed = walkClock();
   const began = performance.now();
@@ -104,10 +110,22 @@ export function escort(
       const sample = route.sample(time);
       together = sample.together;
       const { x, z, yaw, metres, strideMetres, speed, door, pose } = sample;
-      const floor = groundLevel(leg.destination.place, x, z);
-      if (!skip) step(strideMetres, speed);
-      const target = enter(door?.swing ?? 0, door?.press);
-      eye.set(pose.x, 1.54, pose.z);
+      const floor = sample.y ?? groundLevel(leg.destination.place, x, z);
+      const audible = active && !skip && !ended;
+      if (audible) step(strideMetres, speed);
+      // The entrance and hall share a scene. The front door can ease shut
+      // once both Clara and the following visitor are over the threshold.
+      const sweep =
+        leg.door === "front-door"
+          ? smoothstep(route.duration - time, 0.88, 2.12)
+          : 1;
+      const swing = (door?.swing ?? 0) * sweep;
+      const target = enter(swing, door?.press);
+      const trailing = 1.48 * (1 - smoothstep(metres, 0.66, 1.95));
+      leave(trailing);
+      opening?.(swing, door?.press ?? 0, audible);
+      closing?.(trailing, 0, audible);
+      eye.set(pose.x, pose.y, pose.z);
       visitor.copy(eye);
       let facing = yaw;
       const voice = speechCues(ended ? audio : null);
@@ -133,7 +151,16 @@ export function escort(
         );
         eye.x = lerp(eye.x, x + Math.sin(ahead.yaw) * 2, attentive);
         eye.z = lerp(eye.z, z + Math.cos(ahead.yaw) * 2, attentive);
-        eye.y = lerp(eye.y, 1.36, attentive);
+        eye.y = lerp(
+          eye.y,
+          floor +
+            1.36 -
+            0.6 *
+              (sample.stairs
+                ? Math.abs(sample.stairs.grade) * sample.stairs.weight
+                : 0),
+          attentive,
+        );
         if (target && door?.look) eye.lerp(target, door.look);
       }
       if (subject && ended && !reduced && !audio.paused && !audio.ended) {
@@ -157,7 +184,7 @@ export function escort(
           z + Math.cos(angle) * distance,
         );
       }
-      guide.lead(x, floor, z, facing, speed, strideMetres);
+      guide.lead(x, floor, z, facing, speed, strideMetres, sample.stairs);
       guide.draw(
         t / 1000,
         eye,
@@ -167,15 +194,17 @@ export function escort(
           : undefined,
       );
       guide.speak(replying ? speechCues() : voice);
-      leave(1.48 * (1 - smoothstep(metres, 0.66, 1.95)));
       if (time >= route.duration && !ended) {
         ended = true;
         arrive(strideMetres);
       }
       if (!disposed && !document.hidden) {
         if (!ended) redraw();
-        else if (!reduced || optedIn || !audio.paused)
-          timer = window.setTimeout(redraw, 40);
+        else
+          timer = window.setTimeout(
+            redraw,
+            reduced && !optedIn && audio.paused ? 95 : 40,
+          );
       }
       return pose;
     },

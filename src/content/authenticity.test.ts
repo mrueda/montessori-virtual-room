@@ -15,9 +15,7 @@ describe("authenticity availability", () => {
       ).toBe(false);
       for (const room of Object.values(rooms)) {
         expect(
-          room.scenes.some((scene) =>
-            scene.placements.some((p) => p.materialId === id),
-          ),
+          room.materials.some((material) => material === id),
           id,
         ).toBe(false);
       }

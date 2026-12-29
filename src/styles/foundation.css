@@ -53,8 +53,7 @@ p {
   margin: 0;
 }
 h1,
-h2,
-.philosophy h3 {
+h2 {
   font-family: "Libre Caslon Display", Georgia, serif;
   font-weight: 400;
 }
@@ -79,33 +78,18 @@ p {
   border-bottom: 1px solid var(--line);
 }
 .brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-family: Georgia, serif;
-  font-size: 28px;
-  letter-spacing: -1px;
-  min-width: 0;
-  line-height: 1.2;
+  display: grid;
+  place-items: center;
+  border-radius: 24%;
+  min-width: 44px;
+  min-height: 44px;
 }
 .brand-mark {
-  flex-shrink: 0;
   display: block;
   width: 48px;
   height: 48px;
 }
-.footer-mark {
-  vertical-align: middle;
-}
 
-.brand-subtitle {
-  display: block;
-  font-family: "DM Sans", sans-serif;
-  font-size: 12px;
-  letter-spacing: 2px;
-  margin-top: 6px;
-  color: #59654f;
-}
 nav {
   display: flex;
   align-items: center;
@@ -213,122 +197,6 @@ main {
   min-height: 48px;
   padding: 12px 42px;
 }
-.room-section {
-  height: 480px;
-  position: relative;
-  border-radius: 12px;
-  overflow: hidden;
-  background: #eae9df;
-  border: 1px solid #e0e1d4;
-}
-.room-canvas {
-  position: absolute;
-  inset: 0;
-}
-.room-canvas canvas {
-  touch-action: none;
-}
-.room-topline,
-.room-bottom {
-  position: absolute;
-  left: 24px;
-  right: 24px;
-  z-index: 1;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  pointer-events: none;
-}
-.room-topline {
-  top: 22px;
-}
-.room-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: #faf9f1e6;
-  border: 1px solid #ffffff70;
-  border-radius: 5px;
-  padding: 10px 13px;
-  font-size: 13px;
-  letter-spacing: 1.7px;
-  color: #67725e;
-}
-.room-label > span {
-  height: 5px;
-  width: 5px;
-  background: #81946b;
-  border-radius: 50%;
-}
-.room-caption {
-  font-size: 14px;
-  color: #59654f;
-}
-.room-scene-navigation {
-  position: absolute;
-  z-index: 2;
-  top: 76px;
-  left: 24px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px;
-  border: 1px solid #d8dccd;
-  border-radius: 7px;
-  background: #faf9f1e8;
-  box-shadow: 0 4px 18px #4c554515;
-  backdrop-filter: blur(8px);
-}
-.room-scene-navigation > span {
-  padding-left: 7px;
-  color: #687260;
-  font-size: 13px;
-}
-.room-scene-navigation > div {
-  display: flex;
-  gap: 4px;
-}
-.room-scene-navigation button {
-  min-height: 38px;
-  padding: 7px 12px;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  color: #5d6756;
-  background: transparent;
-  font-size: 13px;
-  cursor: pointer;
-}
-.room-scene-navigation button:hover {
-  background: #f1f0e5;
-}
-.room-scene-navigation button[aria-pressed="true"] {
-  border-color: #cfd5c4;
-  color: #36422f;
-  background: #fffdf6;
-  box-shadow: 0 1px 5px #3c453313;
-}
-.room-bottom {
-  bottom: 20px;
-}
-.room-instructions {
-  font-size: 14px;
-  color: #626b5c;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  background: #f9f8efe8;
-  padding: 10px 12px;
-  border-radius: 5px;
-}
-.room-instructions > span {
-  color: #59654f;
-  margin: 0 5px;
-}
-.room-controls {
-  display: flex;
-  gap: 7px;
-  pointer-events: auto;
-}
 .icon-button {
   height: 44px;
   width: 44px;
@@ -337,35 +205,6 @@ main {
   display: grid;
   place-items: center;
   border-radius: 5px;
-}
-.room-discover {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #f8f8efe8;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid #d9ddcc;
-  border-radius: 5px;
-  padding: 10px 14px;
-  font-size: 14px;
-}
-.room-section.expanded {
-  position: fixed;
-  inset: 18px;
-  height: auto;
-  z-index: 10;
-  box-shadow: 0 0 0 30px #373e3980;
-}
-.scene-label {
-  white-space: nowrap;
-  background: #f8f7ef;
-  padding: 9px 13px;
-  border-radius: 5px;
-  font-size: 14px;
-  box-shadow: 0 3px 10px #0001;
 }
 .room-fallback {
   height: 100%;
@@ -500,13 +339,6 @@ main {
   color: #59654f;
   flex-shrink: 0;
 }
-.card-description {
-  font-size: 16px;
-  line-height: 1.65;
-  color: #59654f;
-  margin-top: 9px;
-  min-height: 54px;
-}
 .card-age {
   display: flex;
   align-items: center;
@@ -516,34 +348,6 @@ main {
   margin-top: 17px;
 }
 .card-age > span {
-  color: #59654f;
-}
-.philosophy {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  padding: 28px 30px;
-  border-radius: 8px;
-  background: #eef0e6;
-  margin: 0 0 40px;
-  color: #59654f;
-}
-.philosophy h3 {
-  font-size: 26px;
-  color: #58664e;
-  letter-spacing: -0.4px;
-  margin-bottom: 3px;
-}
-.philosophy p {
-  font-size: 14px;
-  color: #59654f;
-}
-.philosophy-end {
-  margin-left: auto;
-  font-family: Georgia, serif;
-  font-size: 14px;
-  line-height: 1.6;
-  font-style: italic;
   color: #59654f;
 }
 footer {
@@ -569,26 +373,6 @@ footer > span:last-child {
   margin-left: auto;
   font-size: 12px;
   letter-spacing: 1.5px;
-}
-.empty-area {
-  padding: 45px;
-  text-align: center;
-  color: #59654f;
-  background: #f0f1e7;
-  border-radius: 8px;
-}
-.empty-area h3 {
-  font-family: Georgia, serif;
-  font-size: 23px;
-  font-weight: 400;
-  margin: 15px;
-}
-.empty-area p {
-  font-size: 14px;
-  margin-bottom: 15px;
-}
-.empty-area .text-button {
-  margin: auto;
 }
 .material-dialog {
   border: 1px solid #dce0d0;
@@ -829,11 +613,6 @@ footer > span:last-child {
 }
 .pink-cube {
   display: block;
-  background: #d391a0;
-  box-shadow:
-    inset -8px -5px #bf7c8c,
-    inset 4px 4px #e0a2af;
-  border-radius: 2px;
 }
 .tower-mat {
   height: 450px;
@@ -865,11 +644,6 @@ footer > span:last-child {
 .stack-cube {
   display: block;
   flex-shrink: 0;
-  background: #d18e9e;
-  border: 1px solid #b97788;
-  box-shadow:
-    inset -8px 0 #bc7789,
-    inset 0 4px #e3a6b3;
 }
 .mat-caption {
   position: absolute;
@@ -930,14 +704,8 @@ footer > span:last-child {
     padding-left: calc((100vw - 1350px) / 2);
     padding-right: calc((100vw - 1350px) / 2);
   }
-  .room-section {
-    height: 550px;
-  }
 }
 @media (max-width: 1050px) {
-  .room-discover {
-    display: none;
-  }
   .material-grid {
     gap: 10px;
   }
@@ -949,11 +717,6 @@ footer > span:last-child {
   }
   .card-title svg {
     width: 13px;
-  }
-  .card-description {
-    min-height: 72px;
-    font-size: 16px;
-    line-height: 1.65;
   }
   .card-age {
     font-size: 14px;
@@ -981,17 +744,9 @@ footer > span:last-child {
   .site-header {
     height: 83px;
   }
-  .brand {
-    font-size: 23px;
-  }
-  .brand-subtitle {
-    font-size: 12px;
-    letter-spacing: 1.5px;
-    color: #59654f;
-  }
   .brand-mark {
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
   }
   .guide-link,
   .nav-divider {
@@ -1044,58 +799,9 @@ footer > span:last-child {
     min-height: 48px;
     padding: 12px 42px;
   }
-  .room-section {
-    height: 390px;
-  }
-  .room-topline,
-  .room-bottom {
-    left: 12px;
-    right: 12px;
-  }
-  .room-topline {
-    top: 12px;
-  }
-  .room-scene-navigation {
-    top: 66px;
-    left: 12px;
-    right: 12px;
-    justify-content: center;
-    overflow-x: auto;
-  }
-  .room-scene-navigation > span {
-    display: none;
-  }
-  .room-scene-navigation button {
-    min-height: 44px;
-    white-space: nowrap;
-    font-size: 13px;
-  }
-  .room-caption {
-    display: none;
-  }
-  .room-instructions {
-    font-size: 14px;
-    padding: 9px 8px;
-    gap: 5px;
-  }
-  .room-instructions > span {
-    margin: 0;
-  }
-  .room-instructions svg {
-    display: none;
-  }
-  .room-bottom {
-    bottom: 12px;
-  }
-  .room-controls {
-    gap: 4px;
-  }
   .icon-button {
     height: 44px;
     width: 44px;
-  }
-  .room-label {
-    font-size: 13px;
   }
   .section-heading h2 {
     font-size: 33px;
@@ -1129,30 +835,9 @@ footer > span:last-child {
   .card-title h3 {
     font-size: 18px;
   }
-  .card-description {
-    min-height: 54px;
-    font-size: 16px;
-    line-height: 1.65;
-  }
   .card-age {
     font-size: 14px;
     flex-wrap: wrap;
-  }
-  .philosophy {
-    padding: 22px 18px;
-    gap: 15px;
-  }
-  .philosophy h3 {
-    font-size: 25px;
-  }
-  .philosophy-end {
-    display: none;
-  }
-  .philosophy p {
-    font-size: 14px;
-  }
-  .philosophy > svg {
-    flex-shrink: 0;
   }
   footer {
     gap: 15px;

@@ -155,12 +155,12 @@ export function orchard(space: Space, finishes: Finishes, leaves: Foliage) {
   }
   const light = new T.Vector3(-0.5, 0.84, -0.3).normalize();
   const palettes = [
-    "#94ae78",
-    "#a2b664",
-    "#809f73",
-    "#89a253",
-    "#acc673",
-    "#729766",
+    "#789c6a",
+    "#8caa61",
+    "#6e9665",
+    "#799153",
+    "#a4bf66",
+    "#538560",
   ];
   function crown(
     center: T.Vector3,

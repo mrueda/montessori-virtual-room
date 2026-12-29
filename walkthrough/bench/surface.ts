@@ -1,5 +1,6 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+export { red, blue } from "../../src/content/materialColors";
 export type Point = [number, number];
 export type Tool =
   | { label: string; run: () => void }
@@ -12,9 +13,7 @@ export type Tool =
 type Drag = (phase: "start" | "move" | "end", x: number, z: number) => void;
 export const wood = "#e9bd86",
   ivory = "#fff8e4",
-  ink = "#253e38",
-  red = "#bc4344",
-  blue = "#326997";
+  ink = "#253e38";
 export class Surface {
   root = new T.Group();
   private cache = new Map<string, T.BufferGeometry | T.Material | T.Texture>();

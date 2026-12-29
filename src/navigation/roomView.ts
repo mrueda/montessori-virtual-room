@@ -1,34 +1,29 @@
-import type { AgeGroupId } from "../domain/material";
+import type { AgeGroupId, MaterialId } from "../domain/material";
 
-export type RoomView = "immersive" | "overview" | "flat";
+export type RoomView = "immersive" | "flat";
 export function preferredView(): RoomView {
   try {
-    const view = localStorage.getItem("room-view");
-    if (view === "flat" || view === "overview") return view;
+    if (localStorage.getItem("room-view") === "flat") return "flat";
   } catch {
-    /* Storage is optional. */
+    // Browsing also works without storage.
   }
   return "immersive";
 }
+
 export function rememberView(view: RoomView) {
   try {
     localStorage.setItem("room-view", view);
   } catch {
-    /* Private browsing. */
+    // Explicit links work even in private browsing.
   }
 }
 
-// Explicit links must still work when browser storage is blocked.
-export function roomLink(age: AgeGroupId, view: "flat" | "overview") {
-  return `${import.meta.env.BASE_URL}#/room/${age}?view=${view}`;
+export function roomLink(age: AgeGroupId, activity?: MaterialId) {
+  const page = activity ? `activity/${activity}?age=${age}` : `room/${age}`;
+  return `${import.meta.env.BASE_URL}#/${page}`;
 }
 
-export function startFlat() {
-  const hint = new URLSearchParams(location.hash.split("?")[1]).get("view");
-  if (hint === "flat" || hint === "overview") return hint === "flat";
-  return preferredView() === "flat";
-}
-
-export function walkthroughLink(age: AgeGroupId) {
-  return `${import.meta.env.BASE_URL}walkthrough/?age=${age}`;
+export function walkthroughLink(age: AgeGroupId, activity?: MaterialId) {
+  const target = activity ? `activity=${activity}` : "resume=1";
+  return `${import.meta.env.BASE_URL}walkthrough/?age=${age}&${target}`;
 }

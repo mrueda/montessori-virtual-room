@@ -67,3 +67,5 @@ export const isComplete = (s: PourState) =>
   s.spilled === 0 &&
   !s.held &&
   s.tilt === 0;
+
+export const restoreState = (state: PourState) => ({ ...state, tilt: 0 });

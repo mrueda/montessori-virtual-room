@@ -79,12 +79,11 @@ export const tableCopy = {
   directions: { left: "Left", up: "Up", down: "Down", right: "Right" },
   center: "Move to center of mat",
   surface: "Table setting work surface",
-  scene: "Table setting in 3D",
   select: "Select",
   customs:
     "This outline mat shows one example arrangement. Table customs and the utensils needed vary between homes and schools. The snack setting uses four objects; the meal setting adds a fork.",
   restore:
-    "When the place is ready, you can return each object to the tray and repeat. Arrow keys move a focused object in the 2D view.",
+    "When the place is ready, you can return each object to the tray and repeat. Arrow keys move a focused object.",
   threeD:
     "Select an object, then touch an open place on the table. The movement controls also work with a keyboard. Object contact and fabric folding are simplified.",
   checkObject: (item: string) =>

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import type { ActivityViewProps } from "../../domain/activity";
+import { towerColors } from "../../content/materialColors";
 import type { TowerAction, TowerState } from "./model";
 import TowerAdjustments from "./TowerAdjustments";
 
@@ -106,7 +107,16 @@ export default function View2D({
   };
   const overMat = drag && contains(mat.current, drag.x, drag.y);
   return (
-    <div className="tower-work">
+    <div
+      className="tower-work"
+      style={
+        {
+          "--cube-pink": towerColors.pink,
+          "--cube-shadow": towerColors.shadow,
+          "--cube-highlight": towerColors.highlight,
+        } as CSSProperties
+      }
+    >
       <p className="activity-instruction" id="tower-instructions">
         Carry a cube onto the mat by dragging it, or select it and tap to place.
         Move the top cube to adjust it, or carry it back to the tray.

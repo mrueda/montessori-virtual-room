@@ -7,13 +7,22 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { art, grain, randomSequence, shade, viewOutside } from "./textures";
 export type PointId =
   | "class-guide"
+  | "luca"
   | "bookshelf"
+  | "rabbits"
+  | "planting"
   | Portal
   | ProjectId
   | MaterialId
   | `guide-${number}`
   | "science-lab";
 
+const outlooks = {
+  "classroom-yard": viewOutside,
+  "upper-yard": () => viewOutside("upper-yard"),
+  "upper-entrance": () => viewOutside("upper-entrance"),
+};
+export type Outlook = keyof typeof outlooks;
 export function createFinishes() {
   const wood = grain(),
     cloth = grain(true),
@@ -35,7 +44,8 @@ export function createFinishes() {
     cloth,
     shadow,
     texture,
-    outside: () => texture(viewOutside),
+    outside: (outlook: Outlook = "classroom-yard") =>
+      texture(outlooks[outlook]),
     dispose() {
       owned.forEach((map) => map.dispose());
       owned.clear();
@@ -49,13 +59,46 @@ export function createFinishes() {
 export type Finishes = ReturnType<typeof createFinishes>;
 
 export const roomTints = {
-  "0-18m": "#c7af91",
-  "18m-3y": "#9eb7b4",
-  "3-6y": "#9da883",
-  "6-9y": "#86a2ad",
-  "9-12y": "#a08269",
-  "12-18y": "#68867e",
+  "0-18m": "#ac825b",
+  "18m-3y": "#50837d",
+  "3-6y": "#5d7758",
+  "6-9y": "#456979",
+  "9-12y": "#926247",
+  "12-18y": "#385f5b",
 };
+
+// Dimensions are in metres. Only wrapped, tileable timber uses this mapping.
+export function timberGrain(
+  geometry: T.BufferGeometry,
+  axis: 0 | 1 | 2,
+  x: number,
+  y: number,
+  z: number,
+) {
+  const { position, uv } = geometry.attributes;
+  for (let i = 0; i < uv.count; i++) {
+    const along = position.getComponent(i, axis);
+    const across =
+      position.getComponent(i, (axis + 1) % 3) +
+      position.getComponent(i, (axis + 2) % 3);
+    uv.setXY(
+      i,
+      along * 0.5 + x * 0.35 + z * 0.43,
+      across * 0.8 + y * 0.77 + x * 0.17,
+    );
+  }
+}
+
+// Every floorboard is the same species and finish. Vary where it was cut
+// from the stock, keeping the grain at the same scale along every board.
+export function floorGrain(plank: T.Mesh, length: number) {
+  const { x, z } = plank.position;
+  const { uv } = plank.geometry.attributes;
+  const u = x * 0.39 + z * 0.57,
+    v = x * 0.81 - z * 0.21;
+  for (let i = 0; i < uv.count; i++)
+    uv.setXY(i, u + uv.getX(i) * length * 0.37, v + uv.getY(i) * 0.245);
+}
 
 export function buildSpace(scene: T.Scene, finishes: Finishes) {
   const rand = randomSequence(987);
@@ -139,7 +182,7 @@ export function buildSpace(scene: T.Scene, finishes: Finishes) {
       : new T.BoxGeometry(w, h, d);
     return mesh(geometry, surface(color, map), x, y, z, parent);
   }
-  const birch = "#eac18a";
+  const birch = "#dca969";
   const board = (
     x: number,
     y: number,
@@ -149,7 +192,17 @@ export function buildSpace(scene: T.Scene, finishes: Finishes) {
     d: number,
     color = birch,
     r = 0.008,
-  ) => box(x, y, z, w, h, d, color, wood, r);
+  ) => {
+    const plank = box(x, y, z, w, h, d, color, wood, r);
+    timberGrain(
+      plank.geometry,
+      h > Math.max(w, d) ? 1 : d > w ? 2 : 0,
+      x,
+      y,
+      z,
+    );
+    return plank;
+  };
   const cyl = (
     x: number,
     y: number,
@@ -184,7 +237,7 @@ export function buildSpace(scene: T.Scene, finishes: Finishes) {
   const shadeMat = new T.MeshBasicMaterial({
     map: shadow,
     transparent: true,
-    opacity: 0.64,
+    opacity: 0.76,
     depthWrite: false,
   });
   function contact(x: number, y: number, z: number, w: number, d: number) {
@@ -243,8 +296,13 @@ export function buildSpace(scene: T.Scene, finishes: Finishes) {
         const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
         if (m.material instanceof T.MeshStandardMaterial) {
           const color = new Float32Array(g.attributes.position.count * 3);
-          for (let i = 0; i < color.length; i += 3)
-            m.material.color.toArray(color, i);
+          const baked = g.attributes.color;
+          const tint = m.material.color;
+          for (let i = 0; i < color.length; i += 3) {
+            color[i] = tint.r * (baked?.getX(i / 3) ?? 1);
+            color[i + 1] = tint.g * (baked?.getY(i / 3) ?? 1);
+            color[i + 2] = tint.b * (baked?.getZ(i / 3) ?? 1);
+          }
           g.setAttribute("color", new T.BufferAttribute(color, 3));
         }
         g.applyMatrix4(m.matrixWorld);
@@ -255,10 +313,17 @@ export function buildSpace(scene: T.Scene, finishes: Finishes) {
       const object = new T.Mesh(
         combined,
         material instanceof T.MeshStandardMaterial
-          ? new T.MeshLambertMaterial({
-              map: material.map,
-              vertexColors: true,
-            })
+          ? material.map === wood
+            ? new T.MeshStandardMaterial({
+                map: wood,
+                roughness: 0.72,
+                roughnessMap: wood,
+                vertexColors: true,
+              })
+            : new T.MeshLambertMaterial({
+                map: material.map,
+                vertexColors: true,
+              })
           : material,
       );
       object.matrixAutoUpdate = false;

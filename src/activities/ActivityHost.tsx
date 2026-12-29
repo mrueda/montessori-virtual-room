@@ -1,8 +1,6 @@
 import WorkedExample from "./shared/WorkedExample";
 import {
   Component,
-  Suspense,
-  lazy,
   useCallback,
   useEffect,
   useReducer,
@@ -29,17 +27,13 @@ import { activityContent } from "../content/en/activities";
 import { materials } from "../content/materials";
 import type { AgeGroupId, MaterialId } from "../domain/material";
 import type { ActivityDefinition, ProgressEvent } from "../domain/activity";
-const GuidedDemonstration = lazy(
-  () => import("./demonstration/GuidedDemonstration"),
-);
-
 class ActivityViewBoundary extends Component<
   {
     children: ReactNode;
-    on2D: () => void;
+    onCloseExample: () => void;
     onExit: () => void;
     onReset: () => void;
-    threeD: boolean;
+    demonstrating: boolean;
   },
   { failed: boolean }
 > {
@@ -53,13 +47,15 @@ class ActivityViewBoundary extends Component<
       <section className="room-fallback" role="alert">
         <h2>This view could not load.</h2>
         <p>
-          Your arrangement is still here. Choose another view or return to the
-          classroom.
+          Your arrangement is still here. Try again or return to the classroom.
         </p>
         <div className="work-controls">
-          {this.props.threeD && (
-            <button className="secondary-button" onClick={this.props.on2D}>
-              Continue in 2D
+          {this.props.demonstrating && (
+            <button
+              className="secondary-button"
+              onClick={this.props.onCloseExample}
+            >
+              Return to my work
             </button>
           )}
           <button className="secondary-button" onClick={this.props.onReset}>
@@ -86,12 +82,21 @@ export default function ActivityHost<S, A>({
   onExit: () => void;
   onProgress: (event: ProgressEvent) => void;
 }) {
-  const [session] = useState(() => restoreActivitySession(definition));
+  const [session, setSession] = useState(() =>
+    restoreActivitySession(definition),
+  );
   const [state, dispatch] = useReducer(
-    (s: S, a: { type: "reset" } | { type: "action"; action: A }) =>
-      a.type === "reset"
-        ? definition.initialState()
-        : definition.reduce(s, a.action),
+    (
+      s: S,
+      a:
+        | { type: "reset" }
+        | { type: "restore"; state: S }
+        | { type: "action"; action: A },
+    ) => {
+      if (a.type === "reset") return definition.initialState();
+      if (a.type === "restore") return a.state;
+      return definition.reduce(s, a.action);
+    },
     session.state,
   );
   const currentState = useRef(state);
@@ -108,24 +113,33 @@ export default function ActivityHost<S, A>({
     );
     return () => window.cancelAnimationFrame(frame);
   }, []);
+  // Only persist changes made here. A second tab with an untouched example
+  // must not replace a more recent arrangement when it closes.
+  const stored = useRef(state);
+  const flush = useCallback(() => {
+    const current = currentState.current;
+    if (stored.current === current) return;
+    stored.current = current;
+    return saveActivitySession(definition, current);
+  }, [definition]);
   useEffect(() => {
+    if (stored.current === state) return;
     const timer = window.setTimeout(() => {
-      setStorageAvailable(saveActivitySession(definition, state));
-    }, 300);
+      const saved = flush();
+      if (saved !== undefined) setStorageAvailable(saved);
+    }, 240);
     return () => window.clearTimeout(timer);
-  }, [definition, state]);
+  }, [flush, state]);
   useEffect(() => {
-    const flush = () => saveActivitySession(definition, currentState.current);
     window.addEventListener("pagehide", flush);
     return () => {
       flush();
       window.removeEventListener("pagehide", flush);
     };
-  }, [definition]);
+  }, [flush]);
   const [checked, setChecked] = useState<{ state: S; message: string } | null>(
     null,
   );
-  const [dimension, setDimension] = useState<"2d" | "3d">("2d");
   const [demonstrating, setDemonstrating] = useState(false);
   const [guidance, setGuidance] = useState(false);
   const complete = definition.isComplete(state),
@@ -152,14 +166,25 @@ export default function ActivityHost<S, A>({
       });
     wasComplete.current = complete;
   }, [complete, definition, onProgress]);
+  useEffect(() => {
+    const restore = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      const latest = restoreActivitySession(definition);
+      if (!latest.restored) return;
+      stored.current = latest.state;
+      setSession(latest);
+      setChecked(null);
+      setDemonstrating(false);
+      dispatch({ type: "restore", state: latest.state });
+    };
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, [definition]);
   const sendAction = useCallback(
     (action: A) => dispatch({ type: "action", action }),
     [],
   );
-  const View =
-    dimension === "3d" && definition.View3D
-      ? definition.View3D
-      : definition.View;
+  const { View } = definition;
   const closeExample = () => {
     setDemonstrating(false);
     window.requestAnimationFrame(() => showMe.current?.focus());
@@ -192,7 +217,7 @@ export default function ActivityHost<S, A>({
           </h1>
         </div>
         <div className="activity-actions">
-          {(definition.example || definition.demonstration) && (
+          {definition.example && (
             <button
               ref={showMe}
               className="secondary-button show-me-button"
@@ -203,26 +228,6 @@ export default function ActivityHost<S, A>({
             </button>
           )}
           <GuideLink id={materialId} age={age} />
-          {definition.View3D && (
-            <div
-              className="dimension-switch"
-              role="group"
-              aria-label="Activity view"
-            >
-              <button
-                aria-pressed={dimension === "2d"}
-                onClick={() => setDimension("2d")}
-              >
-                2D
-              </button>
-              <button
-                aria-pressed={dimension === "3d"}
-                onClick={() => setDimension("3d")}
-              >
-                3D
-              </button>
-            </div>
-          )}
           <button
             className="secondary-button"
             aria-controls="activity-feedback"
@@ -301,7 +306,7 @@ export default function ActivityHost<S, A>({
           </div>
         )}
       </div>
-      {guidance && (definition.demonstration || definition.example) && (
+      {guidance && definition.example && (
         <div className="guidance-demo-invitation">
           <div>
             <h3>See the movement, one step at a time.</h3>
@@ -317,34 +322,17 @@ export default function ActivityHost<S, A>({
       )}
       {!adult && (
         <ActivityViewBoundary
-          key={`${dimension}:${demonstrating}:${viewAttempt}`}
-          threeD={dimension === "3d" || demonstrating}
-          on2D={() => {
-            setDimension("2d");
-            setDemonstrating(false);
-          }}
+          key={`${demonstrating}:${viewAttempt}`}
+          demonstrating={demonstrating}
+          onCloseExample={closeExample}
           onReset={resetWork}
           onExit={onExit}
         >
-          <Suspense
-            fallback={<p className="loading">Preparing your 3D work mat…</p>}
-          >
-            {demonstrating && definition.example ? (
-              <WorkedExample
-                definition={definition}
-                View={View}
-                onClose={closeExample}
-              />
-            ) : demonstrating && definition.demonstration ? (
-              <GuidedDemonstration
-                load={definition.demonstration}
-                title={content[materialId].name}
-                onClose={closeExample}
-              />
-            ) : (
-              <View state={state} dispatch={sendAction} guidance={guidance} />
-            )}
-          </Suspense>
+          {demonstrating && definition.example ? (
+            <WorkedExample definition={definition} onClose={closeExample} />
+          ) : (
+            <View state={state} dispatch={sendAction} guidance={guidance} />
+          )}
         </ActivityViewBoundary>
       )}
       <p className="completion-note" aria-hidden={complete || undefined}>

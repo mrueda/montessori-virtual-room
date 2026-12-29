@@ -16,27 +16,12 @@ describe("Toddler materials", () => {
     ]);
     expect(materialsForRoom(primaryRoom)).toHaveLength(14);
   });
-  it("defines valid default scenes and keeps room materials unique across views", () => {
+  it("keeps the room order and includes each material once", () => {
     for (const room of [primaryRoom, toddlerRoom]) {
-      expect(
-        room.scenes.some((scene) => scene.id === room.defaultSceneId),
-      ).toBe(true);
-      expect(new Set(room.scenes.map((scene) => scene.id)).size).toBe(
-        room.scenes.length,
-      );
-      const materialIds = materialsForRoom(room).map((material) => material.id);
-      expect(new Set(materialIds).size).toBe(materialIds.length);
+      const ids = materialsForRoom(room).map((m) => m.id);
+      expect(ids).toEqual(room.materials);
+      expect(new Set(ids).size).toBe(ids.length);
     }
-    expect(primaryRoom.scenes.map((scene) => scene.renderer)).toEqual([
-      "childrens-house-overview",
-      "practical-life-corner",
-      "sensorial-corner",
-      "language-corner",
-      "mathematics-corner",
-      "culture-corner",
-      "art-studio",
-      "grace-courtesy-space",
-    ]);
     expect(
       materialsForRoom(primaryRoom).some(
         (material) => material.area === "Mathematics",

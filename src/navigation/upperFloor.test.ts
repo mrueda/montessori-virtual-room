@@ -5,12 +5,26 @@ import { upperFloor } from "../../walkthrough/interior/upperFloor";
 import {
   canStand,
   doorAhead,
-  exitDoors,
+  classroomExit,
+  doors,
   readReturn,
   saveReturn,
   upperRooms,
   type Pose,
 } from "../../walkthrough/school/layout";
+import { classroomThreshold, hallWidth } from "../../walkthrough/school/layout";
+import { stairs } from "../../walkthrough/school/stairs";
+import {
+  floor as height,
+  landing,
+  midHeight,
+  offset,
+  rise,
+  steps,
+  tread,
+  turn,
+  first,
+} from "../../walkthrough/school/stairLayout";
 import { viewpoints } from "../../walkthrough/tour/viewpoints";
 
 // Keep the room builder, colliders and click targets real. Only skip texture
@@ -69,7 +83,7 @@ function cameraAt({ x, z, yaw, pitch }: Pose, aspect: number) {
 }
 
 describe("adolescent upper floor", () => {
-  it("keeps all section arrivals, the water tour and both exits connected to the entry", () => {
+  it("keeps all section arrivals, the water tour and the exit connected to the entry", () => {
     const reachable = pathsFromEntrance();
     expect(clear(0, 3.54)).toBe(true);
     for (const {
@@ -79,11 +93,25 @@ describe("adolescent upper floor", () => {
       expect(clear(x, z), id).toBe(true);
       expect(reachable(x, z), id).toBe(true);
     }
-    for (const { id, x } of exitDoors) {
-      expect(reachable(x, 4.3), id).toBe(true);
-      expect(doorAhead("room", x, 4.3, 0, 0.1)).toBe(id);
-    }
+    const exit = classroomExit("12-18y");
+    expect(reachable(exit.x, 4.3)).toBe(true);
+    const openings = floor.hits.filter((hit) => hit.userData.hinge);
+    expect(openings).toHaveLength(1);
+    expect(openings[0].position.x).toBe(exit.x);
   });
+
+  it.each(doors)(
+    "connects only the visible exit in $age to its hall door",
+    ({ age, x, z }) => {
+      const exit = classroomExit(age);
+      expect(doorAhead("room", exit.x, 4.3, 0, 0.1, age)).toBe(exit.id);
+      expect(doorAhead("room", -exit.x, 4.3, 0, 0.1, age)).toBeUndefined();
+      expect(
+        doorAhead("hallway", Math.sign(x) * 2.1, z, Math.sign(x) * 0.1, 0, age),
+      ).toBe(age);
+      expect(exit.hinge).toBe(-Math.sign(x));
+    },
+  );
 
   it("allows entry from the lab without walking through the music room walls", () => {
     expect(clear(3.25, -3.45)).toBe(true);
@@ -92,7 +120,7 @@ describe("adolescent upper floor", () => {
     expect(canStand("room", [], 6, -4, "9-12y")).toBe(false);
   });
 
-  it("restores even the far corners of the upper floor after a trip to the overview", () => {
+  it("restores even the far corners of the upper floor after a trip to the 2D collection", () => {
     const stored = new Map<string, string>();
     vi.stubGlobal("sessionStorage", {
       getItem: (key: string) => stored.get(key) ?? null,
@@ -165,3 +193,54 @@ describe("adolescent upper floor", () => {
         }
   });
 });
+
+// Look straight down with a short ray. Two horizontal faces at the
+// walking level compete for the same depth when the camera moves.
+it.each([true, false])(
+  "every tread and the turn have a single walking surface (upstairs %s)",
+  (upstairs) => {
+    const scene = new T.Scene();
+    const space = buildSpace(scene, finishes);
+    const frames = vi.spyOn(space, "frame");
+    stairs(space, finishes, 0, upstairs);
+    const picture = frames.mock.calls.find((args) => args[5] === "pines")!;
+    const centre = picture[1] + (upstairs ? height : 0);
+    expect(centre - picture[4] / 2).toBeGreaterThan(midHeight + 0.984 + 0.25);
+    expect(centre + picture[4] / 2).toBeLessThan(4.6915 - 0.25);
+    space.finish();
+    scene.updateMatrixWorld(true);
+    const ray = new T.Raycaster(
+      new T.Vector3(),
+      new T.Vector3(0, -1, 0),
+      0,
+      0.12,
+    );
+    function check(u: number, y: number, v: number) {
+      if (upstairs)
+        ray.ray.origin.set(
+          offset - v,
+          y - height + 0.07,
+          classroomThreshold + u,
+        );
+      else ray.ray.origin.set(hallWidth + u, y + 0.07, offset + v);
+      const hits = ray
+        .intersectObjects(scene.children)
+        .filter((hit) => Math.abs(hit.distance - 0.07) < 0.001);
+      expect(hits.length, `surface at ${u}, ${v}`).toBe(1);
+    }
+    for (const dir of [-1, 1]) {
+      const base = dir === -1 ? 0 : midHeight;
+      for (let i = 0; i < steps - 1; i++) {
+        const along = (i + 0.42) * tread;
+        check(
+          dir === -1 ? first + along : turn - along,
+          base + (i + 1) * rise,
+          dir * offset + 0.055,
+        );
+      }
+    }
+    for (let i = 0; i < 8; i++)
+      for (const v of [-1.17, 0.14, 0.92])
+        check(turn + ((i + 0.42) * landing) / 8, midHeight, v);
+  },
+);

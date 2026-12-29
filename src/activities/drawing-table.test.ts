@@ -174,10 +174,7 @@ it("provides independent demonstrations that end with valid material state", () 
   check(metalDefinition);
   check(tableDefinition);
 });
-it("restores access to Art and Courtesy while counting shared materials once", () => {
-  expect(primaryRoom.scenes.map((s) => s.renderer)).toEqual(
-    expect.arrayContaining(["art-studio", "grace-courtesy-space"]),
-  );
+it("keeps the drawing and table materials on the right shelves", () => {
   const primary = materialsForRoom(primaryRoom).map((m) => m.id);
   expect(primary.filter((id) => id === "metal-insets")).toHaveLength(1);
   expect(primary.filter((id) => id === "table-setting")).toHaveLength(1);

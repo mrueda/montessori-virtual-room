@@ -1,3 +1,4 @@
+import { materialVersion } from "../shared/materialSession";
 import type {
   ActivityDefinition,
   ActivityViewProps,
@@ -208,8 +209,7 @@ function View({ state, dispatch, guidance }: ActivityViewProps<State, Action>) {
   );
 }
 const definition: ActivityDefinition<State, Action> = {
-  id: "checkerboard",
-  version: 1,
+  ...materialVersion("checkerboard"),
   requiredAssets: [],
   initialState,
   reduce,

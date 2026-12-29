@@ -17,6 +17,25 @@ test("meet the assistant at the entrance and go inside through the double doors"
 }, info) => {
   test.setTimeout(90_000);
   const touch = info.project.use.hasTouch;
+  // Listen to starts in the actual Web Audio graph. The generated noise
+  // bed for steps and fabric is looped. Door recordings are one-shots.
+  const played: number[] = [];
+  await page.exposeFunction("recordCue", (duration: number) =>
+    played.push(duration),
+  );
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (!this.loop && this.buffer) {
+        const scope = window as Window &
+          typeof globalThis & {
+            recordCue: (duration: number) => void;
+          };
+        scope.recordCue(this.buffer.duration);
+      }
+      return start.apply(this, args);
+    };
+  });
   const press = async (name: string) => {
     const button = page.getByRole("button", { name, exact: true });
     if (touch) await button.tap();
@@ -41,6 +60,14 @@ test("meet the assistant at the entrance and go inside through the double doors"
   if (!touch) await page.emulateMedia({ reducedMotion: "no-preference" });
   await press("Enter school");
   await arrive(page, "hallway");
+  if (!touch) {
+    // The heavier entrance close is the last recording. A busy GPU can
+    // skip a handle frame, but closing must always be heard once.
+    await expect
+      .poll(() => played.filter((seconds) => seconds > 0.84))
+      .toHaveLength(1);
+    expect(played.some((seconds) => seconds < 0.8)).toBe(true);
+  } else expect(played).toHaveLength(0);
   const hallway = page.url();
   expect(new URL(hallway).searchParams.get("place")).toBe("hallway");
   await press("School map");
@@ -52,6 +79,9 @@ test("meet the assistant at the entrance and go inside through the double doors"
   await page.goBack();
   await arrive(page, "hallway");
   await expect(page).toHaveURL(hallway);
+  expect(played.filter((seconds) => seconds > 0.84)).toHaveLength(
+    touch ? 0 : 1,
+  );
 });
 
 test("walk straight up the path and through the front door with the keyboard", async ({

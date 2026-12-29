@@ -112,8 +112,8 @@ export function grounds(space: Space, finishes: Finishes) {
   // Individually shaded blades show the scale of the ground at close range.
   const positions: number[] = [],
     colors: number[] = [];
-  const base = new T.Color("#648239"),
-    tip = new T.Color("#bdce77");
+  const base = new T.Color("#4b712f"),
+    tip = new T.Color("#a5bf64");
   for (let n = 0; n < 5800; n++) {
     const x = rand() * 33 - 16.5,
       z = -14.58 - rand() * 18.76;

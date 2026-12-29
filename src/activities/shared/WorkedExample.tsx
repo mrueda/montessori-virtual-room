@@ -1,16 +1,12 @@
-import type { ComponentType } from "react";
-import type { ActivityViewProps } from "../../domain/activity";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ActivityDefinition } from "../../domain/activity";
 import useStepNarration from "./useStepNarration";
 export default function WorkedExample<S, A>({
   definition,
   onClose,
-  View: ExampleView,
 }: {
   definition: ActivityDefinition<S, A>;
   onClose: () => void;
-  View?: ComponentType<ActivityViewProps<S, A>>;
 }) {
   const steps = useMemo(() => definition.example!(), [definition]);
   const [index, setIndex] = useState(0),
@@ -40,7 +36,7 @@ export default function WorkedExample<S, A>({
   useEffect(() => {
     if (index === steps.length - 1) setPlaying(false);
   }, [index, steps.length]);
-  const View = ExampleView ?? definition.View;
+  const View = definition.View;
   return (
     <section className="worked-example" aria-label="Moving example">
       <h2 ref={heading} tabIndex={-1}>
@@ -112,7 +108,12 @@ export default function WorkedExample<S, A>({
         {steps[index].caption}
       </p>
       <div inert className="example-surface">
-        <View state={steps[index].state} dispatch={() => {}} guidance={false} />
+        <View
+          demonstrating
+          state={steps[index].state}
+          dispatch={() => {}}
+          guidance={false}
+        />
       </div>
     </section>
   );

@@ -1,5 +1,7 @@
+import { materialVersion } from "../shared/materialSession";
+import { movementExample } from "../shared/example";
+import { movements } from "../../content/en/movements";
 import { transferCheck } from "../shared/checkWork";
-import { lazy } from "react";
 import type {
   ActivityDefinition,
   ActivityViewProps,
@@ -8,42 +10,6 @@ import type { TransferState, TransferAction } from "./model";
 import { initialState, reduce, isComplete } from "./model";
 import { activityContent } from "../../content/en/activities";
 const copy = activityContent.transferring;
-export function TransferControls({
-  state,
-  dispatch,
-}: {
-  state: TransferState;
-  dispatch: (a: TransferAction) => void;
-}) {
-  return (
-    <div className="spatial-controls">
-      <div className="compact-choices">
-        {state.bowls.map((b, id) => (
-          <button
-            key={id}
-            className="material-choice"
-            aria-pressed={state.selected === id}
-            onClick={() => dispatch({ type: "select", id })}
-          >
-            Object {id + 1} · {b}
-          </button>
-        ))}
-      </div>
-      <div className="spatial-actions">
-        {(["left", "right"] as const).map((bowl) => (
-          <button
-            key={bowl}
-            className="secondary-button"
-            disabled={state.selected === null}
-            onClick={() => dispatch({ type: "place", bowl })}
-          >
-            Place in {bowl} bowl
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
 function View({
   state,
   dispatch,
@@ -94,19 +60,24 @@ function View({
   );
 }
 const definition: ActivityDefinition<TransferState, TransferAction> = {
-  id: "transferring",
-  version: 1,
+  ...materialVersion("transferring"),
   requiredAssets: [],
-  demonstration: () =>
-    import("../../content/demonstrations").then(
-      (m) => m.demonstrations["transferring"],
-    ),
+  example: movementExample(initialState, reduce, (step) => {
+    const c = movements.transferring;
+    step(c.choose, { type: "select", id: 0 });
+    step(c.start, { type: "place", bowl: "right" });
+    for (let id = 1; id < 6; id++)
+      step(
+        id === 5 ? c.finish : c.next,
+        { type: "select", id },
+        { type: "place", bowl: "right" },
+      );
+  }),
   initialState,
   reduce,
   isComplete,
   checkWork: transferCheck,
   guidance: copy.guidance,
   View,
-  View3D: lazy(() => import("./View3D")),
 };
 export default definition;

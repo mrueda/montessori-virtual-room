@@ -9,10 +9,7 @@ export type Portal =
   | "front-door"
   | "front-exit"
   | "guide"
-  | "ella"
-  | "clara"
-  | "exit-left"
-  | "exit-right"
+  | "exit"
   | "yard"
   | "hallway"
   | AvailableAgeGroup;
@@ -31,10 +28,6 @@ export const pairs = [
 export const hallWidth = 2.55; // Centre line to wall
 export const threshold = -8.5;
 export const classroomThreshold = 4.8;
-export const exitDoors = [
-  { id: "exit-left", x: -2.34 },
-  { id: "exit-right", x: 2.42 },
-] as const;
 export const doors = pairs.flatMap((pair, row) =>
   pair.map((age, column) => ({
     age,
@@ -44,6 +37,16 @@ export const doors = pairs.flatMap((pair, row) =>
     ages: rooms[age].ageLabel,
   })),
 );
+// Local +X faces the latch on the east side of the hallway and the
+// hinge on its west side. Keep a single threshold for the room and tour.
+export function classroomExit(age: AvailableAgeGroup) {
+  const door = doors.find((item) => item.age === age)!;
+  return {
+    id: "exit" as const,
+    x: age === "12-18y" ? -2.34 : 2.42,
+    hinge: -Math.sign(door.x),
+  };
+}
 export function zone(z: number): "hallway" | "yard" {
   return z < threshold ? "yard" : "hallway";
 }
@@ -95,12 +98,13 @@ export function doorAhead(
   z: number,
   dx: number,
   dz: number,
+  age: AvailableAgeGroup,
 ): Portal | undefined {
   if (place === "entrance") {
     if (dz < 0 && z + dz <= 8.95 && Math.abs(x) < 1.24) return "front-door";
   } else if (place === "room") {
-    if (dz > 0 && z + dz >= 4.37)
-      return exitDoors.find((door) => Math.abs(x - door.x) < 0.51)?.id;
+    const door = classroomExit(age);
+    if (dz > 0 && z + dz >= 4.37 && Math.abs(x - door.x) < 0.51) return door.id;
   } else if (dz > 0 && z + dz >= 8.05 && Math.abs(x) < 1.24) {
     return "front-exit";
   } else if (
@@ -150,7 +154,7 @@ export function readReturn(
 // Looking north through the doors, the first few metres of paving stay
 // clear. The arrival points are also the recenter positions.
 export function arrival(place: Exclude<Place, "room">): Pose {
-  if (place === "entrance") return { x: 0, z: 20.5, yaw: 0, pitch: -0.01 };
+  if (place === "entrance") return { x: 0, z: 21.9, yaw: 0, pitch: 0.089 };
   return { x: 0, z: place === "yard" ? -10.45 : 7.65, yaw: 0, pitch: -0.095 };
 }
 export function leavingRoom(age: AvailableAgeGroup): Pose {
