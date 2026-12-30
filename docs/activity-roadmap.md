@@ -1,6 +1,6 @@
 # Twenty activities: release scope and future work
 
-The first-release scope is 20 unique activities in total. The earlier target of 50 is deferred. Prioritize polish, Montessori accuracy, clear guidance, and educator feedback before expanding the library. The six environments are Nido (0–18 months), Toddler (18 months–3 years), Children’s House (3–6), Lower Elementary (6–9), Upper Elementary (9–12), and Adolescents (12–18). Shared activities count once; not every environment requires an interactive exercise.
+The first-release scope is 20 unique activities in total. The earlier target of 50 is deferred. Prioritize polish, Montessori accuracy, clear guidance, and educator feedback before expanding the library. The six environments are Nido (0–18 months), Infant Community (18 months–3 years), Children’s House (3–6), Lower Elementary (6–9), Upper Elementary (9–12), and Adolescents (12–18). Shared activities count once; not every environment requires an interactive exercise.
 
 ## Current audit checkpoint
 

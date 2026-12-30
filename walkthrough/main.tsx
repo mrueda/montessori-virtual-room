@@ -1,3 +1,4 @@
+import { GardenMeal } from "./school/GardenMeal";
 import {
   presentations,
   presentationFor,
@@ -784,6 +785,34 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
         ref={overlay}
         key={approach ? "entrance" : campus ? "campus" : age}
       >
+        {campus && !approach && (
+          <>
+            <button
+              className="marker featured doorway"
+              hidden
+              data-anchor="kitchen-door"
+              onClick={() => api.current?.kitchenDoor()}
+            >
+              <span className="dot" />
+              <span className="label">
+                {snapshot.inKitchen ? "Exit kitchen" : "Enter kitchen"}
+                <ChevronRight />
+              </span>
+            </button>
+            <button
+              className="marker featured doorway"
+              hidden
+              data-anchor="salad"
+              onClick={() => api.current?.meal("start")}
+            >
+              <span className="dot" />
+              <span className="label">
+                Make salad
+                <ChevronRight />
+              </span>
+            </button>
+          </>
+        )}
         <DoorMarkers
           age={age}
           campus={campus}
@@ -1062,8 +1091,15 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
           )}
         </Suspense>
       )}
+      {snapshot.meal !== undefined && (
+        <GardenMeal
+          step={snapshot.meal}
+          act={(cmd) => api.current?.meal(cmd)}
+        />
+      )}
       <header
         hidden={
+          snapshot.meal !== undefined ||
           presenting ||
           view === "irrigation" ||
           view === "planting" ||
@@ -1235,195 +1271,209 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
           </a>
         </div>
       </header>
-      {room && !inspecting && !tour && !presenting && !visitor && (
-        <>
-          <div
-            className="turn-controls"
-            role="group"
-            aria-label="Move around the room"
-          >
-            <WalkButton
-              direction={1}
-              hold={(d) => api.current?.hold(d)}
-              step={() => api.current?.step(1)}
+      {room &&
+        snapshot.meal === undefined &&
+        !inspecting &&
+        !tour &&
+        !presenting &&
+        !visitor && (
+          <>
+            <div
+              className="turn-controls"
+              role="group"
+              aria-label="Move around the room"
             >
-              <ChevronUp />
-            </WalkButton>
-            <button
-              className="glass"
-              aria-label="Turn left"
-              title="Turn left"
-              onClick={() => api.current?.turn(-1)}
-            >
-              <ChevronLeft />
-            </button>
-            <button
-              className="glass"
-              aria-label="Turn right"
-              title="Turn right"
-              onClick={() => api.current?.turn(1)}
-            >
-              <ChevronRight />
-            </button>
-            <WalkButton
-              direction={-1}
-              hold={(d) => api.current?.hold(d)}
-              step={() => api.current?.step(-1)}
-            >
-              <ChevronDown />
-            </WalkButton>
-          </div>
-          <div className="visit-tools glass">
-            <button
-              ref={toursButton}
-              aria-label="Guided tours"
-              onClick={() => {
-                if (approach) greet("guide");
-                else setTour("menu");
-              }}
-            >
-              <Headphones />
-              Guided tours
-            </button>
-            {bookmark && !approach && (
-              <div className="tour-return">
-                {canResume && (
+              <WalkButton
+                direction={1}
+                hold={(d) => api.current?.hold(d)}
+                step={() => api.current?.step(1)}
+              >
+                <ChevronUp />
+              </WalkButton>
+              <button
+                className="glass"
+                aria-label="Turn left"
+                title="Turn left"
+                onClick={() => api.current?.turn(-1)}
+              >
+                <ChevronLeft />
+              </button>
+              <button
+                className="glass"
+                aria-label="Turn right"
+                title="Turn right"
+                onClick={() => api.current?.turn(1)}
+              >
+                <ChevronRight />
+              </button>
+              <WalkButton
+                direction={-1}
+                hold={(d) => api.current?.hold(d)}
+                step={() => api.current?.step(-1)}
+              >
+                <ChevronDown />
+              </WalkButton>
+            </div>
+            <div className="visit-tools glass">
+              <button
+                ref={toursButton}
+                aria-label="Guided tours"
+                onClick={() => {
+                  if (approach) greet("guide");
+                  else setTour("menu");
+                }}
+              >
+                <Headphones />
+                Guided tours
+              </button>
+              {bookmark && !approach && (
+                <div className="tour-return">
+                  {canResume && (
+                    <button
+                      disabled={changing}
+                      title={"Resume tour in " + name}
+                      onClick={() => setTour("resume")}
+                    >
+                      <Footprints /> Resume tour
+                    </button>
+                  )}
                   <button
                     disabled={changing}
-                    title={"Resume tour in " + name}
-                    onClick={() => setTour("resume")}
-                  >
-                    <Footprints /> Resume tour
-                  </button>
-                )}
-                <button
-                  disabled={changing}
-                  title={bookmark.finished ? "Retake tour" : "Restart tour"}
-                  aria-label={
-                    bookmark.finished ? "Retake tour" : "Restart tour"
-                  }
-                  onClick={() => setTour("walk")}
-                >
-                  <RotateCcw /> {bookmark.finished && "Retake tour"}
-                </button>
-              </div>
-            )}
-            {!campus && (
-              <button
-                className="watch-guide"
-                onClick={() => startLesson(roomLessons[age], true)}
-              >
-                <Play />
-                Watch a lesson
-              </button>
-            )}
-            {adolescent && (
-              <label className="age-picker floor-picker">
-                <Compass /> Sections
-                <select
-                  aria-label="Explore the upper floor"
-                  value=""
-                  onChange={(event) => {
-                    const area = upperRooms.find(
-                      (item) => item.name === event.target.value,
-                    );
-                    if (area) {
-                      history.replaceState(
-                        { pose: area.pose },
-                        "",
-                        schoolUrl({ age, place: "room" }) +
-                          "&section=" +
-                          area.id,
-                      );
-                      api.current?.focus(area.pose);
+                    title={bookmark.finished ? "Retake tour" : "Restart tour"}
+                    aria-label={
+                      bookmark.finished ? "Retake tour" : "Restart tour"
                     }
-                    event.target.blur();
-                  }}
+                    onClick={() => setTour("walk")}
+                  >
+                    <RotateCcw /> {bookmark.finished && "Retake tour"}
+                  </button>
+                </div>
+              )}
+              {!campus && (
+                <button
+                  className="watch-guide"
+                  onClick={() => startLesson(roomLessons[age], true)}
                 >
-                  <option value="" disabled>
-                    Upper floor
-                  </option>
-                  {upperRooms.map((area) => (
-                    <option key={area.name}>{area.name}</option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {place === "yard" && (
-              <>
-                <button ref={animalButton} onClick={() => visit("rabbits")}>
-                  <Rabbit />
-                  Rabbit care
+                  <Play />
+                  Watch a lesson
                 </button>
-                <button ref={plantButton} onClick={() => visit("planting")}>
-                  <Sprout />
-                  Planting
-                </button>
-              </>
-            )}
-            {place === "yard" && (
-              <button
-                ref={harvestButton}
-                aria-label="Rain harvest"
-                onClick={() => visit("rainwater")}
-              >
-                <Trees />
-                Rain harvest
-              </button>
-            )}
-          </div>
-          <div className="walk glass">
-            <button
-              className="mobile-help"
-              aria-label="How to explore"
-              onClick={() => setHelp(true)}
-            >
-              <CircleHelp />
-            </button>
-            <button
-              className="passage-link"
-              onClick={() =>
-                approach
-                  ? api.current?.interact("front-door")
-                  : !campus
-                    ? api.current?.interact("exit")
-                    : visit(place === "hallway" ? "yard" : "hallway")
-              }
-            >
-              {place === "hallway" ? (
+              )}
+              {adolescent && (
+                <label className="age-picker floor-picker">
+                  <Compass /> Sections
+                  <select
+                    aria-label="Explore the upper floor"
+                    value=""
+                    onChange={(event) => {
+                      const area = upperRooms.find(
+                        (item) => item.name === event.target.value,
+                      );
+                      if (area) {
+                        history.replaceState(
+                          { pose: area.pose },
+                          "",
+                          schoolUrl({ age, place: "room" }) +
+                            "&section=" +
+                            area.id,
+                        );
+                        api.current?.focus(area.pose);
+                      }
+                      event.target.blur();
+                    }}
+                  >
+                    <option value="" disabled>
+                      Upper floor
+                    </option>
+                    {upperRooms.map((area) => (
+                      <option key={area.name}>{area.name}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {place === "yard" && (
                 <>
-                  <Trees />
-                  Schoolyard
-                </>
-              ) : (
-                <>
-                  <DoorOpen />
-                  Hallway
+                  {snapshot.inKitchen ? (
+                    <button onClick={() => api.current?.meal("start")}>
+                      <Sprout /> Garden salad
+                    </button>
+                  ) : (
+                    <button onClick={() => api.current?.kitchenDoor()}>
+                      <DoorOpen /> Kitchen
+                    </button>
+                  )}
+                  <button ref={animalButton} onClick={() => visit("rabbits")}>
+                    <Rabbit />
+                    Rabbit care
+                  </button>
+                  <button ref={plantButton} onClick={() => visit("planting")}>
+                    <Sprout />
+                    Planting
+                  </button>
                 </>
               )}
-            </button>
-            <a
-              className="parents-link"
-              href={base + "#/parents?age=" + age}
-              onClick={() => depart()}
-              aria-label="Parent guide"
-            >
-              <BookOpen />
-              <span>Parent guide</span>
-            </a>
-            <button className="primary" onClick={() => setLibrary(true)}>
-              {campus ? <Map /> : <Library size={18} />}
-              {campus
-                ? "School map"
-                : adolescent
-                  ? "Projects"
-                  : selection.length
-                    ? "Materials"
-                    : "Room guide"}
-            </button>
-          </div>
-        </>
-      )}
+              {place === "yard" && (
+                <button
+                  ref={harvestButton}
+                  aria-label="Rain harvest"
+                  onClick={() => visit("rainwater")}
+                >
+                  <Trees />
+                  Rain harvest
+                </button>
+              )}
+            </div>
+            <div className="walk glass">
+              <button
+                className="mobile-help"
+                aria-label="How to explore"
+                onClick={() => setHelp(true)}
+              >
+                <CircleHelp />
+              </button>
+              <button
+                className="passage-link"
+                onClick={() =>
+                  approach
+                    ? api.current?.interact("front-door")
+                    : !campus
+                      ? api.current?.interact("exit")
+                      : visit(place === "hallway" ? "yard" : "hallway")
+                }
+              >
+                {place === "hallway" ? (
+                  <>
+                    <Trees />
+                    Schoolyard
+                  </>
+                ) : (
+                  <>
+                    <DoorOpen />
+                    Hallway
+                  </>
+                )}
+              </button>
+              <a
+                className="parents-link"
+                href={base + "#/parents?age=" + age}
+                onClick={() => depart()}
+                aria-label="Parent guide"
+              >
+                <BookOpen />
+                <span>Parent guide</span>
+              </a>
+              <button className="primary" onClick={() => setLibrary(true)}>
+                {campus ? <Map /> : <Library size={18} />}
+                {campus
+                  ? "School map"
+                  : adolescent
+                    ? "Projects"
+                    : selection.length
+                      ? "Materials"
+                      : "Room guide"}
+              </button>
+            </div>
+          </>
+        )}
       {(shelf || inspecting) && (
         <section
           className="inspector glass"

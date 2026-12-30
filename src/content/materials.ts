@@ -191,7 +191,7 @@ export const primaryRoom: RoomDefinition = {
 };
 export const toddlerRoom: RoomDefinition = {
   id: "toddler-community",
-  name: "The Toddler Community",
+  name: "The Infant Community",
   ageLabel: "18 months–3 years",
   ageGroup: "18m-3y",
   introduction:

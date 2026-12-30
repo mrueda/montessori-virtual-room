@@ -17,9 +17,13 @@ const cedar = "#af7649",
   green = "#355849",
   dark = "#543322";
 
-// Look over the sill of the clear observation panel. Frame both rabbits
+// Look over the sill of the front fence. Frame both rabbits
 // in the space beside the controls, or above them on a narrow phone.
-export function rabbitView(w: number, h: number): Pose & { eyeHeight: number } {
+export function rabbitView(
+  w: number,
+  h: number,
+  care = false,
+): Pose & { eyeHeight: number } {
   // Keep this aligned with the two orientations in FieldPanel. The room
   // camera uses a taller vertical lens only in strict portrait mode.
   const stacked = w <= h;
@@ -28,6 +32,17 @@ export function rabbitView(w: number, h: number): Pose & { eyeHeight: number } {
     : w <= 730
       ? Math.min(374, 0.54 * w)
       : Math.min(386, 0.46 * w);
+  if (care) {
+    // Leave room for the outward swing on the right, beside the care panel.
+    const distance = Math.max(2.95, (3.85 * h) / (w - panel));
+    return {
+      x: centre + 1.24,
+      z: front + distance,
+      yaw: Math.atan2(0.47 * panel, h) - Math.atan2(0.47, distance),
+      pitch: -0.31 - (stacked ? 0.32 : 0),
+      eyeHeight: 0.66 + distance * 0.32,
+    };
+  }
   const distance = Math.max(
     stacked ? 1.99 : 1.4,
     ((stacked ? 1.27 : 1.71) * h) / (w - panel),
@@ -47,8 +62,7 @@ export function rabbitView(w: number, h: number): Pose & { eyeHeight: number } {
 
 export type RabbitCare = Care;
 
-// A faded timber frame, mesh roof and a clear panel at the observation
-// point. Texture filtering keeps the fine wire quiet from across the yard.
+// Texture filtering keeps the fine wire quiet from across the yard.
 function wire() {
   return paint(128, 128, (c) => {
     c.fillStyle = "#262d27";
@@ -81,7 +95,10 @@ function nameplate() {
   });
 }
 
-function fence({ box, board, mesh, contact }: Space, finishes: Finishes) {
+function fence(
+  { box, board, mesh, contact, scene }: Space,
+  finishes: Finishes,
+) {
   const { wood } = finishes;
   const mid = front - depth / 2,
     half = width / 2;
@@ -109,7 +126,6 @@ function fence({ box, board, mesh, contact }: Space, finishes: Finishes) {
     const x = centre + s * half,
       z = mid + (s * depth) / 2;
     panel(x, 0.79, mid, depth, 1.7).rotation.y = Math.PI / 2;
-    panel(centre + s * 1.52, 0.79, front, 1.16, 1.7);
     for (const [h, t] of [
       [0.035, 0.155],
       [height, 0.12],
@@ -140,25 +156,43 @@ function fence({ box, board, mesh, contact }: Space, finishes: Finishes) {
       box(x, y, mid, 0.065, 0.052, depth, honey, wood);
   }
   panel(centre, 0.79, front - depth, width, 1.7);
-  panel(centre, 1.42, front, 1.86, 0.48);
+  panel(centre - 0.58, 0.79, front, width - 1.16, 1.7);
+  panel(centre + 1.52, 1.42, front, 1.16, 0.48);
   for (const z of [front - depth, front])
     box(centre, 1.19, z, width, 0.064, 0.08, honey, wood);
-  // The keeper's gate opens on the path side. Keep its brace behind the
-  // latch and the observation pane unobstructed at a child's eye level.
-  box(
+
+  // The right-hand hinges sit just outside the post so the frame clears it.
+  const gate = new T.Group();
+  gate.position.set(centre + 2.045, 0, front + 0.065);
+  scene.add(gate);
+  gate.attach(panel(centre + 1.52, 0.65, front, 1.04, 1.0));
+  for (const x of [1.035, 2.005])
+    gate.attach(
+      board(centre + x, 0.635, front + 0.02, 0.07, 1.02, 0.067, cedar),
+    );
+  for (const y of [0.16, 1.11])
+    gate.attach(board(centre + 1.52, y, front + 0.02, 0.9, 0.07, 0.067, honey));
+  const brace = board(
     centre + 1.52,
-    0.642,
-    front + 0.066,
-    1.34,
+    0.635,
+    front + 0.033,
+    1.25,
     0.073,
     0.043,
     cedar,
-    wood,
-  ).rotation.z = 0.76;
+  );
+  brace.rotation.z = 0.775;
+  gate.attach(brace);
   for (const y of [0.23, 1.1])
-    board(centre + 1.955, y, front + 0.066, 0.32, 0.067, 0.036, "#343530");
-  board(centre + 1.012, 0.936, front + 0.081, 0.25, 0.081, 0.044, "#524a3d");
-  board(centre + 1.052, 0.953, front + 0.11, 0.188, 0.025, 0.02, "#c79c4f");
+    gate.attach(
+      board(centre + 1.915, y, front + 0.066, 0.26, 0.067, 0.036, "#343530"),
+    );
+  gate.attach(
+    board(centre + 1.085, 0.936, front + 0.081, 0.18, 0.081, 0.044, "#524a3d"),
+  );
+  gate.attach(
+    board(centre + 1.052, 0.953, front + 0.11, 0.188, 0.025, 0.02, "#c79c4f"),
+  );
   // Painted identification board above the viewing pane.
   board(centre, 1.426, front + 0.021, 1.25, 0.284, 0.056, green);
   const plaque = mesh(
@@ -171,20 +205,7 @@ function fence({ box, board, mesh, contact }: Space, finishes: Finishes) {
     front + 0.051,
   );
   plaque.castShadow = false;
-  const glass = mesh(
-    new T.PlaneGeometry(1.81, 1.08),
-    new T.MeshBasicMaterial({
-      color: "#bcf1ff",
-      transparent: true,
-      opacity: 0.024,
-      side: T.DoubleSide,
-      depthWrite: false,
-    }),
-    centre,
-    0.64,
-    front,
-  );
-  glass.castShadow = false;
+  return gate;
 }
 
 function shelter(
@@ -509,7 +530,10 @@ export function rabbitRun(space: Space, finishes: Finishes) {
     depth,
   );
   space.block(centre, front - depth * 0.5, width, depth);
-  fence(space, finishes);
+  const gate = fence(space, finishes);
+  let progress = 0;
+  let target = 0;
+  let lastFrame = 0;
   shelter(space, finishes);
   // Willow tunnel, open at both ends. Spaced rods catch a little light
   // through the arch while leaving a clear path to the shelter.
@@ -541,7 +565,12 @@ export function rabbitRun(space: Space, finishes: Finishes) {
   space.contact(tunnelX, floor, tunnelZ, 1.18, 1.52);
   const stock = supplies(space, finishes);
   let freshHay = true;
+  let approaching = false;
+  let travel = 0;
+  let lastHop = 0;
   function care(state: Care) {
+    target = state.gateOpen ? 1 : 0;
+    approaching = !!state.gateOpen && !!state.nearGate;
     freshHay = state.hay;
     stock(state);
   }
@@ -550,6 +579,30 @@ export function rabbitRun(space: Space, finishes: Finishes) {
   const dutch = rabbit(space, finishes, centre, front, floor, true);
   const projected = new T.Vector3();
   return {
+    get visitingGate() {
+      return approaching || travel > 0;
+    },
+    visitGate(time: number, seconds: number, instant: boolean) {
+      const end = approaching ? 3.48 : 0;
+      const dt = instant ? 3.48 : lastHop ? (time - lastHop) / 1000 : 0;
+      travel += T.MathUtils.clamp(end - travel, -dt, dt);
+      chestnut(seconds, freshHay, travel, !approaching);
+      dutch(seconds, freshHay, travel, !approaching);
+      lastHop = travel === end ? 0 : time;
+      return travel !== end;
+    },
+    proximity(position: T.Vector3) {
+      const distance = Math.hypot(position.x - centre, position.z - front);
+      return 1 - T.MathUtils.smoothstep(distance, 4, 20);
+    },
+    swing(time: number, reduced: boolean) {
+      if (progress === target) return false;
+      const step = reduced ? 1 : lastFrame ? (time - lastFrame) / 650 : 0;
+      progress += T.MathUtils.clamp(target - progress, -step, step);
+      gate.rotation.y = T.MathUtils.smoothstep(progress, 0, 1) * 1.63;
+      lastFrame = progress === target ? 0 : time;
+      return progress !== target;
+    },
     animate(time: number, camera: T.PerspectiveCamera) {
       if (camera.position.distanceToSquared(hit.position) > 49) return 0;
       projected.set(centre, 0.18, front - 0.78).project(camera);

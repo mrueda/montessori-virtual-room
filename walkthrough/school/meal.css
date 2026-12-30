@@ -1,0 +1,69 @@
+.garden-meal {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(8px, 2.4vh, 24px) 10px;
+  pointer-events: auto;
+}
+.garden-meal .meal-heading,
+.garden-meal .meal-card {
+  background: #fffcf1fa;
+  color: #214538;
+  box-shadow: 0 6px 28px #10201526;
+  border: 1px solid #fff9;
+  border-radius: 22px;
+}
+.garden-meal .meal-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 3px 4px 3px 18px;
+  font-weight: 700;
+}
+.meal-heading progress {
+  width: clamp(55px, 14vw, 150px);
+  height: 10px;
+  accent-color: #447450;
+}
+.garden-meal .meal-card {
+  text-align: center;
+  padding: 14px 20px;
+  max-width: min(100%, 720px);
+}
+.garden-meal strong {
+  font:
+    600 clamp(17px, 2.5vw, 23px) Georgia,
+    serif;
+}
+.meal-choices {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 11px;
+}
+.meal-choices button {
+  background: #245541;
+  color: white;
+  padding: 8px 18px;
+  font-weight: 600;
+}
+.meal-choices button:hover,
+.meal-choices button:focus-visible {
+  background: #447450;
+}
+@media (max-width: 600px), (max-height: 520px) {
+  .garden-meal .meal-card {
+    padding: 9px;
+  }
+  .meal-choices button {
+    font-size: 14px;
+    padding: 6px 10px;
+  }
+  .meal-choices {
+    margin-top: 5px;
+  }
+}

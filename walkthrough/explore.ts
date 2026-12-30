@@ -1,3 +1,4 @@
+import { served, settings, finished } from "./school/kitchen";
 import { isProject } from "../src/content/en/community";
 import { actors } from "./people/cast";
 import { workHand, type Touch } from "./people/workHand";
@@ -66,8 +67,10 @@ export type View =
   | "rabbits"
   | "planting"
   | "prepare";
-type Marker = PointId | number | "place" | "carry";
+type Marker = "kitchen-door" | "salad" | PointId | number | "place" | "carry";
 export type Snapshot = {
+  inKitchen?: boolean;
+  meal?: number;
   bench: BenchStatus | null;
   table: TableStatus | null;
   view: View;
@@ -282,7 +285,7 @@ export function enterRoom(
     )
       player = starting();
     player.eye.y = starting().eye.y;
-    if (campus && !approach) location = zone(player.eye.z);
+    if (campus && !approach) location = zone(player.eye.z, player.eye.x);
     savedRoom = copy(player);
     redraw();
     return location;
@@ -334,16 +337,18 @@ export function enterRoom(
     doorSound,
   );
   if (through) passage.closeBehind(through);
+  const food = "food" in environment ? environment.food : null;
   const rabbits = "rabbits" in environment ? environment.rabbits : null;
   // Keep the animals' own time. Resuming the tab, looking back at the run
   // or pressing play should continue a hop from the same point in its arc.
+  let gateView = false;
   let rabbitTime = 0;
   let rabbitFrame: number | undefined;
   let rabbitMotion: boolean | undefined;
   const bed = "gardenBed" in environment ? environment.gardenBed : null;
   function outdoorView(view: View) {
     if (view === "rabbits") {
-      const pose = rabbitView(w, h);
+      const pose = rabbitView(w, h, gateView);
       const visitor = at(pose);
       visitor.eye.y = pose.eyeHeight;
       return visitor;
@@ -360,8 +365,8 @@ export function enterRoom(
   const floor = new T.Plane(new V(0, 1, 0), 0);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const keys = new Set<string>();
-  // Retain a short tap until the camera has consumed its movement, even
-  // when keydown and keyup both arrive between animation frames.
+  const pendingKeys = new Set<string>();
+  // Only the on-screen step buttons queue timed movement.
   const taps = new Map<string, number>();
   const hitMap = new Map<Marker, T.Vector3>();
   const els = new Map<Marker, HTMLElement>();
@@ -682,6 +687,77 @@ export function enterRoom(
     } else set({ cycle: next });
     return false;
   }
+  function kitchenDoor() {
+    if (!food) return;
+    const inside = snapshot.inKitchen;
+    player = at({
+      x: 15,
+      z: inside ? -7.24 : -11.35,
+      yaw: inside ? 0 : Math.PI,
+      pitch: -0.12,
+    });
+    fly(
+      at({
+        x: 15,
+        z: inside ? -11.35 : -6.94,
+        yaw: inside ? 0 : Math.PI + 0.85,
+        pitch: -0.21,
+      }),
+      1200,
+    );
+  }
+  let mealReturn: Player;
+  let mealStep = 0;
+  function mealPose(step: number) {
+    const ratio = Math.max(1, h / w);
+    if (step < 2)
+      return facing(
+        new V(15, 1.56 + ratio * 0.39, -15.86 + 1.6 * ratio),
+        new V(15, 0.49, -15.86),
+      );
+    if (step < served) {
+      const x = step < 4 ? 12.23 : 13.63;
+      return facing(
+        new V(x, 1.51 + 0.24 * ratio, -5.78 + 0.98 * ratio),
+        new V(x, 1.035, -5.78),
+      );
+    }
+    const x =
+      step === finished
+        ? -8.7
+        : step < served + settings.length
+          ? -7.58
+          : -9.82;
+    if (step === finished)
+      return facing(new V(-8.7, 1.78, -10.03), new V(-8.7, 0.83, -12));
+    return facing(
+      new V(x, 1.24 + 0.14 * (ratio - 1), -11.35 + 0.19 * (ratio - 1)),
+      new V(x, 0.845, -11.99),
+    );
+  }
+  function meal(command: "start" | "next" | "close" | "again") {
+    if (!food) return;
+    if (command === "close") {
+      fly(
+        mealStep >= served
+          ? at({ x: -5.91, z: -12, yaw: -Math.PI / 2, pitch: -0.25 })
+          : mealReturn,
+        0,
+      );
+      set({ meal: undefined });
+      return;
+    }
+    if (snapshot.meal === undefined) mealReturn = copy(player);
+    if (command === "next") mealStep = Math.min(finished, mealStep + 1);
+    else if (command === "again" || mealStep === finished) mealStep = 0;
+    food.show(mealStep);
+    renderer.shadowMap.needsUpdate = true;
+    fly(
+      mealPose(mealStep),
+      command === "next" && [4, 13, 18].includes(mealStep) ? 650 : 0,
+    );
+    set({ meal: mealStep });
+  }
   function go(view: View) {
     if (snapshot.cycle) {
       preparation?.reset();
@@ -882,6 +958,7 @@ export function enterRoom(
         (member) =>
           member.id === id && member.place === location && member.ready,
       );
+    if (snapshot.inKitchen || snapshot.meal !== undefined) return false;
     if (approach) return id === "front-door";
     if (id === "rainwater" || id === "rabbits" || id === "planting")
       return location === "yard";
@@ -896,6 +973,18 @@ export function enterRoom(
     const mat =
       snapshot.view === "mat" && !snapshot.demo && !snapshot.inspecting;
     hitMap.clear();
+    const available =
+      room && snapshot.meal === undefined && location === "yard" && !flight;
+    positionMarker(
+      "kitchen-door",
+      new V(15, 1.32, -8.49),
+      available && (snapshot.inKitchen || player.eye.x > 5),
+    );
+    positionMarker(
+      "salad",
+      new V(13, 1.15, -5.78),
+      !!(available && snapshot.inKitchen),
+    );
     for (const hit of hits) {
       const id = hit.userData.id as PointId;
       const p = hit.position.clone();
@@ -976,6 +1065,7 @@ export function enterRoom(
   function clearMovement() {
     taps.clear();
     keys.clear();
+    pendingKeys.clear();
     walkTarget = null;
     walking.set(0, 0, 0);
   }
@@ -1060,16 +1150,20 @@ export function enterRoom(
       return;
     }
     if (snapshot.view !== "room") return;
-    const axis = (a: string, b: string) =>
-      Number(keys.has(a) || taps.has(a)) - Number(keys.has(b) || taps.has(b));
+    pendingKeys.clear();
     for (const remaining of taps.values()) dt = Math.min(dt, remaining);
-    player.yaw += axis("ArrowRight", "ArrowLeft") * dt * 1.52;
-    const f = Math.sign(axis("KeyW", "KeyS") + axis("ArrowUp", "ArrowDown"));
-    const r = axis("KeyD", "KeyA");
+    moveCamera(dt, (code) => keys.has(code) || taps.has(code));
     for (const [code, remaining] of taps) {
       if (remaining <= dt + 0.00001) taps.delete(code);
       else taps.set(code, remaining - dt);
     }
+  }
+  function moveCamera(dt: number, active: (code: string) => boolean) {
+    const axis = (a: string, b: string) =>
+      Number(active(a)) - Number(active(b));
+    player.yaw += axis("ArrowRight", "ArrowLeft") * dt * 1.52;
+    const f = Math.sign(axis("KeyW", "KeyS") + axis("ArrowUp", "ArrowDown"));
+    const r = axis("KeyD", "KeyA");
     if (walkTarget) {
       const v = walkTarget.clone().sub(player.eye);
       v.y = 0;
@@ -1144,9 +1238,19 @@ export function enterRoom(
     const steps = Math.max(1, Math.ceil(delta / 0.06));
     for (let i = 0; i < steps; i++) advance(t, delta / steps);
     if (!firstFrame && !fence && passage.draw(t)) redraw();
-    if (campus && !approach && !tourGuide && zone(player.eye.z) !== location) {
-      location = zone(player.eye.z);
+    if (
+      campus &&
+      !approach &&
+      !tourGuide &&
+      zone(player.eye.z, player.eye.x) !== location
+    ) {
+      location = zone(player.eye.z, player.eye.x);
       onCrossing(location);
+    }
+    if (food) {
+      food.slide(player.eye);
+      const inside = player.eye.x > 9.76 && player.eye.z > -8.5;
+      if (inside !== !!snapshot.inKitchen) set({ inKitchen: inside });
     }
     demonstration(t);
     const moving = updateWork(t) || updateCubes(t);
@@ -1267,6 +1371,9 @@ export function enterRoom(
     if (bench.draw(t, camera, w, h, parked, !!flight)) redraw();
     if (irrigation?.draw(t, reduced.matches)) redraw();
     const pour = snapshot.table?.pour;
+    school.audio?.rabbits(
+      !parked && rabbits ? rabbits.proximity(camera.position) : 0,
+    );
     school.audio?.flow(
       !parked && pour && pour.source > 0
         ? Math.max(0, (pour.tilt - 25) / 55)
@@ -1305,7 +1412,13 @@ export function enterRoom(
       const active = outdoors && !parked && !document.hidden;
       const breeze = atmosphere.animate(t, active && !reduced.matches);
       let animal = 0;
-      if (active && rabbits && (rabbitMotion ?? !reduced.matches)) {
+      const animateRabbits = rabbitMotion ?? !reduced.matches;
+      if (rabbits?.visitingGate) {
+        if (
+          rabbits.visitGate(t, rabbitTime * 0.001, !active || !animateRabbits)
+        )
+          redraw();
+      } else if (active && rabbits && animateRabbits) {
         if (rabbitFrame !== undefined)
           rabbitTime += Math.min(120, t - rabbitFrame);
         animal = rabbits.animate(rabbitTime, camera);
@@ -1315,6 +1428,7 @@ export function enterRoom(
         breeze && animal ? Math.min(breeze, animal) : breeze || animal;
       if (wait) breezeTimer = window.setTimeout(redraw, wait);
     }
+    if (rabbits?.swing(t, reduced.matches)) redraw();
     presentation?.draw(camera, t, w, h, reduced.matches);
     renderer.render(scene, camera);
     if (firstFrame) {
@@ -1367,6 +1481,10 @@ export function enterRoom(
     ) {
       flight = null;
       player = outdoorView(snapshot.view);
+    }
+    if (snapshot.meal !== undefined) {
+      flight = null;
+      player = mealPose(snapshot.meal);
     }
     if (snapshot.view === "bench") {
       flight = null;
@@ -1431,6 +1549,7 @@ export function enterRoom(
     redraw();
   }
   function scrollLook(e: WheelEvent) {
+    if (snapshot.meal !== undefined) return;
     if (
       snapshot.view !== "room" ||
       parked ||
@@ -1462,6 +1581,7 @@ export function enterRoom(
     draggedMarker = null;
   }
   function pointerDown(e: PointerEvent) {
+    if (snapshot.meal !== undefined) return;
     draggedMarker = null;
     if (
       snapshot.view === "table" ||
@@ -1676,7 +1796,16 @@ export function enterRoom(
     if (drag?.cube) animate();
     drag = null;
   }
+  function movementCode(e: KeyboardEvent) {
+    if (e.key.startsWith("Arrow")) return e.key;
+    if (e.code && e.code !== "Unidentified") return e.code;
+    return "Key" + e.key.toUpperCase();
+  }
   function handleKey(e: KeyboardEvent) {
+    if (snapshot.meal !== undefined) {
+      if (e.key === "Escape") meal("close");
+      return;
+    }
     if (
       e.ctrlKey ||
       e.altKey ||
@@ -1695,16 +1824,18 @@ export function enterRoom(
       return;
     }
     if (snapshot.inspecting) return;
-    const code = e.key.startsWith("Arrow") ? e.key : e.code;
+    const code = movementCode(e);
     if (
       snapshot.view === "room" &&
       /^(Key[WASD]|Arrow(Left|Right|Up|Down))$/.test(code)
     ) {
       e.preventDefault();
+      if (e.repeat || keys.has(code)) return;
       walkTarget = null;
       flight = null;
-      if (!keys.size && !taps.size) previous = 0;
-      if (!keys.has(code)) taps.set(code, (taps.get(code) ?? 0) + 0.105);
+      taps.clear();
+      if (!keys.size) previous = 0;
+      pendingKeys.add(code);
       keys.add(code);
       redraw();
     }
@@ -1731,8 +1862,23 @@ export function enterRoom(
     fly(to, clearPath(to) ? 900 : 0);
     if (move) animate(true);
   }
-  const up = (e: KeyboardEvent) =>
-    keys.delete(e.key.startsWith("Arrow") ? e.key : e.code);
+  function up(e: KeyboardEvent) {
+    const code = movementCode(e);
+    if (!keys.delete(code)) return;
+    // A quick tap can fall entirely between frames. Finish it here so
+    // no keyboard movement remains queued after release.
+    if (
+      pendingKeys.delete(code) &&
+      !keys.size &&
+      !passage.active &&
+      !flight &&
+      !walkTarget &&
+      snapshot.view === "room"
+    ) {
+      for (let i = 0; i < 2; i++) moveCamera(0.0525, (key) => key === code);
+      redraw();
+    }
+  }
   function blur() {
     clearMovement();
     cancelDrag();
@@ -1778,7 +1924,7 @@ export function enterRoom(
   const unbindPieces = bindPointer(markerHost);
   window.addEventListener("resize", resize);
   window.addEventListener("keydown", handleKey);
-  window.addEventListener("keyup", up);
+  window.addEventListener("keyup", up, true);
   window.addEventListener("blur", blur);
   document.addEventListener("visibilitychange", visibility);
   reduced.addEventListener("change", redraw);
@@ -1790,6 +1936,8 @@ export function enterRoom(
     carry,
     turn,
     interact,
+    kitchenDoor,
+    meal,
     lead(
       leg: Leg,
       track: HTMLAudioElement,
@@ -1852,6 +2000,11 @@ export function enterRoom(
     },
     care(state: RabbitCare) {
       rabbits?.care(state);
+      const access = state.gateOpen !== undefined;
+      if (gateView !== access) {
+        gateView = access;
+        if (snapshot.view === "rabbits") fly(outdoorView("rabbits"), 650);
+      }
       redraw();
     },
     plant(plot: Plot) {
@@ -2010,6 +2163,7 @@ export function enterRoom(
       redraw();
     },
     dispose() {
+      if (rabbits) school.audio?.rabbits(0);
       disposed = true;
       passage.cancel();
       canvas.style.opacity = "";
@@ -2026,7 +2180,7 @@ export function enterRoom(
       unbindPieces();
       window.removeEventListener("resize", resize);
       window.removeEventListener("keydown", handleKey);
-      window.removeEventListener("keyup", up);
+      window.removeEventListener("keyup", up, true);
       window.removeEventListener("blur", blur);
       document.removeEventListener("visibilitychange", visibility);
       reduced.removeEventListener("change", redraw);

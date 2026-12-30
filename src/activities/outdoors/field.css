@@ -278,6 +278,28 @@ dialog.field-work.lightweight::backdrop {
   padding: 8px 10px;
   gap: 10px;
 }
+.rabbit-gate button,
+.rabbit-gate progress {
+  display: flex;
+  width: 100%;
+}
+.rabbit-gate button span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.rabbit-gate progress {
+  height: 10px;
+  accent-color: #235642;
+}
+.rabbit-gate:has([role="alert"]) progress {
+  accent-color: #b25616;
+}
+.rabbit-gate [role="alert"] {
+  background: #fff0d4;
+  color: #73350d;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
 .care-actions button:disabled {
   background: #e1ecd9;
   color: #305838;

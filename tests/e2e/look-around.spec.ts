@@ -105,3 +105,42 @@ test("keyboard turns and walks on short presses and held keys", async ({
   await page.keyboard.press("ArrowLeft");
   await expect.poll(left).toBeGreaterThan(x + 30);
 });
+
+test("keyboard release stops movement even when a control consumes keyup", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "Keyboard navigation");
+  await page.goto("walkthrough/?age=3-6y");
+  await expect(page.locator("#opening")).toHaveCount(0, { timeout: 30000 });
+  const shelf = page.getByRole("button", { name: "Explore Cylinder Blocks" });
+  const shelfX = async () => (await shelf.boundingBox())!.x;
+  for (const [forward, backward] of [
+    ["w", "s"],
+    ["ArrowUp", "ArrowDown"],
+  ]) {
+    const start = await shelfX();
+    await page.keyboard.down(forward);
+    await expect.poll(shelfX).toBeLessThan(start - 2);
+    await page.evaluate(() => {
+      document.addEventListener("keyup", (e) => e.stopPropagation(), {
+        once: true,
+      });
+    });
+    await page.keyboard.up(forward);
+    const stopped = await shelfX();
+    await page.keyboard.down(backward);
+    await expect.poll(shelfX).toBeGreaterThan(stopped + 2);
+    await page.keyboard.up(backward);
+    const end = await shelfX();
+    await page.evaluate(
+      () =>
+        new Promise<void>((done) => {
+          let frames = 6;
+          const frame = () =>
+            --frames ? requestAnimationFrame(frame) : done();
+          requestAnimationFrame(frame);
+        }),
+    );
+    expect(await shelfX()).toBeCloseTo(end, 1);
+  }
+});
