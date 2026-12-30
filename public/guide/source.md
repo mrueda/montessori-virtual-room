@@ -17,7 +17,7 @@ The application colours the clothing and animates the smile and blinks.
 
 ## Sofia, Mia and Anna
 
-The fictional guides for Nido, Toddler and Upper Elementary share the
+The fictional guides for Nido, Infant Community and Upper Elementary share the
 skeleton and Idle animation of the Ella model below.
 Each uses a distinct head, hair and facial expressions from
 [Avatar Studio](https://github.com/memoriesrohit/avatar-studio/tree/2fd9ec82fbe1613d40ae38aadcca3f410725f740).

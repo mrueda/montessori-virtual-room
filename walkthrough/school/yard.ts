@@ -5,6 +5,7 @@ import { cutWood, bark } from "./gardenTextures";
 import type { Space, Finishes } from "../architecture";
 import { facade } from "./facade";
 import { housePlants } from "../interior/plant";
+import { kitchen } from "./kitchen";
 import { rabbitRun } from "./rabbits";
 
 export function buildYard(
@@ -90,5 +91,7 @@ export function buildYard(
   for (const h of [0.48, 1]) box(0, h, -33.5, 34, 0.15, 0.13, oak, wood);
   for (let j = -16; j <= 16; j += 2)
     box(j, 0.59, -33.5, 0.17, 1.27, 0.17, oak, wood);
-  return rabbitRun(space, finishes);
+  const food = kitchen(space, finishes);
+  food.show(0);
+  return { rabbits: rabbitRun(space, finishes), food };
 }

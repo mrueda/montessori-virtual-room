@@ -222,7 +222,7 @@ export function prepareRoom(
   box(4.28, 1.75, 0.8, 0.16, 3.5, 8, wall, limewash);
   box(-4.28, 0.4, 0.8, 0.16, 0.8, 8, wall);
   box(-4.28, 3.21, 0.8, 0.16, 0.58, 8, wall);
-  box(0, 3.54, 0.8, 8.6, 0.1, 8.4, cream).castShadow = false;
+  box(0, 3.54, 0.8, 8.6, 0.1, 8.4, cream);
   box(0, -0.088, 0.8, 8.5, 0.13, 8.05, "#875c3e");
   for (let i = 0; i < 42; i++) {
     const x = -4.1 + i * 0.2;
@@ -1143,10 +1143,11 @@ function lightRoom(scene: T.Scene, upstairs: boolean) {
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, {
-    top: 5,
+    top: 5.5,
     bottom: -5,
     left: -5.5,
-    right: 5.5,
+    // Cover the corner by the exit, including its floor and side wall.
+    right: 7.5,
     near: 1,
     far: 16,
   });

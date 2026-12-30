@@ -265,6 +265,13 @@ export function skyTexture() {
         cloud.addColorStop(1, "#fffff300");
         c.fillStyle = cloud;
         c.fillRect(px - 42, py - 42, 84, 84);
+        // Continue clouds across the sky sphere's longitude seam.
+        if (px < 42 || px > 1536 - 42) {
+          c.save();
+          c.translate(px < 42 ? 1536 : -1536, 0);
+          c.fillRect(px - 42, py - 42, 84, 84);
+          c.restore();
+        }
       }
     }
     for (const [i, tint] of ["#c2d6d5", "#a3c2b9", "#8dad89"].entries()) {

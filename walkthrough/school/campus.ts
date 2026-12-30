@@ -264,7 +264,7 @@ export function prepareCampus(
 ) {
   const space = buildSpace(scene, finishes);
   hallway(space, finishes, approach);
-  let rabbits = null;
+  let yard = null;
   if (approach) {
     entrance(space, finishes);
     skyDome(space, finishes, 15);
@@ -286,7 +286,7 @@ export function prepareCampus(
       -9.5,
     ).castShadow = false;
   } else {
-    rabbits = buildYard(space, finishes, redraw);
+    yard = buildYard(space, finishes, redraw);
     porch(space, finishes, redraw);
   }
   const gardenBed = approach ? null : planting(space, finishes);
@@ -317,7 +317,8 @@ export function prepareCampus(
       visitorSpot.maxZ = z + 0.43;
     },
     irrigation,
-    rabbits,
+    rabbits: yard?.rabbits,
+    food: yard?.food,
     gardenBed,
     atmosphere,
   };

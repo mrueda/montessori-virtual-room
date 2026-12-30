@@ -193,9 +193,16 @@ function hop(route: Stop[], seconds: number) {
   const t = seconds % (route.at(-1)![0] + 3.04);
   const next = route.findIndex(([start], i) => i > 0 && t < start + duration);
   const i = next === -1 ? route.length - 1 : next;
-  const [start, toX, toZ, toYaw] = route[i];
-  const [, fromX, fromZ, fromYaw] = route[i - 1];
-  const p = T.MathUtils.clamp((t - start) / duration, 0, 1);
+  const p = T.MathUtils.clamp((t - route[i][0]) / duration, 0, 1);
+  const rack =
+    smoothstep(t, route[3][0] + 0.68, route[3][0] + 1.12) *
+    (1 - smoothstep(t, route[4][0] - 0.5, route[4][0]));
+  return stride(route[i - 1], route[i], p, rack);
+}
+
+function stride(from: Stop, to: Stop, p: number, rack = 0) {
+  const [, fromX, fromZ, fromYaw] = from;
+  const [, toX, toZ, toYaw] = to;
   const direction = Math.atan2(toX - fromX, toZ - fromZ);
   // Let the eyes and ears lead the change in direction.
   const yaw = turn(
@@ -212,9 +219,6 @@ function hop(route: Stop[], seconds: number) {
     0.72 * Math.sin(Math.PI * smoothstep(p, 0.699, 0.955));
   const push = Math.sin(Math.PI * smoothstep(p, 0.195, 0.512));
   const land = Math.sin(Math.PI * smoothstep(p, 0.505, 0.877));
-  const rack =
-    smoothstep(t, route[3][0] + 0.68, route[3][0] + 1.12) *
-    (1 - smoothstep(t, route[4][0] - 0.5, route[4][0]));
   return {
     x: T.MathUtils.lerp(fromX, toX, move),
     z: T.MathUtils.lerp(fromZ, toZ, move),
@@ -466,9 +470,42 @@ export function rabbit(
   nose.name = "Nose";
   nose.add(whiskers());
   const route = dutch ? dutchRoute : chestnutRoute;
-  function observe(seconds: number, freshHay: boolean) {
+  function observe(
+    seconds: number,
+    freshHay: boolean,
+    travel = 0,
+    returning = false,
+  ) {
     const t = seconds + (dutch ? 4.77 : 0);
-    const step = hop(route, seconds);
+    let step = hop(route, seconds);
+    if (travel > 0) {
+      // The chestnut rabbit passes behind the hay rack, clear of the bowl.
+      // Both paths end inside the sill, away from the door's swing.
+      const path: Stop[] = [[0, step.x, step.z, step.yaw]];
+      if (dutch) {
+        path.push(
+          [0.6, 0.86, -0.75, 1.25],
+          [1.2, 1.29, -0.57, 1.1],
+          [1.8, 1.75, -0.42, -0.16],
+        );
+      } else {
+        path.push(
+          [0.58, -0.49, -1.02, 3],
+          [1.16, -0.36, -1.54, 2],
+          [1.74, 0.12, -1.54, 1.57],
+          [2.32, 0.55, -1.28, 0.8],
+          [2.9, 0.87, -0.87, 0.65],
+          [3.48, 1.26, -0.44, 0.2],
+        );
+      }
+      const i = path.findIndex(([end]) => end >= travel);
+      const end = i < 0 ? path.length - 1 : i;
+      const a = path[end - 1],
+        b = path[end];
+      const p = Math.min(1, (travel - a[0]) / (b[0] - a[0]));
+      step = returning ? stride(b, a, 1 - p) : stride(a, b, p);
+      step.alert = 1;
+    }
     root.position.set(x + step.x, floor, z + step.z);
     root.rotation.y = step.yaw;
     const nibble =

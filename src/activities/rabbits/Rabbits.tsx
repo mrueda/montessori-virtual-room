@@ -3,6 +3,8 @@ import {
   ArrowRight,
   Check,
   Droplets,
+  DoorOpen,
+  DoorClosed,
   Eye,
   Hand,
   House,
@@ -196,9 +198,39 @@ function Rota({
 }) {
   const [day, changeDay] = useState(0);
   const [log, write] = useState<Log>({});
+  const [deadline, setDeadline] = useState(0);
+  const [remaining, setRemaining] = useState(14);
   const [tip, hint] = useState("");
   const done = log[day] ?? [];
   const complete = isDone(log, day);
+  const access = !flat && done.includes("watch") && !complete;
+  const open = access && deadline !== 0;
+  const nearGate = open && remaining <= 7;
+  function openGate() {
+    hint("");
+    setRemaining(14);
+    setDeadline(Date.now() + 14000);
+  }
+  useEffect(() => {
+    if (!access || !onCare) {
+      setDeadline(0);
+      return;
+    }
+    if (!deadline) return;
+    function tick() {
+      const left = deadline - Date.now();
+      if (left <= 0) {
+        setDeadline(0);
+        hint("The gate closed automatically. You can reopen it to continue.");
+      } else setRemaining(Math.ceil(left / 1000));
+    }
+    const timer = window.setInterval(tick, 100);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [access, deadline, onCare]);
   const all = days.every((_, i) => isDone(log, i));
   useEffect(() => {
     const list = log[day] ?? [];
@@ -206,8 +238,10 @@ function Rota({
       hay: list.includes("hay"),
       water: list.includes("water"),
       clean: list.includes("clean"),
+      gateOpen: access ? open : undefined,
+      nearGate,
     });
-  }, [log, day, onCare]);
+  }, [log, day, onCare, access, open, nearGate]);
   useEffect(() => () => onCare?.(caredFor), [onCare]);
   function doWork(task: Task) {
     const update = record(log, day, task);
@@ -220,6 +254,8 @@ function Rota({
             : "Finish the care tasks, then wash your hands.",
       );
     } else {
+      if (task === "wash") setDeadline(0);
+      else if (!open && !flat) openGate();
       write(update);
       hint(routine[task].done);
     }
@@ -236,6 +272,7 @@ function Rota({
               aria-label={name + (isDone(log, i) ? ", recorded" : "")}
               onClick={() => {
                 changeDay(i);
+                setDeadline(0);
                 hint("");
               }}
             >
@@ -254,6 +291,27 @@ function Rota({
             : "Daily care with an adult."}
       </p>
       <div className="care-actions">
+        {access && (
+          <div className="rabbit-gate">
+            <button onClick={() => (open ? setDeadline(0) : openGate())}>
+              {open ? <DoorClosed /> : <DoorOpen />}
+              {open ? "Close gate" : "Open gate"}
+              {open && <span aria-hidden="true">{remaining}s</span>}
+            </button>
+            {open && (
+              <progress
+                aria-label="Seconds until gate closes"
+                max={14}
+                value={remaining}
+              />
+            )}
+            {nearGate && (
+              <div role="alert">
+                The rabbits are approaching the gate. Close it now!
+              </div>
+            )}
+          </div>
+        )}
         {plan(day).map((task) => {
           const Icon = tools[task];
           return (

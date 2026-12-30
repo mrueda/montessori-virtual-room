@@ -265,7 +265,7 @@ function classrooms(
     }
   }
   for (const [index, v] of windows.entries()) {
-    if (side > 0 && index < 2) continue;
+    if (side > 0) continue;
     const x = side * v;
     const z = wall + 5.54;
     const shade = index % 2 ? "#bba46d" : "#cc9a5d";
@@ -546,28 +546,37 @@ export function facade(
   for (const side of [-1, 1]) {
     const mid = side * 10;
     const wallZ = wall + 0.17;
-    stone(mid, 0.47, wallZ, 14.9, 0.94, 0.34);
+
     stone(mid, 3.491, wallZ, 14.9, 0.902, 0.34);
     shade(mid, 3.74, wall - 0.004, 14.9, 0.58);
-    const plinth = space.box(
-      mid,
-      0.319,
-      wall - 0.019,
-      14.9,
-      0.638,
-      0.066,
-      "#faeee5",
-      finishes.texture(bricks),
-    );
-    const uv = plinth.geometry.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 8);
-    stone(mid, 0.677, wall - 0.039, 14.9, 0.078, 0.099, "#d3b590");
-    shade(mid, 0.64, wall - 0.055, 14.9, 0.084);
+    function base(x: number, width: number) {
+      stone(x, 0.47, wallZ, width, 0.94, 0.34);
+      const plinth = space.box(
+        x,
+        0.319,
+        wall - 0.019,
+        width,
+        0.638,
+        0.066,
+        "#faeee5",
+        finishes.texture(bricks),
+      );
+      const uv = plinth.geometry.attributes.uv;
+      for (let i = 0; i < uv.count; i++)
+        uv.setX(i, (uv.getX(i) * 8 * width) / 14.9);
+      stone(x, 0.677, wall - 0.039, width, 0.078, 0.099, "#d3b590");
+      shade(x, 0.64, wall - 0.055, width, 0.084);
+    }
+    if (side > 0) {
+      base((2.55 + 13.71) / 2, 13.71 - 2.55);
+      base((16.29 + 17.45) / 2, 17.45 - 16.29);
+    } else base(mid, 14.9);
     let start = 2.55;
     for (const x of windows) {
       const end = x - halfWidth;
       stone((side * (start + end)) / 2, 1.99, wallZ, end - start, 2.1, 0.34);
       start = x + halfWidth;
+      if (side > 0 && x === 15) continue;
       windowBay(space, finishes, stone, glazing, side * x);
       shade(side * x, 0.832, wall - 0.004, 2.74, 0.123);
     }

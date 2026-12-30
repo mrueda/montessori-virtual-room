@@ -10,7 +10,13 @@ export const days = [
   "Sunday",
 ] as const;
 export type Task = keyof typeof routine;
-export type Care = { hay: boolean; water: boolean; clean: boolean };
+export type Care = {
+  hay: boolean;
+  water: boolean;
+  clean: boolean;
+  gateOpen?: boolean;
+  nearGate?: boolean;
+};
 export const caredFor: Care = { hay: true, water: true, clean: true };
 export const plan = (day: number): Task[] => [
   "watch",

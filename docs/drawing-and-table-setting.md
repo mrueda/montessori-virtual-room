@@ -20,7 +20,7 @@ The old fixed-answer cards are replaced by individually movable dishes, utensils
 
 The 2D surface supports dragging, select-and-place, keyboard movement, and ordinary HTML controls. The worktable inside the 3D school uses the same state. Object contact, fabric, and carrying remain simplified.
 
-The material appears in the toddler community and in the Children's House. The toddler scene has a separate low table for it. An adult may offer the toddler only one part of the real meal routine; the app does not establish readiness from age alone.
+The material appears in the Infant Community and in the Children's House. The toddler scene has a separate low table for it. An adult may offer the toddler only one part of the real meal routine; the app does not establish readiness from age alone.
 
 ## Shared framework and verification
 

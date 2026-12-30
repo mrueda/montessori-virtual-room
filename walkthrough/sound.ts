@@ -40,7 +40,37 @@ export function roomSound(recordings = doorRecordings()) {
     level.setValueAtTime(0, t + duration + 0.005);
   }
   let flow = 0;
+  const rabbitGain = ctx.createGain();
+  rabbitGain.gain.value = 0;
+  rabbitGain.connect(ctx.destination);
+  let rabbitLevel = 0;
+  let loading = false;
+  async function startRabbits() {
+    loading = true;
+    try {
+      const response = await fetch(
+        import.meta.env.BASE_URL + "audio/rabbits.wav",
+      );
+      if (!response.ok) throw new Error("Rabbit audio unavailable");
+      const clip = await ctx.decodeAudioData(await response.arrayBuffer());
+      if (ctx.state === "closed") return;
+      const loop = ctx.createBufferSource();
+      loop.buffer = clip;
+      loop.loop = true;
+      loop.connect(rabbitGain);
+      loop.start();
+    } catch {
+      // Allow another attempt on the next visit to the enclosure.
+      loading = false;
+    }
+  }
   return {
+    rabbits(level: number) {
+      if (level === rabbitLevel) return;
+      if (level && !rabbitLevel && !loading) void startRabbits();
+      rabbitLevel = level;
+      rabbitGain.gain.setTargetAtTime(level * 7, ctx.currentTime, 0.1);
+    },
     door: doors.play,
     enable(on: boolean) {
       if (!on) doors.stop();

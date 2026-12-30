@@ -47,8 +47,8 @@ export function classroomExit(age: AvailableAgeGroup) {
     hinge: -Math.sign(door.x),
   };
 }
-export function zone(z: number): "hallway" | "yard" {
-  return z < threshold ? "yard" : "hallway";
+export function zone(z: number, x = 0): "hallway" | "yard" {
+  return z < threshold || x > 9.76 ? "yard" : "hallway";
 }
 export function schoolPlace(search: string): Destination {
   const params = new URLSearchParams(search);
@@ -80,10 +80,13 @@ export function canStand(
     if (z <= 8.9 || z >= 23.45 || Math.abs(x) >= 15) return false;
     if (z < 12.35 && Math.abs(x) >= 2.35) return false;
   } else if (place !== "room") {
-    // The building fills the south side of the garden. There is one opening
-    // through the facade, connecting the hallway to the patio.
+    // The kitchen and the hallway have separate entrances from the yard.
     if (z <= -33.2 || z >= 8.1 || Math.abs(x) >= 16.3) return false;
-    if (z > threshold - 0.4 && Math.abs(x) >= hallWidth - 0.36) return false;
+    if (z > threshold - 0.4 && Math.abs(x) >= hallWidth - 0.36) {
+      const doorway = Math.abs(x - 15) < 0.92 && z <= -7.86;
+      const kitchen = x > 10.1 && x < 16.3 && z > -7.86 && z < -2.94;
+      if (!doorway && !kitchen) return false;
+    }
   } else if (age === "12-18y") {
     if (Math.abs(x) >= 8.67 || z <= -7.65 || z >= 4.4) return false;
   } else if (Math.abs(x) >= 3.86 || z <= -2.302 || z >= 4.4) return false;
@@ -108,6 +111,7 @@ export function doorAhead(
   } else if (dz > 0 && z + dz >= 8.05 && Math.abs(x) < 1.24) {
     return "front-exit";
   } else if (
+    Math.abs(x) < hallWidth &&
     z > threshold &&
     Math.abs(x + dx) >= hallWidth - 0.39 &&
     x * dx > 0
@@ -140,7 +144,7 @@ export function readReturn(
       [data.x, data.z, data.pitch, data.yaw].every(Number.isFinite) &&
       (data.place === "room" ||
         data.place === "entrance" ||
-        zone(data.z) === data.place) &&
+        zone(data.z, data.x) === data.place) &&
       canStand(data.place, [], data.x, data.z, age) &&
       data.pitch >= -1.13 &&
       data.pitch <= 0.77

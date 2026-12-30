@@ -34,7 +34,11 @@ export default function AboutCredits() {
             <CreditLink href="https://github.com/mrueda">
               Manuel Rueda
             </CreditLink>{" "}
-            and Leo Rueda.{" "}
+            and{" "}
+            <CreditLink href="https://github.com/leo-rueda">
+              Leo Rueda
+            </CreditLink>
+            .{" "}
             <CreditLink href="https://github.com/mrueda/montessori-virtual-room/blob/main/LICENSE">
               MIT license
             </CreditLink>
@@ -45,10 +49,10 @@ export default function AboutCredits() {
           <dd>
             Our fictional team includes Clara at the entrance, Sofia from{" "}
             {classroomGuides.Sofia.home} in Nido, Mia from{" "}
-            {classroomGuides.Mia.home} in Toddler, Aisha in Children’s House,
-            Ella in Lower Elementary, Anna from {classroomGuides.Anna.home} in
-            Upper Elementary, and guide Luca and teacher Olivia in the
-            adolescent community.
+            {classroomGuides.Mia.home} in Infant Community, Aisha in Children’s
+            House, Ella in Lower Elementary, Anna from{" "}
+            {classroomGuides.Anna.home} in Upper Elementary, and guide Luca and
+            teacher Olivia in the adolescent community.
           </dd>
           <dd>
             Character models and animations are adapted from{" "}

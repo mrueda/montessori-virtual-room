@@ -23,7 +23,8 @@ function landing({ box, frame }: Space, { wood, cloth }: Finishes) {
   box(0, 0.004, 7.35, 8.4, 0.012, 1.66, "#8c402c", cloth);
   for (const s of [-1, 1]) {
     box(0, 0.012, 7.35 + s * 0.74, 8.4, 0.005, 0.041, cream);
-    box(s * 4.18, 1.76, 7.35, 0.1, 3.54, 5.25, cream);
+    // Keep the corridor wall behind the classroom panelling at both corners.
+    box(s * 4.18, 1.76, 7.4, 0.1, 3.54, 5.15, cream);
     frame(s * 2.35, 1.88, 9.78, 0.98, 1.13, s > 0 ? "fern" : "pines", Math.PI);
     box(0, 3.52, 7.35 + s * 1.72, 8.4, 0.12, 1.76, cream).castShadow = false;
     for (const x of [1.01, 3.88]) {

@@ -7,7 +7,7 @@ import { materialLessons } from "./materialLessons";
 // without losing their current work on the classroom table.
 export const classroomGuides = {
   Sofia: { role: "Nido guide", home: "Lisbon" },
-  Mia: { role: "Toddler guide", home: "Florence" },
+  Mia: { role: "Infant Community guide", home: "Florence" },
   Aisha: { role: "Montessori guide" },
   Ella: { role: "Elementary guide" },
   Anna: { role: "Upper Elementary guide", home: "Vienna" },

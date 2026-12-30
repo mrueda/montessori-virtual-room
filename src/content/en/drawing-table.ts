@@ -149,7 +149,7 @@ export const drawingTableContent: Partial<Record<MaterialId, MaterialContent>> =
     },
     "table-setting": {
       name: "Table Setting",
-      ageLabel: "Toddler / Children’s House · with an adult",
+      ageLabel: "Infant Community / Children’s House · with an adult",
       description:
         "Prepare a place at the table using dishes, utensils, and a cloth napkin.",
       purpose: "Contribute to the shared meal routine.",
