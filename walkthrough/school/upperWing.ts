@@ -42,7 +42,7 @@ export function roofTiles() {
 
 // The sky and treetops sit in front of the interior joinery. One texture
 // covers the whole facade so the reflection continues across the mullions.
-function reflectedTrees() {
+export function reflectedTrees() {
   return paint(1536, 256, (c) => {
     const tint = c.createLinearGradient(0, 0, 0, 256);
     tint.addColorStop(0, "#253d5094");
@@ -77,11 +77,17 @@ function reflectedTrees() {
 
 // Four bays of the study and music rooms, as seen from the courtyard or
 // the garden. Build only the side visible from this part of the campus.
-export function upperWing(space: Space, finishes: Finishes, face: 1 | -1) {
+export function upperWing(
+  space: Space,
+  finishes: Finishes,
+  face: 1 | -1,
+  west = false,
+  walkable = false,
+) {
   const { box, mesh, cyl } = space;
   const { wood, texture } = finishes;
   const stone = texture(limestone);
-  const mid = 9.6,
+  const mid = west ? -9.6 : 9.6,
     z = 7.45,
     width = 13.6;
   const block = (
@@ -98,7 +104,7 @@ export function upperWing(space: Space, finishes: Finishes, face: 1 | -1) {
   block(mid, 7.57, -0.15, width, 0.64, 0.3, cream, texture(plaster));
   block(mid, 7.63, 0.036, width + 0.12, 0.102, 0.164, "#eedcc1", stone);
   block(mid, 7.735, 0.11, width + 0.19, 0.12, 0.28, cream, stone);
-  block(mid, 5.92, -5.7, width, 4, 0.2, "#837769");
+  if (!walkable) block(mid, 5.92, -5.7, width, 4, 0.2, "#837769");
   block(mid, 7.867, -2.96, width, 0.14, 5.64, "#e7d8bd");
   const slope = 0.185;
   // Close the end gables above the plastered side walls. Their silhouette
@@ -110,7 +116,11 @@ export function upperWing(space: Space, finishes: Finishes, face: 1 | -1) {
   gable.closePath();
   for (const dir of sides) {
     const x = mid + dir * (width / 2 - 0.138);
-    block(x, 5.85, -z / 2, 0.276, 4.15, z, "#f1e7d5", texture(plaster));
+    if (walkable && face === -1 && dir === 1) {
+      block(x, 5.85, -5.375, 0.276, 4.15, 4.15, "#f1e7d5", texture(plaster));
+      block(x, 7.29, -1.65, 0.276, 1.27, 3.3, "#f1e7d5", texture(plaster));
+    } else if (!(face === -1 && !west && dir === -1))
+      block(x, 5.85, -z / 2, 0.276, 4.15, z, "#f1e7d5", texture(plaster));
     mesh(
       new T.ExtrudeGeometry(gable, { depth: 0.265, bevelEnabled: false }),
       space.surface("#e6d6c3"),
@@ -158,6 +168,7 @@ export function upperWing(space: Space, finishes: Finishes, face: 1 | -1) {
     cyl(x, 6.765, lampZ, 0.12, 0.34, 0.24, pine, undefined, 12);
     cyl(x, 6.623, lampZ, 0.331, 0.331, 0.04, "#eab772", undefined, 12);
     block(x, 7.749, -2.61, 0.14, 0.17, 5.12, oak, wood);
+    if (walkable) continue;
     block(x, 5.69, -5.53, 2.06, 1.85, 0.2, i % 2 ? pine : "#7e5439");
     for (const h of [5.06, 5.47, 5.88, 6.29])
       block(x, h, -5.422, 2.08, 0.06, 0.12, "#cb9666", wood);

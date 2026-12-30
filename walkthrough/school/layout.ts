@@ -13,7 +13,13 @@ export type Portal =
   | "yard"
   | "hallway"
   | AvailableAgeGroup;
-export type Pose = { x: number; z: number; yaw: number; pitch: number };
+export type Pose = {
+  upper?: boolean;
+  x: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+};
 export type Region = { minX: number; maxX: number; minZ: number; maxZ: number };
 
 // Looking down the hallway toward the garden, the younger rooms are nearer.
@@ -68,24 +74,44 @@ export function schoolUrl({ age, place }: Destination) {
   return "?age=" + age + (place === "room" ? "" : "&place=" + place);
 }
 
+export function upperHall(x: number, z: number) {
+  return (
+    x < 2.32 &&
+    z > -7.52 &&
+    z < 7.52 &&
+    (x > -2.22 || (x >= -3.41 && z > -6.68 && z < -4.72))
+  );
+}
+
 export function canStand(
   place: Place,
   obstacles: Region[],
   x: number,
   z: number,
   age?: AvailableAgeGroup,
+  upper = false,
 ) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
   if (place === "entrance") {
     if (z <= 8.9 || z >= 23.45 || Math.abs(x) >= 15) return false;
     if (z < 12.35 && Math.abs(x) >= 2.35) return false;
   } else if (place !== "room") {
+    if (upper && x >= -3.41) return upperHall(x, z);
     // The kitchen and the hallway have separate entrances from the yard.
     if (z <= -33.2 || z >= 8.1 || Math.abs(x) >= 16.3) return false;
     if (z > threshold - 0.4 && Math.abs(x) >= hallWidth - 0.36) {
       const doorway = Math.abs(x - 15) < 0.92 && z <= -7.86;
       const kitchen = x > 10.1 && x < 16.3 && z > -7.86 && z < -2.94;
-      if (!doorway && !kitchen) return false;
+      // Only the stair channel reaches the hallway. The two solid rails
+      // separate the flight from the studios on either side.
+      const stairs = x < -2.18 && x >= -9.35 && Math.abs(z + 3.1) < 0.64;
+      const upstairs =
+        x > -15.75 &&
+        x < -3.4 &&
+        z > -6.86 &&
+        z < 6.86 &&
+        (x < -9.35 || Math.abs(z + 3.1) > 1.21);
+      if (!doorway && !kitchen && !stairs && !upstairs) return false;
     }
   } else if (age === "12-18y") {
     if (Math.abs(x) >= 8.67 || z <= -7.65 || z >= 4.4) return false;

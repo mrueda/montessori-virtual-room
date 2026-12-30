@@ -1,7 +1,8 @@
+import { artsWing } from "./artsWing";
 import * as T from "three";
 import {
   buildSpace,
-  floorGrain,
+  schoolFloor,
   roomTints,
   type Space,
   type Finishes,
@@ -46,21 +47,9 @@ function hallway(space: Space, finishes: Finishes, approach = false) {
   const trim = "#fffdf7",
     oak = "#895634",
     green = "#517160";
+  box(0, 3.53, 0, 5.14, 0.16, 17, trim);
   box(0, -0.07, 0, hallWidth * 2, 0.1, 17, oak);
-  for (let i = 0; i < 24; i++) {
-    const plank = box(
-      ((i + 0.5) * 5.1) / 24 - hallWidth,
-      -0.014,
-      0,
-      17,
-      0.028,
-      5.1 / 24 - 0.002,
-      ["#bd9067", "#bd9371", "#cea578"][i % 3],
-      wood,
-    );
-    plank.rotation.y = Math.PI / 2;
-    floorGrain(plank, 17);
-  }
+  schoolFloor(box, wood, -hallWidth, hallWidth, -8.5, 8.5);
   box(0, 0.008, 0, 1.66, 0.012, 15.3, "#8c402c", cloth);
   for (const s of [-1, 1]) {
     box(s * 0.74, 0.016, 0, 0.045, 0.009, 15.25, trim);
@@ -77,6 +66,11 @@ function hallway(space: Space, finishes: Finishes, approach = false) {
         board(s * 2.47, y, mid, 0.1, 0.095, d, "#385746");
     };
     for (const door of doors.filter((door) => door.x * s > 0).reverse()) {
+      if (!approach && s < 0 && door.age === "3-6y") {
+        wallTo(-4.05);
+        box(-2.637, 3.1, -3.1, 0.17, 1.04, 1.9, trim);
+        edge = -2.15;
+      }
       wallTo(door.z - 0.76);
       box(s * (hallWidth + 0.087), 2.99, door.z, 0.17, 1.26, 1.52, trim);
       edge = door.z + 0.76;
@@ -94,9 +88,17 @@ function hallway(space: Space, finishes: Finishes, approach = false) {
     wallTo(8.5);
     // The northern pair already opens onto the rooms seen from the garden.
     // These shallow landings give the other four a view into a furnished room.
-    box(s * 4.68, -0.042, 3.02, 4.14, 0.08, 11, "#deba8d", wood);
-    box(s * 4.68, 3.51, 3.02, 4.14, 0.1, 11, trim);
-    box(s * 6.74, 1.75, 3.02, 0.12, 3.5, 11, trim);
+    schoolFloor(box, wood, s * 4.68 - 2.13, s * 4.68 + 2.13, -2.5, 8.52);
+    box(s * 4.68, 3.51, 3.22, 4.14, 0.1, 10.6, trim);
+    box(
+      s * 6.74,
+      1.75,
+      s < 0 ? 3.22 : 3.02,
+      0.12,
+      3.5,
+      s < 0 ? 10.6 : 11,
+      trim,
+    );
     for (const end of [2.1, 8.48])
       box(s * 4.68, 1.75, end, 4.14, 3.5, 0.1, trim);
     for (const z of [-0.45, 4.65]) {
@@ -125,9 +127,9 @@ function hallway(space: Space, finishes: Finishes, approach = false) {
           j % 3 ? green : oak,
         );
     }
-    box(s * 1.72, 3.54, 0, 1.75, 0.15, 17, trim);
     box(s * 0.85, 3.56, 0, 0.12, 0.25, 17, oak, wood);
     for (const z of [-3.02, 2.1, 7.05]) {
+      if (!approach && s < 0 && z < 0) continue;
       const art =
         s < 0
           ? z < 0
@@ -217,8 +219,8 @@ function hallway(space: Space, finishes: Finishes, approach = false) {
     hit.userData.swing = s;
     leaf(hinge, s, roomTints[age]);
     for (const d of [-0.78, 0.78])
-      board(s * 2.407, 1.22, z + d, 0.19, 2.44, 0.102, "#926442");
-    board(s * 2.4, 2.43, z, 0.2, 0.13, 1.72, "#926442");
+      board(s * 2.52, 1.22, z + d, 0.42, 2.44, 0.118, "#926442");
+    board(s * 2.515, 2.43, z, 0.44, 0.15, 1.72, "#926442");
     const sign = mesh(
       new T.PlaneGeometry(1.13, 0.33),
       new T.MeshLambertMaterial({
@@ -286,6 +288,7 @@ export function prepareCampus(
       -9.5,
     ).castShadow = false;
   } else {
+    artsWing(space, finishes, redraw);
     yard = buildYard(space, finishes, redraw);
     porch(space, finishes, redraw);
   }

@@ -1,3 +1,4 @@
+import { studios } from "./school/artsWing";
 import { GreenhousePanel } from "./school/GreenhousePanel";
 import { key as houseKey, loadHouse } from "./school/greenhouseState";
 import { GardenMeal } from "./school/GardenMeal";
@@ -397,6 +398,19 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
     api.current?.skipWalk();
   }
   function visit(id: PointId) {
+    if (id === "upper-link") {
+      if (adolescent)
+        navigate(
+          { age, place: "hallway" },
+          { upper: true, x: 1.75, z: -5.7, yaw: -Math.PI / 2, pitch: -0.08 },
+        );
+      else
+        navigate(
+          { age: "12-18y", place: "room" },
+          { x: 2.45, z: 3.58, yaw: -0.85, pitch: -0.12 },
+        );
+      return;
+    }
     if (id === "bookshelf") setReading(true);
     else if (id === "rabbits" || id === "planting") {
       if (place === "yard") api.current?.go(id);
@@ -834,6 +848,31 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
             </span>
           </button>
         )}
+        {campus && !approach && (
+          <button
+            className="marker featured doorway"
+            hidden
+            data-anchor="arts-stair"
+            onClick={() => api.current?.visitArts(-1)}
+          >
+            <span className="dot" />
+            <span className="label">Creative Arts ↑</span>
+          </button>
+        )}
+        {((campus && !approach) || adolescent) && (
+          <button
+            className="marker featured doorway"
+            hidden
+            data-anchor="upper-link"
+            onClick={() => api.current?.interact("upper-link")}
+          >
+            <span className="dot" />
+            <span className="label">
+              {adolescent ? "Upstairs hallway" : "Adolescent Community"}
+              <ChevronRight />
+            </span>
+          </button>
+        )}
         <DoorMarkers
           age={age}
           campus={campus}
@@ -1183,7 +1222,7 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
               {room ? (
                 <label className="age-picker">
                   <span className="location-name">
-                    {name}
+                    {snapshot.arts ? "Creative Arts" : name}
                     {!campus && (
                       <span className="location-detail">
                         {environment.ageLabel}
@@ -1356,6 +1395,51 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
               </WalkButton>
             </div>
             <div className="visit-tools glass">
+              {adolescent && (
+                <button onClick={() => api.current?.interact("upper-link")}>
+                  <DoorOpen /> Upstairs hallway
+                </button>
+              )}
+              {place === "hallway" && (
+                <>
+                  <button
+                    onClick={() =>
+                      api.current?.visitArts(snapshot.arts ? -2 : -1)
+                    }
+                  >
+                    <DoorOpen />
+                    {snapshot.arts ? "Downstairs" : "Creative Arts"}
+                  </button>
+                  {snapshot.arts && (
+                    <select
+                      aria-label="Specialty rooms"
+                      style={{
+                        padding: "10px",
+                        color: "inherit",
+                        background: "transparent",
+                        border: 0,
+                        font: "inherit",
+                        maxWidth: "165px",
+                      }}
+                      value=""
+                      onChange={(e) => {
+                        api.current?.visitArts(Number(e.target.value));
+                        e.target.blur();
+                      }}
+                    >
+                      <option value="-3">Upstairs hallway</option>
+                      <option value="" disabled>
+                        Specialty rooms
+                      </option>
+                      {studios.map((r, i) => (
+                        <option key={r.name} value={i}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </>
+              )}
               <button
                 ref={toursButton}
                 aria-label="Guided tours"
