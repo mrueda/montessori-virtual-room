@@ -67,9 +67,17 @@ export type View =
   | "rabbits"
   | "planting"
   | "prepare";
-type Marker = "kitchen-door" | "salad" | PointId | number | "place" | "carry";
+type Marker =
+  | "green-bench"
+  | "kitchen-door"
+  | "salad"
+  | PointId
+  | number
+  | "place"
+  | "carry";
 export type Snapshot = {
   inKitchen?: boolean;
+  greenhouse?: boolean;
   meal?: number;
   bench: BenchStatus | null;
   table: TableStatus | null;
@@ -337,6 +345,7 @@ export function enterRoom(
     doorSound,
   );
   if (through) passage.closeBehind(through);
+  const house = "house" in environment ? environment.house : null;
   const food = "food" in environment ? environment.food : null;
   const rabbits = "rabbits" in environment ? environment.rabbits : null;
   // Keep the animals' own time. Resuming the tab, looking back at the run
@@ -687,6 +696,24 @@ export function enterRoom(
     } else set({ cycle: next });
     return false;
   }
+
+  function benchCamera() {
+    const stacked = w <= h || w <= 680;
+    const distance = stacked
+      ? Math.max(1.55, (1.22 * h) / w)
+      : Math.max(1.54, (2.52 * h) / (w - Math.min(380, w * 0.44)));
+    const shift = stacked ? 0 : (distance * 0.52 * Math.min(410, w * 0.46)) / h;
+    return facing(
+      new V(shift, 1.68, -32.02 + Math.min(3.15, distance)),
+      new V(shift, stacked ? -0.07 : 1.32, -32.02),
+    );
+  }
+  function greenhouseCare(open: boolean) {
+    if (!house) return;
+    const to = at({ x: 0, z: -29.27, yaw: 0, pitch: -0.12 });
+    fly(open ? benchCamera() : to, 0);
+    set({ greenhouse: open });
+  }
   function kitchenDoor() {
     if (!food) return;
     const inside = snapshot.inKitchen;
@@ -958,6 +985,7 @@ export function enterRoom(
         (member) =>
           member.id === id && member.place === location && member.ready,
       );
+    if (snapshot.greenhouse) return false;
     if (snapshot.inKitchen || snapshot.meal !== undefined) return false;
     if (approach) return id === "front-door";
     if (id === "rainwater" || id === "rabbits" || id === "planting")
@@ -974,7 +1002,16 @@ export function enterRoom(
       snapshot.view === "mat" && !snapshot.demo && !snapshot.inspecting;
     hitMap.clear();
     const available =
-      room && snapshot.meal === undefined && location === "yard" && !flight;
+      room &&
+      !snapshot.greenhouse &&
+      snapshot.meal === undefined &&
+      location === "yard" &&
+      !flight;
+    positionMarker(
+      "green-bench",
+      new V(0, 1.22, -31.85),
+      available && player.eye.z < -24 && Math.abs(player.eye.x) < 2.78,
+    );
     positionMarker(
       "kitchen-door",
       new V(15, 1.32, -8.49),
@@ -1247,6 +1284,7 @@ export function enterRoom(
       location = zone(player.eye.z, player.eye.x);
       onCrossing(location);
     }
+    if (house?.draw(player.eye, t, reduced.matches)) redraw();
     if (food) {
       food.slide(player.eye);
       const inside = player.eye.x > 9.76 && player.eye.z > -8.5;
@@ -1263,9 +1301,15 @@ export function enterRoom(
     // At a classroom stop both people and the material need to fit even
     // on a portrait phone. Leave the walk, work and lesson lenses alone.
     const zoom =
-      tourGuide && !awayFromWalk
-        ? T.MathUtils.lerp(1, clamp(w / h / 0.62, 0.62, 1), tourGuide.together)
-        : 1;
+      snapshot.greenhouse && (w <= h || w <= 680)
+        ? Math.min(0.7, (w / h) * 1.52)
+        : tourGuide && !awayFromWalk
+          ? T.MathUtils.lerp(
+              1,
+              clamp(w / h / 0.62, 0.62, 1),
+              tourGuide.together,
+            )
+          : 1;
     if (!presentation && camera.zoom !== zoom) {
       camera.zoom = zoom;
       camera.updateProjectionMatrix();
@@ -1482,6 +1526,10 @@ export function enterRoom(
       flight = null;
       player = outdoorView(snapshot.view);
     }
+    if (snapshot.greenhouse) {
+      flight = null;
+      player = benchCamera();
+    }
     if (snapshot.meal !== undefined) {
       flight = null;
       player = mealPose(snapshot.meal);
@@ -1549,7 +1597,7 @@ export function enterRoom(
     redraw();
   }
   function scrollLook(e: WheelEvent) {
-    if (snapshot.meal !== undefined) return;
+    if (snapshot.greenhouse || snapshot.meal !== undefined) return;
     if (
       snapshot.view !== "room" ||
       parked ||
@@ -1581,7 +1629,7 @@ export function enterRoom(
     draggedMarker = null;
   }
   function pointerDown(e: PointerEvent) {
-    if (snapshot.meal !== undefined) return;
+    if (snapshot.greenhouse || snapshot.meal !== undefined) return;
     draggedMarker = null;
     if (
       snapshot.view === "table" ||
@@ -1802,6 +1850,10 @@ export function enterRoom(
     return "Key" + e.key.toUpperCase();
   }
   function handleKey(e: KeyboardEvent) {
+    if (snapshot.greenhouse) {
+      if (e.key === "Escape") greenhouseCare(false);
+      return;
+    }
     if (snapshot.meal !== undefined) {
       if (e.key === "Escape") meal("close");
       return;
@@ -1936,6 +1988,12 @@ export function enterRoom(
     carry,
     turn,
     interact,
+    greenhouseCare,
+    updateHouse(state: import("./school/greenhouseState").House) {
+      house?.show(state);
+      renderer.shadowMap.needsUpdate = true;
+      redraw();
+    },
     kitchenDoor,
     meal,
     lead(

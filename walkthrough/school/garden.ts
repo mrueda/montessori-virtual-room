@@ -1,3 +1,4 @@
+import { greenhouse } from "./greenhouse";
 import * as T from "three";
 import type { Space, Finishes } from "../architecture";
 import { randomSequence } from "../textures";
@@ -196,6 +197,7 @@ export function garden(space: Space, finishes: Finishes, leaves: Foliage) {
     }
   };
   // A walk-in, gable-roofed glasshouse frames the end of the stone path.
+  const vents: T.Group[] = [];
   const front = -28.36,
     back = -32.84,
     middle = (front + back) / 2;
@@ -278,12 +280,34 @@ export function garden(space: Space, finishes: Finishes, leaves: Foliage) {
     block(x, middle, 0.115, 4.5);
     box(x, 0.217, middle, 0.17, 0.48, 4.5, clay, ceramic);
     pane(4.44, 1.94, x, 1.42, middle).rotation.y = Math.PI / 2;
-    pane(3.1, 4.44, x * 0.5, 3.012, middle).rotation.set(
-      -Math.PI / 2,
-      0,
-      -s * Math.atan2(1.33, 2.8),
-      "ZXY",
-    );
+
+    // The two central panes pivot from the ridge.
+    for (let i = 0; i < 5; i++) {
+      const d = front - (i + 0.5) * 0.896;
+      const roof = pane(3.1, 0.896, x * 0.5, 3.012, d);
+      roof.rotation.set(-Math.PI / 2, 0, -s * Math.atan2(1.33, 2.8), "ZXY");
+      if (i === 2) {
+        const hinge = new T.Group();
+        hinge.position.set(0, 3.68, d);
+        scene.add(hinge);
+        hinge.attach(roof);
+        for (const edge of [-1, 1]) {
+          const bar = beam(
+            x * 0.5,
+            3.012,
+            d + edge * 0.405,
+            3.1,
+            0.048,
+            0.045,
+            trim,
+          );
+          bar.rotation.z = -s * Math.atan2(1.33, 2.8);
+          hinge.attach(bar);
+        }
+        hinge.attach(beam(x, 2.36, d, 0.064, 0.057, 0.85, trim));
+        vents.push(hinge);
+      }
+    }
     for (let i = 0; i < 6; i++) {
       const z = front - i * 0.896;
       beam(x, 1.18, z, 0.09, 2.4, 0.09);
@@ -458,4 +482,5 @@ export function garden(space: Space, finishes: Finishes, leaves: Foliage) {
     }
   }
   finish();
+  return greenhouse(space, finishes, glass, vents);
 }

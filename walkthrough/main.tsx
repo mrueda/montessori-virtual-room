@@ -1,3 +1,5 @@
+import { GreenhousePanel } from "./school/GreenhousePanel";
+import { key as houseKey, loadHouse } from "./school/greenhouseState";
 import { GardenMeal } from "./school/GardenMeal";
 import {
   presentations,
@@ -146,6 +148,8 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
           ? "School hallway"
           : environment.name.replace(/^The /, "");
   const school = useRef<SchoolRenderer | null>(null);
+  const [house, setHouse] = useState(loadHouse);
+  const [saved, setSaved] = useState(true);
   const [weather, setWeather] = useState<Weather>("morning");
   const [changing, setChanging] = useState(false);
   const [tour, setTour] = useState<false | "menu" | "walk" | "resume">(false);
@@ -705,6 +709,9 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
     api.current?.setWeather(weather);
   }, [entry, weather]);
   useEffect(() => {
+    api.current?.updateHouse(house);
+  }, [entry, house, place, snapshot.greenhouse]);
+  useEffect(() => {
     api.current?.pause(
       presenting ||
         reading ||
@@ -812,6 +819,20 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
               </span>
             </button>
           </>
+        )}
+        {campus && !approach && (
+          <button
+            className="marker featured doorway"
+            hidden
+            data-anchor="green-bench"
+            onClick={() => api.current?.greenhouseCare(true)}
+          >
+            <span className="dot" />
+            <span className="label">
+              Tend plants
+              <ChevronRight />
+            </span>
+          </button>
         )}
         <DoorMarkers
           age={age}
@@ -1091,6 +1112,24 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
           )}
         </Suspense>
       )}
+      {snapshot.greenhouse && (
+        <GreenhousePanel
+          house={house}
+          saved={saved}
+          weather={weather}
+          sky={setWeather}
+          close={() => api.current?.greenhouseCare(false)}
+          change={(next) => {
+            setHouse(next);
+            try {
+              localStorage.setItem(houseKey, JSON.stringify(next));
+              setSaved(true);
+            } catch {
+              setSaved(false);
+            }
+          }}
+        />
+      )}
       {snapshot.meal !== undefined && (
         <GardenMeal
           step={snapshot.meal}
@@ -1099,6 +1138,7 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
       )}
       <header
         hidden={
+          snapshot.greenhouse ||
           snapshot.meal !== undefined ||
           presenting ||
           view === "irrigation" ||
@@ -1272,6 +1312,7 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
         </div>
       </header>
       {room &&
+        !snapshot.greenhouse &&
         snapshot.meal === undefined &&
         !inspecting &&
         !tour &&
@@ -1392,6 +1433,10 @@ function Classroom({ finishOpening }: { finishOpening: () => void }) {
               )}
               {place === "yard" && (
                 <>
+                  <button onClick={() => api.current?.greenhouseCare(true)}>
+                    <Sprout />
+                    Greenhouse
+                  </button>
                   {snapshot.inKitchen ? (
                     <button onClick={() => api.current?.meal("start")}>
                       <Sprout /> Garden salad

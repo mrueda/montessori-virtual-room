@@ -17,7 +17,7 @@ export function buildYard(
   const leaves = foliage(space, finishes);
   grounds(space, finishes);
   orchard(space, finishes, leaves);
-  garden(space, finishes, leaves);
+  const house = garden(space, finishes, leaves);
   leaves.finish();
   const { box, cyl, board, block, contact } = space;
   const plant = housePlants(space, finishes);
@@ -93,5 +93,5 @@ export function buildYard(
     box(j, 0.59, -33.5, 0.17, 1.27, 0.17, oak, wood);
   const food = kitchen(space, finishes);
   food.show(0);
-  return { rabbits: rabbitRun(space, finishes), food };
+  return { house, rabbits: rabbitRun(space, finishes), food };
 }

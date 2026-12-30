@@ -319,6 +319,7 @@ export function prepareCampus(
     irrigation,
     rabbits: yard?.rabbits,
     food: yard?.food,
+    house: yard?.house,
     gardenBed,
     atmosphere,
   };
