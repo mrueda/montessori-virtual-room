@@ -1,3 +1,4 @@
+import { schoolFloor } from "../architecture";
 import * as T from "three";
 import type { Space, Finishes } from "../architecture";
 import { loadPanorama } from "../interior/finishes";
@@ -202,17 +203,16 @@ function classrooms(
   const { wood } = finishes;
   const rand = randomSequence(side + 21);
   const mid = side * 10;
-  const floor = box(mid, -0.025, wall + 3, 14.9, 0.05, 6, "#d4ab7f", wood);
-  const uv = floor.geometry.attributes.uv;
-  for (let i = 0; i < uv.count; i++)
-    uv.setXY(i, uv.getX(i) * 8, uv.getY(i) * 5);
+  schoolFloor(box, wood, mid - 7.45, mid + 7.45, wall, wall + 6);
   // Leave the return stair open through the ceiling below the upper wing.
-  if (side < 0) box(mid, 3.51, wall + 3, 14.9, 0.12, 6, "#e1cfad");
-  else {
+  if (side < 0) {
+    box(-13.55, 3.51, wall + 3, 7.8, 0.12, 6, "#e1cfad");
+    box(-6.1, 3.51, -6.32, 7.1, 0.12, 4.36, "#e1cfad");
+  } else {
     box(13.6, 3.51, wall + 3, 7.7, 0.12, 6, "#e1cfad");
     box(6.15, 3.51, wall + 0.934, 7.2, 0.12, 1.868, "#e1cfad");
   }
-  box(mid, 1.75, wall + 6, 14.9, 3.5, 0.15, "#d7cdb5");
+  box(mid, 1.75, wall + (side < 0 ? 6.48 : 6), 14.9, 3.5, 0.15, "#d7cdb5");
   // The wall beside the hallway already contains a working doorway.
   for (const end of [9.76, 17.4])
     box(side * end, 1.75, wall + 3.1, 0.1, 3.5, 5.88, "#d0c8b7");
@@ -266,8 +266,9 @@ function classrooms(
   }
   for (const [index, v] of windows.entries()) {
     if (side > 0) continue;
-    const x = side * v;
-    const z = wall + 5.54;
+    // The first two shelves back onto the stairwell.
+    const x = side * v + (index === 0 ? 0.41 : index === 1 ? -0.24 : 0);
+    const z = wall + (index < 2 ? 4.04 : 5.54);
     const shade = index % 2 ? "#bba46d" : "#cc9a5d";
     for (const y of [0.14, 0.59, 1.04]) {
       box(x, y, z, 2.94, 0.075, 0.53, shade, wood);
@@ -335,8 +336,8 @@ function roof(space: Space, finishes: Finishes, side: number) {
   const pitch = -0.34;
   const slate = "#4d726c";
   const z = wall - 0.415;
-  // Stop the lean-to at the east upstairs wall, beneath the windows.
-  const run = side > 0 ? 2 : 6.6;
+  // Stop both lean-tos beneath the upstairs windows.
+  const run = 2;
   const sheet = (cx: number, w: number, y: number, h: number, tint: string) => {
     const m = box(
       cx,
@@ -458,18 +459,99 @@ function entranceDoor(space: Space, finishes: Finishes, side: number) {
   }
 }
 
+export function hallWindow(
+  space: Space,
+  finishes: Finishes,
+  plant: Plant,
+  face: 1 | -1,
+  glazing: T.Material,
+) {
+  const { board } = space;
+  // A real opening keeps the view aligned with the courtyard as visitors move.
+  const stone = stonework(space, finishes);
+  stone(0, 4.24, 8.49 * face, 5.64, 1.52, 0.28);
+  stone(0, 7.34, 8.49 * face, 5.64, 0.56, 0.28);
+  for (const side of [-1, 1]) {
+    stone(side * 2.37, 6.03, 8.49 * face, 0.9, 2.06, 0.28);
+    board(side * 1.86, 6.03, 8.49 * face, 0.14, 2.08, 0.32, pine);
+    board(side * 0.62, 6.03, 8.49 * face, 0.085, 2.02, 0.16, pine);
+  }
+  for (const y of [5.06, 7]) board(0, y, 8.49 * face, 3.84, 0.14, 0.33, pine);
+  board(0, 6.55, 8.49 * face, 3.62, 0.075, 0.17, pine);
+  stone(0, 7.13, 8.52 * face, 4.12, 0.14, 0.42, "#eedcc1");
+  stone(0, 4.97, 8.35 * face, 4.12, 0.14, 0.98, "#eedcc1");
+  for (const side of [-1, 1]) plant(side * 1.27, 5.04, 8.09 * face, 0.83);
+  const pane = space.mesh(
+    new T.PlaneGeometry(3.66, 1.94),
+    glazing,
+    0,
+    6.03,
+    8.49 * face,
+  );
+  if (face < 0) pane.rotation.y = Math.PI;
+  pane.castShadow = pane.receiveShadow = false;
+}
+
 function entrance(space: Space, finishes: Finishes, plant: Plant) {
   const { box, block, board } = space;
   const { wood } = finishes;
   const metal = "#526f66";
   const gable = wall - 0.34;
   box(0, 3.505, gable + 0.173, 5.56, 0.34, 0.61, oak, wood);
-  box(0, 3.68, gable + 0.07, 5.78, 0.094, 0.48, "#dba069", wood);
+  box(0, 7.505, gable + 0.173, 5.56, 0.34, 0.61, oak, wood);
+  box(0, 7.68, gable + 0.07, 5.78, 0.094, 0.48, "#dba069", wood);
+  // Enclosed upper hall above the yard entrance.
+  const plaster = finishes.texture(limestone);
+  hallWindow(space, finishes, plant, -1, glass(finishes));
+  box(0, 3.77, 0, 5.98, 0.38, 17, oak, wood);
+  schoolFloor(box, wood, -2.95, 2.95, -8.5, 8.5, 4);
+  box(0, 7.77, 0, 5.94, 0.26, 17, cream);
+  hallWindow(
+    space,
+    finishes,
+    plant,
+    1,
+    new T.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0.08,
+      color: "#b5dbef",
+      depthWrite: false,
+      side: T.DoubleSide,
+    }),
+  );
+  const outlook = space.mesh(
+    new T.PlaneGeometry(5.6, 3.8),
+    new T.MeshBasicMaterial({ map: finishes.outside("upper-entrance") }),
+    0,
+    5.9,
+    8.69,
+  );
+  outlook.rotation.y = Math.PI;
+  outlook.castShadow = outlook.receiveShadow = false;
+  box(2.89, 5.9, 1.77, 0.2, 3.8, 13.46, cream, plaster);
+  box(2.89, 5.9, -7.47, 0.2, 3.8, 2.06, cream, plaster);
+  box(2.89, 7.08, -5.7, 0.2, 1.44, 1.48, cream, plaster);
+  box(-2.7, 5.9, 2.2, 0.22, 3.8, 12.6, cream, plaster);
+  for (const side of [-1, 1]) {
+    box(side * 2.7, 5.9, 7.94, 0.38, 3.8, 1.19, cream, plaster);
+    box(side * 2.6, 4.46, 2.17, 0.12, 0.92, 12.62, pine);
+    board(side * 2.6, 4.95, 2.17, 0.17, 0.09, 12.62, oak);
+  }
+  for (const s of [-1, 1]) {
+    box(s * 2.7, 5.57, -7.94, 0.38, 4.16, 1.19, cream, plaster);
+    board(s * 2.55, 5.56, -8.66, 0.19, 4, 0.2, oak);
+    box(s * 1.52, 8.524, -4.08, 3.67, 0.121, 7.12, metal).rotation.z =
+      -s * 0.55;
+  }
+  for (const z of [-8.32, 8.32]) {
+    box(0, 4.46, z, 5.85, 0.92, 0.07, pine);
+    board(0, 4.95, z, 5.85, 0.09, 0.11, oak);
+  }
   // A timber truss and a deep canopy frame the always-open entrance.
   const shape = new T.Shape();
-  shape.moveTo(-2.87, 3.632);
-  shape.lineTo(0, 5.39);
-  shape.lineTo(2.87, 3.632);
+  shape.moveTo(-2.87, 7.632);
+  shape.lineTo(0, 9.39);
+  shape.lineTo(2.87, 7.632);
   const tympanum = new T.ExtrudeGeometry(shape, {
     depth: 0.28,
     bevelEnabled: false,
@@ -481,15 +563,15 @@ function entrance(space: Space, finishes: Finishes, plant: Plant) {
     0,
     gable + 0.21,
   );
-  box(0, 4.45, gable + 0.115, 0.127, 1.49, 0.23, oak, wood);
+  box(0, 8.45, gable + 0.115, 0.127, 1.49, 0.23, oak, wood);
   for (const side of [-1, 1]) {
     const pitch = -side * 0.55;
-    box(side * 1.52, 4.524, wall - 0.14, 3.67, 0.121, 2.92, metal).rotation.z =
+    box(side * 1.52, 8.524, wall - 0.14, 3.67, 0.121, 2.92, metal).rotation.z =
       pitch;
     for (let i = 0; i < 4; i++) {
       box(
         side * 1.507,
-        4.39,
+        8.39,
         wall - 1.54 + i * 0.574,
         3.54,
         0.18,
@@ -500,7 +582,7 @@ function entrance(space: Space, finishes: Finishes, plant: Plant) {
     }
     box(
       side * 1.51,
-      4.384,
+      8.384,
       wall - 1.625,
       3.55,
       0.059,
@@ -530,7 +612,7 @@ function entrance(space: Space, finishes: Finishes, plant: Plant) {
     block(potX, potZ, 0.72, 0.72);
   }
   board(0, 0.01, wall, 4.84, 0.022, 0.28, "#bc875c", 0.002);
-  box(0, 5.465, wall - 0.14, 0.172, 0.143, 2.966, metal);
+  box(0, 9.465, wall - 0.14, 0.172, 0.143, 2.966, metal);
 }
 
 export function facade(
@@ -586,4 +668,6 @@ export function facade(
   }
   entrance(space, finishes, plant);
   upperWing(space, finishes, -1);
+  for (const face of [-1, 1] as const)
+    upperWing(space, finishes, face, true, true);
 }

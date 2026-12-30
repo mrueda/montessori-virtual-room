@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { art, grain, randomSequence, shade, viewOutside } from "./textures";
 export type PointId =
+  | "upper-link"
   | "class-guide"
   | "luca"
   | "bookshelf"
@@ -98,6 +99,43 @@ export function floorGrain(plank: T.Mesh, length: number) {
     v = x * 0.81 - z * 0.21;
   for (let i = 0; i < uv.count; i++)
     uv.setXY(i, u + uv.getX(i) * length * 0.37, v + uv.getY(i) * 0.245);
+}
+
+export function schoolFloor(
+  box: Space["box"],
+  wood: T.Texture,
+  left: number,
+  right: number,
+  back: number,
+  front: number,
+  y = 0,
+) {
+  const rand = randomSequence(321);
+  const count = Math.round((right - left) / 0.2),
+    width = (right - left) / count;
+  const colors = ["#bc906b", "#bf9572", "#cfa782", "#c59a74", "#b68c66"];
+  for (let i = 0; i < count; i++) {
+    const x = left + (i + 0.5) * width;
+    for (let z = back; z < front - 0.003;) {
+      const length = Math.min(
+        front - z,
+        z === back ? 0.52 + rand() * 1.7 : 1.75 + rand() * 0.95,
+      );
+      const plank = box(
+        x,
+        y - 0.018,
+        z + length / 2,
+        length - 0.002,
+        0.036,
+        width - 0.001,
+        colors[Math.floor(rand() * colors.length)],
+        wood,
+      );
+      plank.rotation.y = Math.PI / 2;
+      floorGrain(plank, length);
+      z += length;
+    }
+  }
 }
 
 export function buildSpace(scene: T.Scene, finishes: Finishes) {

@@ -83,6 +83,9 @@ export function classroomDoor(
     sidelight(space, finishes, x, true);
     landingSign(space, finishes, hinge);
     stairs(space, finishes, x, true);
+    wallSegment(1.71);
+    edge = 3.19;
+    box(2.45, 2.93, 4.88, 1.48, 1.14, 0.16, cream, wall);
   } else landing(space, finishes);
   wallSegment(4.25);
 }

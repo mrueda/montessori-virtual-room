@@ -11,7 +11,7 @@ import {
 } from "../src/content/materialColors";
 import {
   buildSpace,
-  floorGrain,
+  schoolFloor,
   roomTints,
   type Finishes,
 } from "./architecture";
@@ -224,32 +224,7 @@ export function prepareRoom(
   box(-4.28, 3.21, 0.8, 0.16, 0.58, 8, wall);
   box(0, 3.54, 0.8, 8.6, 0.1, 8.4, cream);
   box(0, -0.088, 0.8, 8.5, 0.13, 8.05, "#875c3e");
-  for (let i = 0; i < 42; i++) {
-    const x = -4.1 + i * 0.2;
-    let z = back;
-    while (z < front - 0.001) {
-      const length = Math.min(
-        front - z,
-        z === back ? 0.52 + rand() * 1.7 : 1.75 + rand() * 0.95,
-      );
-      const tint = ["#bc906b", "#bf9572", "#cfa782", "#c59a74", "#b68c66"][
-        Math.floor(rand() * 5)
-      ];
-      const plank = box(
-        x,
-        -0.018,
-        z + length / 2,
-        length - 0.002,
-        0.036,
-        0.199,
-        tint,
-        wood,
-      );
-      plank.rotation.y = Math.PI / 2;
-      floorGrain(plank, length);
-      z += length;
-    }
-  }
+  schoolFloor(box, wood, -4.2, 4.2, back, front);
   box(0, 0.428, back + 0.01, 8.42, 0.856, 0.036, sage);
   for (let i = 0; i < 14; i++)
     box(i * 0.64 - 4.16, 0.41, back + 0.033, 0.038, 0.8, 0.04, sage);

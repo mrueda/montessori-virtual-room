@@ -1,3 +1,5 @@
+import { upperHall } from "./school/layout";
+import { onArtsWing, stairHeight, stairZ, studios } from "./school/artsWing";
 import { served, settings, finished } from "./school/kitchen";
 import { isProject } from "../src/content/en/community";
 import { actors } from "./people/cast";
@@ -67,9 +69,19 @@ export type View =
   | "rabbits"
   | "planting"
   | "prepare";
-type Marker = "kitchen-door" | "salad" | PointId | number | "place" | "carry";
+type Marker =
+  | "arts-stair"
+  | "green-bench"
+  | "kitchen-door"
+  | "salad"
+  | PointId
+  | number
+  | "place"
+  | "carry";
 export type Snapshot = {
   inKitchen?: boolean;
+  arts?: boolean;
+  greenhouse?: boolean;
   meal?: number;
   bench: BenchStatus | null;
   table: TableStatus | null;
@@ -148,7 +160,13 @@ export function enterRoom(
     location === "room" ? initialCamera(age) : at(arrival(location));
   function at(p: Pose): Player {
     return {
-      eye: new V(p.x, campus ? 1.54 : initialCamera(age).eye.y, p.z),
+      eye: new V(
+        p.x,
+        campus
+          ? 1.54 + (approach ? 0 : p.upper ? 4 : stairHeight(p.x, p.z))
+          : initialCamera(age).eye.y,
+        p.z,
+      ),
       yaw: p.yaw,
       pitch: p.pitch,
     };
@@ -325,18 +343,21 @@ export function enterRoom(
     (id, animated) => {
       if (animated)
         school.arrivalDoor =
-          id === "front-door"
-            ? "front-exit"
-            : id === "front-exit"
-              ? "front-door"
-              : id === "exit"
-                ? age
-                : "exit";
+          id === "upper-link"
+            ? id
+            : id === "front-door"
+              ? "front-exit"
+              : id === "front-exit"
+                ? "front-door"
+                : id === "exit"
+                  ? age
+                  : "exit";
       onPlace(id);
     },
     doorSound,
   );
   if (through) passage.closeBehind(through);
+  const house = "house" in environment ? environment.house : null;
   const food = "food" in environment ? environment.food : null;
   const rabbits = "rabbits" in environment ? environment.rabbits : null;
   // Keep the animals' own time. Resuming the tab, looking back at the run
@@ -388,7 +409,7 @@ export function enterRoom(
   const tower = materialSession("pink-tower", { initialState, isComplete });
   let work = snapshot.state;
   let player =
-    pose && canStand(entry, obstacles, pose.x, pose.z, age)
+    pose && canStand(entry, obstacles, pose.x, pose.z, age, pose.upper)
       ? at(pose)
       : starting();
   let savedRoom = copy(player);
@@ -687,6 +708,24 @@ export function enterRoom(
     } else set({ cycle: next });
     return false;
   }
+
+  function benchCamera() {
+    const stacked = w <= h || w <= 680;
+    const distance = stacked
+      ? Math.max(1.55, (1.22 * h) / w)
+      : Math.max(1.54, (2.52 * h) / (w - Math.min(380, w * 0.44)));
+    const shift = stacked ? 0 : (distance * 0.52 * Math.min(410, w * 0.46)) / h;
+    return facing(
+      new V(shift, 1.68, -32.02 + Math.min(3.15, distance)),
+      new V(shift, stacked ? -0.07 : 1.32, -32.02),
+    );
+  }
+  function greenhouseCare(open: boolean) {
+    if (!house) return;
+    const to = at({ x: 0, z: -29.27, yaw: 0, pitch: -0.12 });
+    fly(open ? benchCamera() : to, 0);
+    set({ greenhouse: open });
+  }
   function kitchenDoor() {
     if (!food) return;
     const inside = snapshot.inKitchen;
@@ -958,6 +997,9 @@ export function enterRoom(
         (member) =>
           member.id === id && member.place === location && member.ready,
       );
+    if (id === "upper-link")
+      return !!snapshot.arts && player.eye.x > -10.8 && player.eye.y > 5.53;
+    if (snapshot.arts || snapshot.greenhouse) return false;
     if (snapshot.inKitchen || snapshot.meal !== undefined) return false;
     if (approach) return id === "front-door";
     if (id === "rainwater" || id === "rabbits" || id === "planting")
@@ -973,8 +1015,22 @@ export function enterRoom(
     const mat =
       snapshot.view === "mat" && !snapshot.demo && !snapshot.inspecting;
     hitMap.clear();
+    positionMarker(
+      "arts-stair",
+      new V(-2.39, 1.52, stairZ),
+      room && location === "hallway" && !snapshot.arts && !flight,
+    );
     const available =
-      room && snapshot.meal === undefined && location === "yard" && !flight;
+      room &&
+      !snapshot.greenhouse &&
+      snapshot.meal === undefined &&
+      location === "yard" &&
+      !flight;
+    positionMarker(
+      "green-bench",
+      new V(0, 1.22, -31.85),
+      available && player.eye.z < -24 && Math.abs(player.eye.x) < 2.78,
+    );
     positionMarker(
       "kitchen-door",
       new V(15, 1.32, -8.49),
@@ -1105,10 +1161,36 @@ export function enterRoom(
     redraw();
   }
   function roomMove(dx: number, dz: number) {
-    const clear = (x: number, z: number) =>
-      canStand(entry, obstacles, x, z, age);
     const pos = player.eye;
-    const portal = doorAhead(entry, pos.x, pos.z, dx, dz, age);
+    const upper = campus && !approach && pos.y > 5.53;
+    const clear = (x: number, z: number) =>
+      canStand(entry, obstacles, x, z, age, upper);
+    if (
+      upper &&
+      pos.x + dx >= 2.31 &&
+      dx > 0 &&
+      Math.abs(pos.z + 5.7) < 0.73 &&
+      Math.sin(player.yaw) > 0.45
+    ) {
+      clearMovement();
+      interact("upper-link");
+      return 0;
+    }
+    if (
+      !campus &&
+      age === "12-18y" &&
+      Math.abs(pos.x - 2.45) < 0.72 &&
+      dz > 0 &&
+      pos.z + dz >= 4.36 &&
+      Math.cos(player.yaw) < -0.45
+    ) {
+      clearMovement();
+      interact("upper-link");
+      return 0;
+    }
+    const portal = upper
+      ? undefined
+      : doorAhead(entry, pos.x, pos.z, dx, dz, age);
     // Only enter when facing the doorway. Backing up against it is harmless.
     if (
       portal &&
@@ -1125,6 +1207,11 @@ export function enterRoom(
     const before = pos.clone();
     if (clear(pos.x + dx, pos.z)) pos.x += dx;
     if (clear(pos.x, pos.z + dz)) pos.z += dz;
+    if (campus && !approach)
+      pos.y =
+        upper && upperHall(pos.x, pos.z)
+          ? 5.54
+          : 1.54 + stairHeight(pos.x, pos.z);
     const distance = before.distanceTo(pos);
     stepDistance += distance;
     if (stepDistance > 0.56) {
@@ -1247,8 +1334,14 @@ export function enterRoom(
       location = zone(player.eye.z, player.eye.x);
       onCrossing(location);
     }
+    if (house?.draw(player.eye, t, reduced.matches)) redraw();
     if (food) {
       food.slide(player.eye);
+      const arts =
+        location === "hallway" &&
+        !tourGuide &&
+        (onArtsWing(player.eye.x, player.eye.z) || player.eye.y > 5.53);
+      if (arts !== !!snapshot.arts) set({ arts });
       const inside = player.eye.x > 9.76 && player.eye.z > -8.5;
       if (inside !== !!snapshot.inKitchen) set({ inKitchen: inside });
     }
@@ -1263,9 +1356,15 @@ export function enterRoom(
     // At a classroom stop both people and the material need to fit even
     // on a portrait phone. Leave the walk, work and lesson lenses alone.
     const zoom =
-      tourGuide && !awayFromWalk
-        ? T.MathUtils.lerp(1, clamp(w / h / 0.62, 0.62, 1), tourGuide.together)
-        : 1;
+      snapshot.greenhouse && (w <= h || w <= 680)
+        ? Math.min(0.7, (w / h) * 1.52)
+        : tourGuide && !awayFromWalk
+          ? T.MathUtils.lerp(
+              1,
+              clamp(w / h / 0.62, 0.62, 1),
+              tourGuide.together,
+            )
+          : 1;
     if (!presentation && camera.zoom !== zoom) {
       camera.zoom = zoom;
       camera.updateProjectionMatrix();
@@ -1482,6 +1581,10 @@ export function enterRoom(
       flight = null;
       player = outdoorView(snapshot.view);
     }
+    if (snapshot.greenhouse) {
+      flight = null;
+      player = benchCamera();
+    }
     if (snapshot.meal !== undefined) {
       flight = null;
       player = mealPose(snapshot.meal);
@@ -1517,6 +1620,7 @@ export function enterRoom(
       interact(hit.object.userData.id);
       return;
     }
+    floor.constant = snapshot.arts ? 1.54 - player.eye.y : 0;
     const point = ray.ray.intersectPlane(floor, new V());
     if (!point || flight) return;
     if (
@@ -1528,7 +1632,7 @@ export function enterRoom(
       go("mat");
       return;
     }
-    if (!canStand(entry, [], point.x, point.z, age)) return;
+    if (!canStand(entry, [], point.x, point.z, age, snapshot.arts)) return;
     if (reduced.matches) {
       const steps = Math.ceil(point.distanceTo(player.eye) / 0.036);
       for (let i = 0; i < steps; i++) {
@@ -1549,7 +1653,7 @@ export function enterRoom(
     redraw();
   }
   function scrollLook(e: WheelEvent) {
-    if (snapshot.meal !== undefined) return;
+    if (snapshot.greenhouse || snapshot.meal !== undefined) return;
     if (
       snapshot.view !== "room" ||
       parked ||
@@ -1581,7 +1685,7 @@ export function enterRoom(
     draggedMarker = null;
   }
   function pointerDown(e: PointerEvent) {
-    if (snapshot.meal !== undefined) return;
+    if (snapshot.greenhouse || snapshot.meal !== undefined) return;
     draggedMarker = null;
     if (
       snapshot.view === "table" ||
@@ -1802,6 +1906,10 @@ export function enterRoom(
     return "Key" + e.key.toUpperCase();
   }
   function handleKey(e: KeyboardEvent) {
+    if (snapshot.greenhouse) {
+      if (e.key === "Escape") greenhouseCare(false);
+      return;
+    }
     if (snapshot.meal !== undefined) {
       if (e.key === "Escape") meal("close");
       return;
@@ -1936,6 +2044,45 @@ export function enterRoom(
     carry,
     turn,
     interact,
+    visitArts(index: number) {
+      if (!food || location !== "hallway") return;
+      const stair = (x: number, up: boolean) =>
+        at({
+          x,
+          z: stairZ,
+          yaw: up ? -Math.PI / 2 : Math.PI / 2,
+          pitch: up ? 0.21 : -0.49,
+        });
+      if (index === -3) {
+        fly(at({ x: -6, z: -5.7, yaw: Math.PI / 2, pitch: -0.08 }), 0);
+        return;
+      }
+      if (index < 0) {
+        const up = index === -1;
+        player = stair(up ? -2.68 : -9.45, up);
+        const to = stair(up ? -10.52 : -1.22, up);
+        if (up) to.yaw = -Math.PI;
+        to.pitch = -0.08;
+        fly(to, 1950);
+      } else {
+        const r = studios[index];
+        fly(
+          at({
+            x: index < 2 ? -12.14 : -8.86,
+            z: r.z + [0.7, -0.7, 0.46, -0.65][index],
+            yaw: [-1.02, -2.1, 1.33, 2][index],
+            pitch: -0.19,
+          }),
+          0,
+        );
+      }
+    },
+    greenhouseCare,
+    updateHouse(state: import("./school/greenhouseState").House) {
+      house?.show(state);
+      renderer.shadowMap.needsUpdate = true;
+      redraw();
+    },
     kitchenDoor,
     meal,
     lead(
@@ -2021,6 +2168,7 @@ export function enterRoom(
     viewpoint(): Pose {
       const current = snapshot.view === "room" ? player : savedRoom;
       return {
+        upper: campus && current.eye.y > 5.53,
         x: current.eye.x,
         z: current.eye.z,
         yaw: current.yaw,

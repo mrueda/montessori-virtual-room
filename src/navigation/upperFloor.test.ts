@@ -96,8 +96,12 @@ describe("adolescent upper floor", () => {
     const exit = classroomExit("12-18y");
     expect(reachable(exit.x, 4.3)).toBe(true);
     const openings = floor.hits.filter((hit) => hit.userData.hinge);
-    expect(openings).toHaveLength(1);
-    expect(openings[0].position.x).toBe(exit.x);
+    expect(openings).toHaveLength(2);
+    const stairs = openings.find((hit) => hit.userData.id === "exit");
+    const hall = openings.find((hit) => hit.userData.id === "upper-link");
+    expect(stairs?.position.x).toBe(exit.x);
+    expect(hall?.position.x).toBe(2.45);
+    expect(reachable(2.45, 4.3)).toBe(true);
   });
 
   it.each(doors)(

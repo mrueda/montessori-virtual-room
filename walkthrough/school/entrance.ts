@@ -5,7 +5,8 @@ import { paint, plaster, randomSequence } from "../textures";
 import { flowers } from "./garden";
 import { bark, lawnTexture, limestone, terracotta } from "./gardenTextures";
 import { foliage } from "./orchard";
-import { roofTiles, upperWing } from "./upperWing";
+import { hallWindow } from "./facade";
+import { reflectedTrees, roofTiles, upperWing } from "./upperWing";
 
 const cream = "#fff1d7",
   pine = "#3e655a",
@@ -745,10 +746,62 @@ function gardens(space: Space, finishes: Finishes) {
   petals.finish();
 }
 
+function upperHallFront(space: Space, finishes: Finishes) {
+  const { box, board, mesh } = space;
+  const stone = finishes.texture(limestone);
+  hallWindow(
+    space,
+    finishes,
+    housePlants(space, finishes),
+    1,
+    new T.MeshBasicMaterial({
+      map: finishes.texture(reflectedTrees),
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  box(0, 5.86, 4.1, 5.7, 3.8, 0.18, cream, stone);
+  box(0, 3.85, 6.25, 5.7, 0.3, 4.5, oak);
+  box(0, 7.61, 6.25, 5.7, 0.24, 4.5, cream);
+  const triangle = new T.Shape();
+  triangle.moveTo(-2.87, 7.56);
+  triangle.lineTo(0, 9.34);
+  triangle.lineTo(2.87, 7.56);
+  triangle.closePath();
+  mesh(
+    new T.ExtrudeGeometry(triangle, { depth: 0.28, bevelEnabled: false }),
+    space.surface(cream, stone),
+    0,
+    0,
+    8.35,
+  );
+  board(0, 7.53, 8.68, 5.78, 0.24, 0.25, oak);
+  board(0, 8.38, 8.69, 0.13, 1.53, 0.17, oak);
+  for (const s of sides) {
+    box(s * 2.7, 5.6, 7.93, 0.36, 4, 1.2, cream, stone);
+    board(s * 2.55, 5.6, 8.68, 0.19, 4, 0.2, oak);
+    box(
+      s * 1.52,
+      8.524,
+      4.58,
+      3.67,
+      0.14,
+      9.26,
+      "#ffffff",
+      finishes.texture(roofTiles),
+    ).rotation.z = -s * 0.55;
+    board(s * 1.51, 8.405, 9.15, 3.62, 0.21, 0.21, oak).rotation.z = -s * 0.55;
+  }
+  space.cyl(0, 6.96, 6.5, 0.018, 0.018, 1.1, pine);
+  space.cyl(0, 6.34, 6.5, 0.14, 0.36, 0.25, "#d69d4b");
+}
+
 export function entrance(space: Space, finishes: Finishes) {
   paving(space, finishes);
   wings(space, finishes);
   portico(space, finishes);
+  upperHallFront(space, finishes);
   upperWing(space, finishes, 1);
+  upperWing(space, finishes, 1, true);
   gardens(space, finishes);
 }

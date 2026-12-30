@@ -1,6 +1,7 @@
+import { connectingDoor } from "../school/connectingDoor";
 import * as T from "three";
 import continents from "../../src/content/geography/continents.json";
-import { floorGrain, type Space, type Finishes } from "../architecture";
+import { schoolFloor, type Space, type Finishes } from "../architecture";
 import { paint, plaster } from "../textures";
 import { classroomDoor } from "./doors";
 import { loadPanorama } from "./finishes";
@@ -212,39 +213,14 @@ function studio(space: Space, finishes: Finishes) {
 type Studio = ReturnType<typeof studio>;
 
 function architecture(s: Studio, finishes: Finishes, redraw: () => void) {
-  const { box, mesh, rand, wood, texture } = s;
+  const { box, mesh, wood, texture } = s;
   const limewash = texture(plaster);
   classroomDoor(s, finishes, limewash, "12-18y");
   box(0, 3.85, 4.88, 8.5, 0.7, 0.16, chalk, limewash);
   box(0, 2.1, -8.08, 18.3, 4.2, 0.16, chalk, limewash);
   box(0, 4.254, -1.6, 18.25, 0.1, 12.95, "#fff8e4").castShadow = false;
   box(0, -0.093, -1.6, 18, 0.12, 12.8, "#845936");
-  // Random stagger and a different slice of the wood grain on each plank.
-  for (let i = 0; i < 80; i++) {
-    let z = -8;
-    while (z < 4.799) {
-      const length = Math.min(
-        4.8 - z,
-        z === -8 ? 0.5 + rand() * 2.2 : 2 + rand() * 1.25,
-      );
-      const tint = ["#b28461", "#cca780", "#bf926a", "#b99070"][
-        Math.floor(rand() * 4)
-      ];
-      const plank = box(
-        (i + 0.5) * 0.225 - 9,
-        -0.018,
-        z + length / 2,
-        length - 0.002,
-        0.036,
-        0.223,
-        tint,
-        wood,
-      );
-      plank.rotation.y = half;
-      floorGrain(plank, length);
-      z += length;
-    }
-  }
+  schoolFloor(box, wood, -9, 9, -8, 4.8);
   for (const d of sides) {
     box(d * 6.625, 2.1, 4.88, 4.75, 4.2, 0.16, chalk, limewash);
     box(d * 6.625, 0.436, 4.78, 4.75, 0.87, 0.04, "#385f5b");
@@ -297,9 +273,9 @@ function architecture(s: Studio, finishes: Finishes, redraw: () => void) {
   box(0, 3.89, -7.91, 18, 0.152, 0.19, walnut, wood);
   box(0, 3.89, 4.699, 18, 0.152, 0.19, walnut, wood);
   box(0, 3.89, -2.05, 18, 0.195, 0.221, walnut, wood);
-  s.title(0, 2.601, 4.745, 2.78, "Adolescent Community", Math.PI);
-  s.frame(-0.51, 1.687, 4.739, 0.714, 0.891, "fern", Math.PI);
-  s.frame(0.51, 1.687, 4.739, 0.714, 0.891, "poppy", Math.PI);
+  connectingDoor(s, finishes, true);
+  s.frame(-0.28, 1.68, 4.73, 0.8, 1, "fern", Math.PI);
+  s.frame(0.76, 1.68, 4.73, 0.8, 1, "poppy", Math.PI);
   s.desk(2, 1.65, 1.48, 1, 0.92);
 }
 
