@@ -16,7 +16,7 @@ for (const mode of ["2D", "3D"])
     };
     await page.goto(three ? "walkthrough/?age=12-18y" : "#/room/12-18y");
     if (three) await press("Projects", "Working with data · 3D");
-    else await press("Lightweight 2D", "Working with data");
+    else await press("Working with data");
     const status = page.locator(
       three ? ".workspace .message" : "dialog.studio [role=status]",
     );

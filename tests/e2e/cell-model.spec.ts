@@ -18,7 +18,7 @@ for (const mode of ["2D", "3D"])
     );
     await page.goto(three ? "walkthrough/?age=12-18y" : "#/room/12-18y");
     if (three) await press("Projects", "Inside a plant cell · 3D");
-    else await press("Lightweight 2D", "Inside a plant cell");
+    else await press("Inside a plant cell");
 
     await press("Inspect Nucleus", "Turn model");
     await expect(status).toContainText("Most of the cell’s DNA");

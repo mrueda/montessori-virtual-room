@@ -386,7 +386,8 @@ export function enterRoom(
   const floor = new T.Plane(new V(0, 1, 0), 0);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const keys = new Set<string>();
-  const pendingKeys = new Set<string>();
+  const tapDuration = 0.105;
+  let tapRemaining = 0;
   // Only the on-screen step buttons queue timed movement.
   const taps = new Map<string, number>();
   const hitMap = new Map<Marker, T.Vector3>();
@@ -1121,7 +1122,7 @@ export function enterRoom(
   function clearMovement() {
     taps.clear();
     keys.clear();
-    pendingKeys.clear();
+    tapRemaining = 0;
     walkTarget = null;
     walking.set(0, 0, 0);
   }
@@ -1237,7 +1238,7 @@ export function enterRoom(
       return;
     }
     if (snapshot.view !== "room") return;
-    pendingKeys.clear();
+    tapRemaining = Math.max(0, tapRemaining - dt);
     for (const remaining of taps.values()) dt = Math.min(dt, remaining);
     moveCamera(dt, (code) => keys.has(code) || taps.has(code));
     for (const [code, remaining] of taps) {
@@ -1312,6 +1313,11 @@ export function enterRoom(
       }, 210);
     }
   }
+  function syncCamera() {
+    camera.position.copy(player.eye);
+    camera.rotation.set(player.pitch, -player.yaw, 0, "YXZ");
+    camera.updateMatrixWorld();
+  }
   function draw(t: number) {
     raf = 0;
     const elapsed = previous ? clamp((t - previous) / 1000, 0, 0.25) : 0.017;
@@ -1369,9 +1375,7 @@ export function enterRoom(
       camera.zoom = zoom;
       camera.updateProjectionMatrix();
     }
-    camera.position.copy(player.eye);
-    camera.rotation.set(player.pitch, -player.yaw, 0, "YXZ");
-    camera.updateMatrixWorld();
+    syncCamera();
     if (approach && !tourGuide && welcome.moving) {
       welcome.draw(school.hostGuide, t, reduced.matches);
       if (school.hostGuide.position)
@@ -1943,7 +1947,7 @@ export function enterRoom(
       flight = null;
       taps.clear();
       if (!keys.size) previous = 0;
-      pendingKeys.add(code);
+      tapRemaining = keys.size ? 0 : tapDuration;
       keys.add(code);
       redraw();
     }
@@ -1973,17 +1977,23 @@ export function enterRoom(
   function up(e: KeyboardEvent) {
     const code = movementCode(e);
     if (!keys.delete(code)) return;
-    // A quick tap can fall entirely between frames. Finish it here so
-    // no keyboard movement remains queued after release.
+    // A short press may span zero, one or several frames. Only finish
+    // the part of a single tap that the render loop hasn't covered yet.
+    const remaining = tapRemaining;
+    tapRemaining = 0;
     if (
-      pendingKeys.delete(code) &&
+      remaining > 0 &&
       !keys.size &&
       !passage.active &&
       !flight &&
       !walkTarget &&
       snapshot.view === "room"
     ) {
-      for (let i = 0; i < 2; i++) moveCamera(0.0525, (key) => key === code);
+      for (let i = 0; i < 2; i++)
+        moveCamera(remaining / 2, (key) => key === code);
+      // Keep hit targets at the final pose even before the next GPU frame.
+      syncCamera();
+      markers();
       redraw();
     }
   }

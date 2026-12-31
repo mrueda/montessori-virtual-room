@@ -242,7 +242,9 @@ export function createTable(
           state,
           reduced.matches ? 1 : 1 - Math.exp(-dt * 13),
         );
-        if (flowing) return true;
+        // Reduced motion can put the spout in position in a single frame.
+        // Schedule the first water tick even if the pose has already settled.
+        if (flowing || api.flowing(state)) return true;
         if (!saved || index >= steps.length) return moving;
         if (t >= next) {
           state = model.reduce(state, steps[index++]);
@@ -524,7 +526,9 @@ export function createTable(
               : s.tilt > 25
                 ? s.overCup
                   ? "Watch the water rise in the cup."
-                  : "Bring the pitcher upright and move over the cup."
+                  : s.spilled
+                    ? "Water is on the tray. Bring the pitcher upright and move over the cup."
+                    : "Bring the pitcher upright and move over the cup."
                 : s.overCup
                   ? "Tilt slowly to pour."
                   : "Touch the cup to move the spout over it.",

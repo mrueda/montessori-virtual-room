@@ -57,7 +57,9 @@ test("turn in place, swipe over a marker and tap to inspect", async ({
   await expect(page.locator(".inspector")).toHaveCount(0);
   await reset();
   await page.mouse.move(x, y + 100);
-  await page.mouse.wheel(60, 40);
+  // Keep the marker in view even on narrow screens and low-DPI renderers.
+  const scale = await page.evaluate(() => window.devicePixelRatio);
+  await page.mouse.wheel(25 * scale, 20 * scale);
   await expect.poll(async () => (await center()).x).toBeLessThan(x - 30);
   await expect.poll(async () => (await center()).y).toBeLessThan(y - 15);
   await reset();
@@ -86,6 +88,17 @@ test("keyboard turns and walks on short presses and held keys", async ({
       );
   });
   await expect.poll(left, { timeout: 2000 }).toBeLessThan(x - 30);
+  // Let exactly one render frame run before the opposite key is released.
+  // Both short presses should turn through the same angle.
+  await page.evaluate(async () => {
+    const key = { key: "ArrowLeft", code: "ArrowLeft" };
+    window.dispatchEvent(new KeyboardEvent("keydown", key));
+    await new Promise(requestAnimationFrame);
+    window.dispatchEvent(new KeyboardEvent("keyup", key));
+  });
+  await expect.poll(left).toBeCloseTo(x, 1);
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(left).toBeLessThan(x - 30);
   await page.keyboard.press("ArrowLeft");
   await expect.poll(left).toBeGreaterThan(x - 20);
   await page.getByRole("button", { name: "Recenter view" }).click();
