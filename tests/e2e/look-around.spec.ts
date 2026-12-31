@@ -57,7 +57,9 @@ test("turn in place, swipe over a marker and tap to inspect", async ({
   await expect(page.locator(".inspector")).toHaveCount(0);
   await reset();
   await page.mouse.move(x, y + 100);
-  await page.mouse.wheel(60, 40);
+  // Keep the marker in view even on narrow screens and low-DPI renderers.
+  const scale = await page.evaluate(() => window.devicePixelRatio);
+  await page.mouse.wheel(25 * scale, 20 * scale);
   await expect.poll(async () => (await center()).x).toBeLessThan(x - 30);
   await expect.poll(async () => (await center()).y).toBeLessThan(y - 15);
   await reset();
