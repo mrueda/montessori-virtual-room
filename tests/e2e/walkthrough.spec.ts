@@ -41,9 +41,10 @@ test("work with the dressing frame and pouring exercise and put them away", asyn
   await press("Lift pitcher");
   const tilt = page.getByRole("slider", { name: "Tilt pitcher" });
   await tilt.press("End");
-  await expect(page.locator(".message")).toContainText("upright");
+  await expect(page.locator(".message")).toContainText("Water is on the tray");
   await press("Upright");
   await press("Return pitcher");
+  await expect(page.locator(".message")).toContainText("Wipe the water");
   await press("Wipe tray");
   await press("Start again");
   await press("Lift pitcher");

@@ -86,6 +86,17 @@ test("keyboard turns and walks on short presses and held keys", async ({
       );
   });
   await expect.poll(left, { timeout: 2000 }).toBeLessThan(x - 30);
+  // Let exactly one render frame run before the opposite key is released.
+  // Both short presses should turn through the same angle.
+  await page.evaluate(async () => {
+    const key = { key: "ArrowLeft", code: "ArrowLeft" };
+    window.dispatchEvent(new KeyboardEvent("keydown", key));
+    await new Promise(requestAnimationFrame);
+    window.dispatchEvent(new KeyboardEvent("keyup", key));
+  });
+  await expect.poll(left).toBeCloseTo(x, 1);
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(left).toBeLessThan(x - 30);
   await page.keyboard.press("ArrowLeft");
   await expect.poll(left).toBeGreaterThan(x - 20);
   await page.getByRole("button", { name: "Recenter view" }).click();

@@ -23,11 +23,7 @@ for (const mode of ["2D", "3D"]) {
     });
     const three = mode === "3D";
     await page.goto(three ? "?age=12-18y&section=music" : "#/room/12-18y");
-    if (three) await press("Open Piano");
-    else {
-      await press("Lightweight 2D");
-      await press("Piano");
-    }
+    await press(three ? "Open Piano" : "Piano");
     const status = page.locator(
       three ? ".workspace .message" : "dialog.piano [role=status]",
     );

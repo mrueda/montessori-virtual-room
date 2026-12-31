@@ -19,7 +19,6 @@ for (const mode of ["2D", "3D"])
     await page.goto(
       three ? "walkthrough/?age=12-18y&section=study" : "#/room/12-18y",
     );
-    if (!three) await press("Lightweight 2D");
     await press(three ? "Open library" : "Study library");
     const dialog = page.getByRole("dialog");
     await expect(dialog).toHaveAccessibleName("Study library");

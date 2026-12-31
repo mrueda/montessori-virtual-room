@@ -16,7 +16,6 @@ for (const mode of ["2D", "3D"])
     const open = (name: string) =>
       three ? press("Projects", name + " · 3D") : press(name);
     await page.goto(three ? "walkthrough/?age=12-18y" : "#/room/12-18y");
-    if (!three) await press("Lightweight 2D");
     const status = page.locator(
       three ? ".workspace .message" : "dialog.studio [role=status]",
     );

@@ -19,7 +19,6 @@ for (const mode of ["2D", "3D"])
       three ? ".workspace .message" : "dialog.biology [role=status]",
     );
     await page.goto(three ? "walkthrough/?age=12-18y" : "#/room/12-18y");
-    if (!three) await press("Lightweight 2D");
     await open("Human Anatomy Lab");
     await press("Left atrium", "Check my work");
     await expect(status).toContainText("right atrium");
